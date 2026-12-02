@@ -7,6 +7,9 @@
 
 - [[file:user-lisp/helheim/latex/README.org][helheim-latex]] module
 
+- [[file:user-lisp/helheim/org-mode/helheim-org-press/README.org][helheim-org-press]] module — publish Org
+  projects with built-in =ox-publish=, configured per project in =publish.el=.
+
 - =SPC y y= — Copy =path:line= a reference to selected lines.
 
 - =SPC y c= — Copy the selected lines as a markdown code block under
