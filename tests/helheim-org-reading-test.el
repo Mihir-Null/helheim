@@ -1,0 +1,164 @@
+;;; helheim-org-reading-test.el --- Tests for helheim-org-reading-lib -*- lexical-binding: t -*-
+;;; Commentary:
+;;
+;; Run from the repository root:
+;;
+;;   emacs -Q --batch -L user-lisp/helheim/org-mode/helheim-org-reading \
+;;         -l tests/helheim-org-reading-test.el -f ert-run-tests-batch-and-exit
+;;
+;;; Code:
+
+(require 'ert)
+(require 'cl-lib)
+(require 'helheim-org-reading-lib)
+
+(defvar helheim-org-reading-watch-dirs nil)
+(defvar org-mem-watch-dirs nil)
+(defvar org-noter-get-buffer-file-name-hook)
+
+(defmacro helheim-org-reading-test--with-temp-dir (var &rest body)
+  "Bind VAR to a fresh temporary directory while running BODY."
+  (declare (indent 1))
+  `(let ((,var (file-name-as-directory (make-temp-file "hor-test" t))))
+     (unwind-protect (progn ,@body)
+       (delete-directory ,var t))))
+
+(defmacro helheim-org-reading-test--with-stubbed-customize (&rest body)
+  "Run BODY with `customize-save-variable' setting the value only.
+Also isolate `org-id-locations-file' from the user's."
+  `(let ((helheim-org-reading-watch-dirs nil)
+         (org-mem-watch-dirs nil)
+         (org-id-locations-file (make-temp-file "hor-ids"))
+         (org-id-track-globally nil))
+     (cl-letf (((symbol-function 'customize-save-variable)
+                (lambda (symbol value &rest _)
+                  (set symbol value)
+                  (setq org-mem-watch-dirs
+                        (helheim-org-reading-merge-watch-dirs
+                         org-mem-watch-dirs value))))
+               ((symbol-function 'message) #'ignore))
+       ,@body)))
+
+;;; Watched directories
+
+(ert-deftest helheim-org-reading-test-dir-covered ()
+  (should (helheim-org-reading-dir-covered-p "/a/b/" '("/a/b")))
+  (should (helheim-org-reading-dir-covered-p "/a/b/c" '("/x" "/a/b/")))
+  (should-not (helheim-org-reading-dir-covered-p "/a/bc/" '("/a/b/")))
+  (should-not (helheim-org-reading-dir-covered-p "/a/" '("/a/b/")))
+  (should-not (helheim-org-reading-dir-covered-p "/a/" nil)))
+
+(ert-deftest helheim-org-reading-test-merge-watch-dirs ()
+  (should (equal (helheim-org-reading-merge-watch-dirs
+                  '("/notes/") '("/papers/" "/notes/sub/" "/papers/x/"))
+                 '("/notes/" "/papers/")))
+  (should (equal (helheim-org-reading-merge-watch-dirs nil '("/a/"))
+                 '("/a/")))
+  ;; WATCHED itself is not modified.
+  (let ((watched (list "/notes/")))
+    (helheim-org-reading-merge-watch-dirs watched '("/papers/"))
+    (should (equal watched '("/notes/")))))
+
+(ert-deftest helheim-org-reading-test-register-dir ()
+  (helheim-org-reading-test--with-stubbed-customize
+   (setq org-mem-watch-dirs (list "/notes/"))
+   (helheim-org-reading-register-dir "/notes/papers/")
+   (should-not helheim-org-reading-watch-dirs)
+   (helheim-org-reading-register-dir "/papers/")
+   (should (equal helheim-org-reading-watch-dirs '("/papers/")))
+   (should (equal org-mem-watch-dirs '("/notes/" "/papers/")))
+   ;; A second registration changes nothing.
+   (helheim-org-reading-register-dir "/papers")
+   (should (equal helheim-org-reading-watch-dirs '("/papers/")))))
+
+;;; File nodes
+
+(ert-deftest helheim-org-reading-test-ensure-file-node-empty ()
+  (with-temp-buffer
+    (org-mode)
+    (let ((id (helheim-org-reading-ensure-file-node "Paper")))
+      (should (stringp id))
+      (should (equal (helheim-org-reading-file-id) id))
+      (should (string-match-p "^#\\+title: Paper$" (buffer-string)))
+      ;; Idempotent.
+      (should (equal (helheim-org-reading-ensure-file-node "Other") id))
+      (should-not (string-match-p "Other" (buffer-string))))))
+
+(ert-deftest helheim-org-reading-test-ensure-file-node-keeps-content ()
+  (with-temp-buffer
+    (org-mode)
+    (insert "* Heading\n:PROPERTIES:\n:ID: heading-id\n:END:\nBody\n")
+    (let ((id (helheim-org-reading-ensure-file-node "Paper")))
+      ;; A heading's ID is not a file-level ID.
+      (should-not (equal id "heading-id"))
+      (should (equal (helheim-org-reading-file-id) id))
+      (should (string-match-p "\n\n\\* Heading\n" (buffer-string)))
+      (goto-char (point-max))
+      (re-search-backward "^\\* Heading")
+      (should (equal (org-entry-get nil "ID") "heading-id")))))
+
+;;; org-noter
+
+(ert-deftest helheim-org-reading-test-noter-notes-file ()
+  (should (equal (helheim-org-reading-noter-notes-file "/a/b/paper.pdf")
+                 "/a/b/paper.org"))
+  (should (equal (helheim-org-reading-noter-notes-file "/a/b/v1.2.paper.djvu")
+                 "/a/b/v1.2.paper.org")))
+
+(ert-deftest helheim-org-reading-test-noter-prepare-notes ()
+  (helheim-org-reading-test--with-temp-dir dir
+    (helheim-org-reading-test--with-stubbed-customize
+     (let* ((pdf (expand-file-name "paper.pdf" dir))
+            (notes (expand-file-name "paper.org" dir))
+            (org-noter-get-buffer-file-name-hook nil))
+       ;; Returns nil so org-noter's default function still runs.
+       (should-not (helheim-org-reading-noter-prepare-notes nil pdf))
+       (should (file-exists-p notes))
+       (with-temp-buffer
+         (insert-file-contents notes)
+         (org-mode)
+         (should (helheim-org-reading-file-id))
+         (should (string-match-p "^#\\+title: paper$" (buffer-string))))
+       (should (equal helheim-org-reading-watch-dirs
+                      (list (abbreviate-file-name dir))))
+       ;; An existing notes file is left alone.
+       (with-current-buffer (find-file-noselect notes)
+         (goto-char (point-max))
+         (insert "* mine\n")
+         (save-buffer)
+         (kill-buffer))
+       (should-not (helheim-org-reading-create-notes-file notes "paper"))
+       (with-temp-buffer
+         (insert-file-contents notes)
+         (should (string-match-p "^\\* mine$" (buffer-string))))
+       (when-let* ((buf (get-file-buffer notes))) (kill-buffer buf))))))
+
+;;; org-remark
+
+(ert-deftest helheim-org-reading-test-remark-advice ()
+  (helheim-org-reading-test--with-temp-dir dir
+    (helheim-org-reading-test--with-stubbed-customize
+     (let ((source (find-file-noselect (expand-file-name "chapter.txt" dir)))
+           (notes (find-file-noselect (expand-file-name "chapter-notes.org" dir)))
+           (web (get-buffer-create " *hor-web*")))
+       (unwind-protect
+           (progn
+             (with-current-buffer notes (org-mode))
+             ;; A source that does not visit a file: nothing happens.
+             (helheim-org-reading-remark-ensure-node-a nil web notes)
+             (with-current-buffer notes
+               (should-not (helheim-org-reading-file-id)))
+             ;; A file source: the notes buffer becomes a node.
+             (helheim-org-reading-remark-ensure-node-a nil source notes)
+             (with-current-buffer notes
+               (should (helheim-org-reading-file-id))
+               (should (string-match-p "^#\\+title: Notes on chapter.txt$"
+                                       (buffer-string))))
+             (should (equal helheim-org-reading-watch-dirs
+                            (list (abbreviate-file-name dir)))))
+         (dolist (buf (list source notes web))
+           (with-current-buffer buf (set-buffer-modified-p nil))
+           (kill-buffer buf)))))))
+
+(provide 'helheim-org-reading-test)
+;;; helheim-org-reading-test.el ends here

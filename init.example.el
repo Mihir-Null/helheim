@@ -125,6 +125,11 @@
 (require 'helheim-org-node)
 (require 'helheim-daily-notes)
 
+;;; Reading
+
+; (require 'helheim-pdf)         ; PDF viewer (pdf-tools)
+; (require 'helheim-org-reading) ; org-noter, PDF links, org-remark
+
 ;;; Major modes
 
 (require 'helheim-cpp)

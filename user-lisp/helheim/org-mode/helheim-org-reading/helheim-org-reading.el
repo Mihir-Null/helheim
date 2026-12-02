@@ -1,0 +1,120 @@
+;;; helheim-org-reading.el        -*- lexical-binding: t; no-byte-compile: t -*-
+;;; Commentary:
+;;
+;; Academic reading and annotation on top of `helheim-pdf':
+;;
+;;   org-noter         — notes buffer synchronized with the document.
+;;   org-pdftools      — "pdf:" Org links to a page, an annotation or a search.
+;;   org-noter-pdftools — precise org-noter locations stored as such links.
+;;   org-remark        — highlights and margin notes for text sources
+;;                       (Org, Markdown, Info, EWW, EPUB...).
+;;
+;; Notes are org-node nodes that live beside the document they annotate:
+;; "paper.pdf" gets "paper.org" (org-noter), "chapter.org" gets
+;; "chapter-notes.org" (org-remark). Each gets a file-level ID when created,
+;; and its directory is added to `org-mem-watch-dirs' (through
+;; `helheim-org-reading-watch-dirs') so org-node finds it.
+;;
+;;; Code:
+
+(require 'helheim-pdf)
+
+;;; Customization
+
+(defcustom helheim-org-reading-watch-dirs nil
+  "Directories with reading notes that `org-mem' should also scan.
+Helheim adds a directory here, and saves this option with Customize,
+the first time it creates a notes file in a directory that
+`org-mem-watch-dirs' does not cover. Every entry is appended to
+`org-mem-watch-dirs'. Remove an entry to stop indexing it."
+  :group 'helheim
+  :type '(repeat directory)
+  :set (lambda (symbol value)
+         (set-default symbol value)
+         (with-eval-after-load 'org-mem
+           (setq org-mem-watch-dirs
+                 (helheim-org-reading-merge-watch-dirs
+                  org-mem-watch-dirs (default-value symbol))))))
+
+;;; Keybindings
+
+(which-key-add-key-based-replacements "C-c r" "reading")
+
+(setup org-noter
+  (:global-bind
+    "C-c r n"  '("notes session" . org-noter)
+    "C-c r k"  '("kill notes session" . org-noter-kill-session)
+    ;; org-remark
+    "C-c r m"  '("mark (highlight)" . org-remark-mark)
+    "C-c r o"  '("open margin note" . org-remark-open)
+    "C-c r ]"  '("next highlight" . org-remark-view-next)
+    "C-c r ["  '("previous highlight" . org-remark-view-prev)
+    "C-c r d"  '("delete highlight" . org-remark-delete)
+    "C-c r t"  '("toggle highlights" . org-remark-toggle)
+    "C-c r r"  '("remark mode" . org-remark-mode)))
+
+;;; org-noter
+
+(setup org-noter
+  (:install t)
+  (:setopt
+    ;; Notes live beside the document; see Commentary.
+    org-noter-notes-search-path nil
+    org-noter-default-notes-file-names nil
+    ;; Helheim works with tabs, not frames: open the session in the
+    ;; selected frame, document and notes side by side.
+    org-noter-always-create-frame nil
+    org-noter-kill-frame-at-session-end nil
+    ;; Reopen the document where you left off.
+    org-noter-auto-save-last-location t)
+  (:after-load
+    (add-hook 'org-noter-create-session-from-document-hook
+              #'helheim-org-reading-noter-prepare-notes)))
+
+(setup org-noter-core
+  (:command org-noter-kill-session))
+
+;;; PDF links
+
+(setup org-pdftools
+  (:install t)
+  ;; `org-pdftools-setup-link' would load org-pdftools, which loads
+  ;; pdf-annot, which starts the `epdfinfo' server: too much to do every time
+  ;; Org loads. So register the "pdf:" link type with org-pdftools' autoloaded
+  ;; handlers here, and let org-pdftools load on first use.
+  (with-eval-after-load 'org
+    (org-link-set-parameters "pdf"
+                             :follow #'org-pdftools-open
+                             :complete #'org-pdftools-complete-link
+                             :store #'helheim-org-reading-pdftools-store-link
+                             :export #'org-pdftools-export))
+  (:after-load
+    (org-pdftools-setup-link)))
+
+(setup org-noter-pdftools
+  (:install t)
+  (:after org-noter pdf-annot)
+  (:require t)
+  ;; Activating an annotation in the PDF jumps to its note.
+  (add-hook 'pdf-annot-activate-handler-functions
+            #'org-noter-pdftools-jump-to-note))
+
+;;; org-remark
+
+(setup org-remark
+  (:install t)
+  (:command org-remark-open
+            org-remark-view-next
+            org-remark-view-prev
+            org-remark-delete
+            org-remark-toggle)
+  ;; Turn `org-remark-mode' on when a file that has margin notes is opened,
+  ;; so its highlights show up.
+  (:after-init org-remark-global-tracking-mode)
+  (:after-load
+    (advice-add 'org-remark-highlight-add :before
+                #'helheim-org-reading-remark-ensure-node-a)))
+
+;;; .
+(provide 'helheim-org-reading)
+;;; helheim-org-reading.el ends here

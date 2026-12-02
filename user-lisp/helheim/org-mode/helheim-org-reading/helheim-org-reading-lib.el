@@ -1,0 +1,153 @@
+;;; helheim-org-reading-lib.el                     -*- lexical-binding: t -*-
+;;; Commentary:
+;;
+;; Reading notes live beside the document they annotate and are org-node
+;; nodes: every notes file gets a file-level ID. Directories holding such
+;; files are added to `org-mem-watch-dirs' so org-node indexes them.
+;;
+;;; Code:
+
+(require 'org)
+(require 'org-id)
+(require 'seq)
+
+(defvar org-mem-watch-dirs)
+(defvar helheim-org-reading-watch-dirs)
+(declare-function org-mem-reset "org-mem")
+
+;;; Watched directories
+
+(defun helheim-org-reading--normalize-dir (dir)
+  "Return DIR absolute, with symlinks resolved and a trailing slash."
+  (file-name-as-directory (file-truename (expand-file-name dir))))
+
+(defun helheim-org-reading-dir-covered-p (dir dirs)
+  "Return non-nil if DIR is one of DIRS or inside one of them.
+`org-mem' scans each of DIRS recursively, so such a DIR is already
+indexed."
+  (let ((dir (helheim-org-reading--normalize-dir dir)))
+    (seq-some (lambda (watched)
+                (string-prefix-p (helheim-org-reading--normalize-dir watched)
+                                 dir))
+              dirs)))
+
+;;;###autoload
+(defun helheim-org-reading-merge-watch-dirs (watched extra)
+  "Return WATCHED with every directory of EXTRA it does not cover appended."
+  (let ((result (copy-sequence watched)))
+    (dolist (dir extra result)
+      (unless (helheim-org-reading-dir-covered-p dir result)
+        (setq result (append result (list dir)))))))
+
+(defun helheim-org-reading-register-dir (dir)
+  "Make org-node index the notes files in DIR.
+Unless `org-mem-watch-dirs' already covers DIR, add DIR to
+`helheim-org-reading-watch-dirs', save that option with Customize, and
+rescan."
+  (let ((dir (abbreviate-file-name (file-name-as-directory dir))))
+    (unless (helheim-org-reading-dir-covered-p
+             dir (bound-and-true-p org-mem-watch-dirs))
+      (customize-save-variable
+       'helheim-org-reading-watch-dirs
+       (append helheim-org-reading-watch-dirs (list dir)))
+      ;; The `:set' function of `helheim-org-reading-watch-dirs' has updated
+      ;; `org-mem-watch-dirs'; now pick up the files in DIR.
+      (when (fboundp 'org-mem-reset)
+        (org-mem-reset))
+      (message "Helheim: added %s to `org-mem-watch-dirs'" dir))))
+
+;;; Notes files as org-node nodes
+
+(defun helheim-org-reading-file-id ()
+  "Return the file-level ID of the current Org buffer, or nil."
+  (org-with-wide-buffer
+   (goto-char (point-min))
+   ;; On a heading line `org-entry-get' would return the heading's ID.
+   (and (org-before-first-heading-p)
+        (org-entry-get nil "ID"))))
+
+(defun helheim-org-reading-ensure-file-node (title)
+  "Turn the current Org buffer into an org-node file node titled TITLE.
+Insert a file-level property drawer with a new ID and a #+title line,
+unless the buffer already has a file-level ID. Return the ID."
+  (or (helheim-org-reading-file-id)
+      (let ((id (org-id-new)))
+        (org-with-wide-buffer
+         (goto-char (point-min))
+         (insert ":PROPERTIES:\n"
+                 (format ":ID:       %s\n" id)
+                 ":END:\n"
+                 (format "#+title: %s\n" title)
+                 (if (eobp) "" "\n")))
+        (when buffer-file-name
+          (org-id-add-location id buffer-file-name))
+        id)))
+
+(defun helheim-org-reading-create-notes-file (file title)
+  "Create FILE as an org-node file node titled TITLE, unless it exists.
+Register FILE's directory with `helheim-org-reading-register-dir'.
+Return non-nil if the file was created."
+  (unless (file-exists-p file)
+    (with-current-buffer (find-file-noselect file)
+      (helheim-org-reading-ensure-file-node title)
+      (save-buffer))
+    (helheim-org-reading-register-dir (file-name-directory file))
+    t))
+
+;;; org-noter
+
+(defvar org-noter-get-buffer-file-name-hook)
+
+(defun helheim-org-reading-noter-notes-file (document)
+  "Return the notes file for DOCUMENT: same directory and base name, \".org\"."
+  (concat (file-name-sans-extension (expand-file-name document)) ".org"))
+
+;;;###autoload
+(defun helheim-org-reading-noter-prepare-notes (&optional _arg document-file-name)
+  "Create the notes file beside the document before org-noter looks for it.
+Meant for `org-noter-create-session-from-document-hook', ahead of the
+default function: it returns nil, so the default function then finds the
+file next to the document and adds the document heading to it.
+ARG and DOCUMENT-FILE-NAME are the hook's arguments."
+  (when-let* ((document
+               (or (run-hook-with-args-until-success
+                    'org-noter-get-buffer-file-name-hook major-mode)
+                   document-file-name
+                   buffer-file-truename)))
+    (helheim-org-reading-create-notes-file
+     (helheim-org-reading-noter-notes-file document)
+     (file-name-base document)))
+  nil)
+
+;;; org-pdftools
+
+(declare-function org-pdftools-store-link "org-pdftools")
+
+;;;###autoload
+(defun helheim-org-reading-pdftools-store-link ()
+  "Store a \"pdf:\" link, but only in a PDF or PDF search results buffer.
+`org-store-link' calls every link type's store function in every buffer;
+this keeps org-pdftools (and the `epdfinfo' server) from loading anywhere
+else."
+  (when (derived-mode-p 'pdf-view-mode 'pdf-occur-buffer-mode)
+    (org-pdftools-store-link)))
+
+;;; org-remark
+
+;;;###autoload
+(defun helheim-org-reading-remark-ensure-node-a (_overlay source-buf notes-buf)
+  "Make NOTES-BUF an org-node node before org-remark writes to it.
+Before advice for `org-remark-highlight-add'. Only for sources that
+visit a file: notes for web pages and the like stay where org-remark puts
+them."
+  (when-let* ((source (buffer-file-name source-buf))
+              (notes (buffer-file-name notes-buf)))
+    (with-current-buffer notes-buf
+      (unless (helheim-org-reading-file-id)
+        (helheim-org-reading-ensure-file-node
+         (format "Notes on %s" (file-name-nondirectory source)))
+        (helheim-org-reading-register-dir (file-name-directory notes))))))
+
+;;; .
+(provide 'helheim-org-reading-lib)
+;;; helheim-org-reading-lib.el ends here

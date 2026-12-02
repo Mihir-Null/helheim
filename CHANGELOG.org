@@ -7,6 +7,10 @@
 
 - [[file:user-lisp/helheim/latex/README.org][helheim-latex]] module
 
+- [[file:user-lisp/helheim/pdf/README.org][helheim-pdf]] module — PDF reading with pdf-tools.
+
+- [[file:user-lisp/helheim/org-mode/helheim-org-reading/README.org][helheim-org-reading]] module — org-noter, =pdf:= links and org-remark,
+  with notes stored as org-node nodes beside the document. Commands under =SPC r=.
 - [[file:user-lisp/helheim/typst/README.org][helheim-typst]] module, with the opt-in
   =helheim-org-typst= for Typst math and export in Org
 
