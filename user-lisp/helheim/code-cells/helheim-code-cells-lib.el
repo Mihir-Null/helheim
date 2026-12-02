@@ -1,0 +1,375 @@
+;;; helheim-code-cells-lib.el -*- lexical-binding: t -*-
+;;; Commentary:
+;;
+;; Hel selection commands for `code-cells' cells, and editing of Jupytext
+;; Markdown cells in a `markdown-mode' buffer.
+;;
+;; Cell bounds always come from `code-cells-command', the public entry point
+;; of code-cells, so the cell grammar stays whatever
+;; `code-cells-boundary-regexp' says it is.
+;;
+;;; Code:
+
+(require 'cl-lib)
+(require 'dash)
+(require 'code-cells)
+(require 'hel)
+
+(declare-function edit-indirect-region "edit-indirect")
+(declare-function markdown-mode "markdown-mode")
+(defvar edit-indirect-guess-mode-function)
+
+;;; Cell bounds
+
+(defun +code-cells-bounds (&optional count no-header)
+  "Return (BEG END) of the cell at point, or of COUNT cells from it.
+With NO-HEADER non-nil, leave out the boundary line of the first cell."
+  (funcall (code-cells-command #'list :no-header no-header)
+           (or count 1)))
+
+;;; Selection
+
+(defun +code-cells--select (beg end)
+  "Select BEG..END the Hel way, with point on the first line."
+  (hel-push-point)
+  (hel-set-region beg end -1))
+
+;;;###autoload
+(defun +code-cells-mark-inner-cell (count)
+  "Select the body of the current cell, without its boundary line.
+With COUNT, select that many cells starting from the current one."
+  (interactive "p")
+  (apply #'+code-cells--select (+code-cells-bounds count t)))
+
+;;;###autoload
+(defun +code-cells-mark-a-cell (count)
+  "Select the current cell including its boundary line.
+With COUNT, select that many cells starting from the current one."
+  (interactive "p")
+  (apply #'+code-cells--select (+code-cells-bounds count)))
+
+(defun +code-cells--goto-neighbor (count)
+  "Move point into the cell COUNT cells away from the current one.
+Negative COUNT moves backward.  Signal `user-error' at the buffer edges."
+  (dotimes (_ (abs count))
+    (pcase-let ((`(,beg ,end) (+code-cells-bounds)))
+      (if (< count 0)
+          (if (= beg (point-min))
+              (user-error "No previous cell")
+            (goto-char (1- beg)))
+        (if (= end (point-max))
+            (user-error "No next cell")
+          (goto-char end))))))
+
+;;;###autoload
+(defun +code-cells-mark-next-cell (count)
+  "Select the next cell, or the COUNT-th next one."
+  (interactive "p")
+  (+code-cells--goto-neighbor count)
+  (+code-cells-mark-a-cell 1))
+
+;;;###autoload
+(defun +code-cells-mark-previous-cell (count)
+  "Select the previous cell, or the COUNT-th previous one."
+  (interactive "p")
+  (+code-cells--goto-neighbor (- count))
+  (+code-cells-mark-a-cell 1))
+
+;;; Markdown cells
+
+(defconst +code-cells-markdown-header-regexp
+  (rx "[" (or "markdown" "md") "]")
+  "Regexp that marks a cell boundary line as a Markdown cell.
+Jupytext writes \"# %% [markdown]\" in the percent format.")
+
+(defun +code-cells-markdown-cell-p ()
+  "Return non-nil when point is inside a Markdown cell."
+  (save-excursion
+    (goto-char (car (+code-cells-bounds)))
+    (and (looking-at code-cells-boundary-regexp)
+         (re-search-forward +code-cells-markdown-header-regexp (pos-eol) t))))
+
+(defun +code-cells-comment-prefix ()
+  "Return the line comment prefix of the current buffer, without spaces."
+  (string-trim (or comment-start "#")))
+
+(defun +code-cells-uncomment-markdown (text prefix)
+  "Return TEXT with the comment PREFIX and one space removed from each line.
+Lines that do not start with PREFIX are kept as they are."
+  (replace-regexp-in-string (concat "^" (regexp-quote prefix) " ?")
+                            "" text t t))
+
+(defun +code-cells-comment-markdown (text prefix)
+  "Return TEXT with each line commented out with PREFIX.
+Empty lines become a bare PREFIX, the way Jupytext writes them, so
+that `+code-cells-uncomment-markdown' reverses this exactly."
+  (mapconcat (lambda (line)
+               (if (string-empty-p line)
+                   prefix
+                 (concat prefix " " line)))
+             (split-string text "\n")
+             "\n"))
+
+(defvar-local +code-cells--markdown-prefix nil
+  "Comment prefix to restore when the Markdown edit buffer is committed.")
+
+(defun +code-cells--markdown-recomment ()
+  "Comment the edit buffer back out.  Runs before `edit-indirect' commits."
+  (let ((text (buffer-string)))
+    (erase-buffer)
+    (insert (+code-cells-comment-markdown text +code-cells--markdown-prefix))))
+
+(defun +code-cells--markdown-edit-setup (prefix)
+  "Turn the current edit-indirect buffer into plain Markdown.
+PREFIX is the comment prefix of the parent buffer."
+  (let ((text (buffer-string)))
+    (erase-buffer)
+    (insert (+code-cells-uncomment-markdown text prefix)))
+  (set-buffer-modified-p nil)
+  (if (fboundp 'markdown-mode) (markdown-mode) (text-mode))
+  (setq-local +code-cells--markdown-prefix prefix)
+  ;; Depth 90 runs after the global hooks, so any re-indentation done by
+  ;; them happens on the Markdown text, before it is commented again.
+  (add-hook 'edit-indirect-before-commit-hook
+            #'+code-cells--markdown-recomment 90 t))
+
+;;;###autoload
+(defun +code-cells-edit-markdown-cell ()
+  "Edit the Markdown cell at point as Markdown, in a separate buffer.
+The comment prefixes are stripped for editing and put back on commit
+\(\\[edit-indirect-commit]); \\[edit-indirect-abort] drops the edit."
+  (interactive)
+  (require 'edit-indirect)
+  (unless (+code-cells-markdown-cell-p)
+    (user-error "Not in a Markdown cell"))
+  (pcase-let* ((`(,beg ,end) (+code-cells-bounds 1 t))
+               ;; Keep the blank lines that separate cells out of the edit,
+               ;; so that committing never touches them.
+               (end (save-excursion
+                      (goto-char end)
+                      (skip-chars-backward " \t\n" beg)
+                      (point)))
+               (prefix (+code-cells-comment-prefix))
+               (edit-indirect-guess-mode-function
+                (lambda (&rest _)
+                  (+code-cells--markdown-edit-setup prefix))))
+    (edit-indirect-region beg end t)))
+
+;;; Math preview in Markdown cells
+
+;; Rendering goes through Org's LaTeX preview (Org 10, `org-latex-preview'),
+;; so the LaTeX process, cache and appearance are the ones configured for Org.
+;; Org's own `org-latex-preview-mode' cannot be reused for the auto toggle: it
+;; finds fragments with the Org parser.  The toggle below does the same job for
+;; the spans found by `+code-cells-math-spans'.
+
+(declare-function org-latex-preview-place "org-latex-preview")
+(declare-function org-latex-preview-clear-overlays "org-latex-preview")
+(declare-function org-latex-preview--get-preamble "org-latex-preview")
+(defvar org-latex-preview-process-default)
+(defvar org-latex-preview-process-alist)
+
+(defconst +code-cells--math-delimiters
+  '(("$$" . "$$") ("$" . "$") ("\\[" . "\\]") ("\\(" . "\\)"))
+  "Opening and closing math delimiters, longest opening first.")
+
+(defun +code-cells--escaped-p (pos)
+  "Return non-nil when the character at POS is escaped by a backslash."
+  (save-excursion
+    (goto-char pos)
+    (cl-oddp (- (point) (progn (skip-chars-backward "\\\\") (point))))))
+
+(defun +code-cells--math-close (open close limit)
+  "Return the end of the math span opened by OPEN, or nil.
+Point is just after OPEN.  CLOSE is the closing delimiter.  Search no
+further than LIMIT.  Inline \"$\" math follows Pandoc's rule: no space
+after the opening \"$\", none before the closing one, no digit after
+it, and it stays on one line."
+  (let ((inline (equal open "$"))
+        (content-beg (point))
+        found)
+    (when (or (not inline)
+              (not (memq (char-after) '(?\s ?\t ?\n nil))))
+      (while (and (not found)
+                  (search-forward close (if inline (min limit (pos-eol)) limit) t))
+        (let ((close-beg (match-beginning 0)))
+          (cond
+           ((+code-cells--escaped-p close-beg))
+           ((= close-beg content-beg))  ; empty: "$$" read as "$" "$"
+           ((and inline (memq (char-before close-beg) '(?\s ?\t))))
+           ((and inline (memq (char-after) '(?0 ?1 ?2 ?3 ?4 ?5 ?6 ?7 ?8 ?9))))
+           (t (setq found (point)))))))
+    found))
+
+(defun +code-cells-math-spans (beg end)
+  "Return a list of (START END) for each math span between BEG and END.
+Recognised: $...$, $$...$$, \\(...\\) and \\[...\\].  Escaped
+delimiters and `code spans' are skipped.  Display math may span lines."
+  (save-excursion
+    (goto-char beg)
+    (let ((open-re (rx (or "`" "$$" "$" "\\[" "\\(")))
+          spans)
+      (while (re-search-forward open-re end t)
+        (let ((start (match-beginning 0))
+              (open (match-string 0)))
+          (cond
+           ((+code-cells--escaped-p start))
+           ((equal open "`")
+            ;; A code span ends at the next backtick on the same line.
+            (search-forward "`" (min end (pos-eol)) 'move))
+           (t
+            (let ((stop (+code-cells--math-close
+                         open (cdr (assoc open +code-cells--math-delimiters))
+                         end)))
+              (if stop
+                  (progn (push (list start stop) spans)
+                         (goto-char stop))
+                ;; Not math: resume right after this delimiter.
+                (goto-char (+ start (length open)))))))))
+      (nreverse spans))))
+
+(defun +code-cells--markdown-cells ()
+  "Return (BEG END) of the body of every Markdown cell in the buffer."
+  (save-excursion
+    (goto-char (point-min))
+    (let (cells)
+      (while (not (eobp))
+        (pcase-let ((`(,_beg ,end) (+code-cells-bounds)))
+          (when (+code-cells-markdown-cell-p)
+            (push (+code-cells-bounds 1 t) cells))
+          (goto-char (max end (1+ (point))))))
+      (nreverse cells))))
+
+(defvar +code-cells--latex-preamble nil
+  "LaTeX preamble for previews, built once from an empty Org buffer.
+Org builds it from the Org buffer settings, which a source buffer has
+none of, so the global Org settings are what counts.")
+
+(defun +code-cells--latex-preamble ()
+  "Return the LaTeX preamble used for math previews."
+  (or +code-cells--latex-preamble
+      (setq +code-cells--latex-preamble
+            (with-temp-buffer
+              (delay-mode-hooks (org-mode))
+              (org-latex-preview--get-preamble)))))
+
+(defun +code-cells-math-preview-available-p ()
+  "Return non-nil if this Emacs and system can render math previews."
+  (and (display-graphic-p)
+       (require 'org-latex-preview nil t)
+       (fboundp 'org-latex-preview-place)
+       (-all? #'executable-find
+              (plist-get (alist-get org-latex-preview-process-default
+                                    org-latex-preview-process-alist)
+                         :programs))))
+
+(defun +code-cells--math-preview-entries (beg end)
+  "Return `org-latex-preview-place' entries for Markdown math in BEG..END."
+  (let ((prefix (+code-cells-comment-prefix)))
+    (cl-loop for (cell-beg cell-end) in (+code-cells--markdown-cells)
+             when (and (< cell-beg end) (> cell-end beg))
+             nconc (cl-loop for (s e) in (+code-cells-math-spans cell-beg cell-end)
+                            collect (list s e (+code-cells-uncomment-markdown
+                                               (buffer-substring-no-properties s e)
+                                               prefix))))))
+
+;;;###autoload
+(defun +code-cells-preview-math (&optional beg end)
+  "Render the math in Markdown cells between BEG and END.
+Interactively, or with no arguments, the whole buffer."
+  (interactive)
+  (unless (and (require 'org-latex-preview nil t)
+               (fboundp 'org-latex-preview-place))
+    (user-error "Math preview needs Org 10 (`org-latex-preview')"))
+  (let ((beg (or beg (point-min)))
+        (end (or end (point-max))))
+    (org-latex-preview-clear-overlays beg end)
+    (when-let* ((entries (+code-cells--math-preview-entries beg end)))
+      (org-latex-preview-place org-latex-preview-process-default entries
+                               nil (+code-cells--latex-preamble)))))
+
+;;;###autoload
+(defun +code-cells-clear-math-preview ()
+  "Remove all math previews from the buffer."
+  (interactive)
+  (when (fboundp 'org-latex-preview-clear-overlays)
+    (org-latex-preview-clear-overlays)))
+
+;;;; Showing the source under point
+
+(defvar-local +code-cells--open-math-overlay nil
+  "Preview overlay whose LaTeX source is shown because point is in it.")
+
+(defun +code-cells--math-overlay-at (pos)
+  "Return the math preview overlay at POS, if any."
+  (--first (eq (overlay-get it 'org-overlay-type) 'org-latex-overlay)
+           (overlays-at pos)))
+
+(defun +code-cells--open-math-overlay (ov)
+  "Hide the image of OV, showing its LaTeX source."
+  (overlay-put ov 'display nil)
+  (overlay-put ov 'org-view-text t)
+  (when-let* ((face (overlay-get ov 'face)))
+    (overlay-put ov 'org-hidden-face face)
+    (overlay-put ov 'face nil))
+  (setq +code-cells--open-math-overlay ov))
+
+(defun +code-cells--close-math-overlay (ov)
+  "Show the image of OV again, rendering it anew if its text changed."
+  (setq +code-cells--open-math-overlay nil)
+  (if (or (not (overlay-buffer ov))
+          (eq (overlay-get ov 'org-preview-state) 'modified))
+      ;; Re-scan the whole cell: an edit may have split, joined or removed
+      ;; spans.  Unchanged formulas come back from Org's cache.
+      (pcase-let ((`(,beg ,end)
+                   (save-excursion
+                     (goto-char (if (overlay-buffer ov)
+                                    (overlay-start ov)
+                                  (point)))
+                     (+code-cells-bounds))))
+        (+code-cells-preview-math beg end))
+    (overlay-put ov 'org-view-text nil)
+    (when-let* ((face (overlay-get ov 'org-hidden-face)))
+      (overlay-put ov 'face face)
+      (overlay-put ov 'org-hidden-face nil))
+    (overlay-put ov 'display (overlay-get ov 'org-preview-image))))
+
+(defun +code-cells--math-preview-post-command ()
+  "Show the LaTeX source of the formula at point, and images elsewhere."
+  (let ((here (+code-cells--math-overlay-at (point)))
+        (open +code-cells--open-math-overlay))
+    (unless (eq here open)
+      (when open (+code-cells--close-math-overlay open))
+      (when here (+code-cells--open-math-overlay here)))))
+
+;;;###autoload
+(define-minor-mode +code-cells-math-preview-mode
+  "Show the math in Markdown cells as images.
+The formula at point shows its LaTeX source instead.  After an edit,
+it is rendered again when point leaves it, and new formulas are
+rendered on save.  Rendering uses Org's LaTeX preview settings."
+  :lighter nil
+  (if +code-cells-math-preview-mode
+      (progn
+        (add-hook 'post-command-hook #'+code-cells--math-preview-post-command nil t)
+        (add-hook 'after-save-hook #'+code-cells-preview-math nil t)
+        (+code-cells-preview-math))
+    (remove-hook 'post-command-hook #'+code-cells--math-preview-post-command t)
+    (remove-hook 'after-save-hook #'+code-cells-preview-math t)
+    (setq +code-cells--open-math-overlay nil)
+    (+code-cells-clear-math-preview)))
+
+;;;###autoload
+(defun +code-cells-math-preview-maybe ()
+  "Turn on `+code-cells-math-preview-mode' where previews can be rendered.
+That is, in a graphical frame, with Org 10 and the programs of
+`org-latex-preview-process-default' installed, when the buffer has a
+Markdown cell.  Meant for `code-cells-mode-hook'."
+  (when (and code-cells-mode
+             (+code-cells-math-preview-available-p)
+             (+code-cells--markdown-cells))
+    (+code-cells-math-preview-mode)))
+
+;;; .
+(provide 'helheim-code-cells-lib)
+;;; helheim-code-cells-lib.el ends here

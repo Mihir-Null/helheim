@@ -138,6 +138,11 @@
 (require 'helheim-markdown)
 (require 'helheim-lua)
 (require 'helheim-sh)
+; (require 'helheim-typst) ; needs `typst' and `tinymist' on PATH
+
+;;; Notebooks and scientific computing
+
+; (require 'helheim-code-cells) ; Notebook-style cells in plain source files
 
 ;;; Terminal emulators
 
