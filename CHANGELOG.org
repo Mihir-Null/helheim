@@ -7,9 +7,6 @@
 
 - [[file:user-lisp/helheim/latex/README.org][helheim-latex]] module
 
-- [[file:user-lisp/helheim/typst/README.org][helheim-typst]] module, with the opt-in
-  =helheim-org-typst= for Typst math and export in Org
-
 - =SPC y y= — Copy =path:line= a reference to selected lines.
 
 - =SPC y c= — Copy the selected lines as a markdown code block under
