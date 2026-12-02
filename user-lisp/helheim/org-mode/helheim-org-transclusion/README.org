@@ -53,7 +53,13 @@ Load it after =helheim-org= (and =helheim-org-node= if you use it).
 
 *** On transcluded text
 
-The package's own =org-transclusion-map= is active on transcluded text:
-=o= / =O= open / jump to source, =d= remove, =e= live-sync, =P= / =D=
-promote / demote. [[https://github.com/helheim-emacs/hel-collection][hel-collection]] frees =g= there (so =gp=, =gx= work) and
-moves refresh to =gr=.
+With [[https://github.com/helheim-emacs/hel-collection][hel-collection]], the package's =org-transclusion-map= follows Hel
+conventions:
+
+- =RET= :: open the source in another window
+- =gd= :: go to the source
+- =gr= :: refresh
+- =i= :: edit the source in place (live-sync); =ZZ= or =C-c C-c= to finish
+- =<= / =>= :: promote / demote the transcluded subtree
+
+Remove and detach are on =,ler= / =,led=.
