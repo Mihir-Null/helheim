@@ -1,0 +1,108 @@
+* helheim-org-press — publish Org projects
+
+Build and preview websites from Org notes with Emacs' built-in [[https://orgmode.org/manual/Publishing.html][ox-publish]].
+Each project (in the =project.el= sense) carries its own publishing config in
+a =publish.el= file at its root.
+
+#+begin_src elisp
+(require 'helheim-org-press)
+#+end_src
+
+** Requirements
+
+None beyond Emacs and Org. Preview opens the exported HTML with
+~browse-url-of-file~, so a browser must be configured for ~browse-url~.
+
+** Quick start
+
+1. Open any file in your notes project and press =SPC p P c=.
+   This creates =publish.el= in the project root from a template.
+2. Adjust the directories, save.
+3. =SPC p P a= publishes every project in the file.
+4. In an Org file, =, P v= publishes it and opens the result in the browser.
+
+** publish.el
+
+The file holds one list with exactly the shape of
+~org-publish-project-alist~. Every property from the Org manual's
+[[https://orgmode.org/manual/Project-alist.html][Project alist]] section works.
+
+#+begin_src emacs-lisp
+;; -*- mode: lisp-data -*-
+(("notes"
+  :base-directory "."
+  :recursive t
+  :exclude "^public/"
+  :publishing-directory "public"
+  :publishing-function org-html-publish-to-html
+  :auto-sitemap t
+  :sitemap-filename "index.org")
+ ("assets"
+  :base-directory "."
+  :base-extension "css\\|png\\|svg"
+  :recursive t
+  :exclude "^public/"
+  :publishing-directory "public"
+  :publishing-function org-publish-attachment)
+ ("site" :components ("notes" "assets")))
+#+end_src
+
+- *Read as data, never evaluated.* Opening or publishing a cloned repository
+  cannot run code from its =publish.el=. Functions (=:publishing-function=,
+  =:preparation-function=, =:html-preamble=, ...) must be named by symbol;
+  =lambda= forms, vectors and compiled code are rejected with an error.
+  Put custom functions in your own config and reference them by name.
+- *Relative directories* in =:base-directory= and =:publishing-directory=
+  resolve against the project root.
+- *Names* are suffixed with =@<root directory name>= (=notes@my-notes=), so
+  two repositories that both define =site= keep separate timestamp caches.
+  =:components= entries that name a project from the same file are suffixed
+  too; other names refer to ~org-publish-project-alist~.
+- *Your global config still works.* Projects in ~org-publish-project-alist~
+  stay visible to these commands and to the native ~org-publish~.
+
+The file name is ~helheim-org-press-config-file~.
+
+** Commands
+
+| Key          | Command                                  | Does                                               |
+|--------------+------------------------------------------+----------------------------------------------------|
+| =SPC p P p=  | ~helheim-org-press-publish~              | Publish one project (default: the current file's) |
+| =SPC p P a=  | ~helheim-org-press-publish-all~          | Publish every project in =publish.el=             |
+| =SPC p P f=  | ~helheim-org-press-publish-current-file~ | Publish the current file                           |
+| =SPC p P v=  | ~helheim-org-press-preview~              | Publish the current file, open its HTML            |
+| =SPC p P c=  | ~helheim-org-press-find-config~          | Visit (or create) =publish.el=                     |
+
+In Org buffers the same map is on the local leader: =, P=.
+
+A prefix argument (=C-u=) republishes unchanged files too.
+
+~org-publish~ skips files that did not change since the last run. Its
+timestamps live in ~org-publish-timestamp-directory~.
+
+** Preview
+
+Preview opens the exported file through =file://=. ox-publish writes relative
+links, which work there. Links starting with =/= (for example
+=:html-head "<link href=\"/style.css\">"=) assume a web server and break under
+=file://=; use relative paths in them.
+
+Outside a publishable file, preview asks for a project and opens the
+=index.html= of its publishing directory (=:auto-sitemap= with
+=:sitemap-filename "index.org"= produces one).
+
+** Links, metadata, math and code
+
+- *org-node =id:= links* export as links to the published page of their
+  target. This relies on ~org-id-locations~, which =helheim-org-node= keeps
+  in sync (~org-mem-do-sync-with-org-id~). The target file must be part of
+  a published project, or the link points to a page that does not exist.
+- *Metadata*: =#+title=, =#+author=, =#+date=, =#+description= and
+  =#+keywords= are exported by ox-html as usual; sitemaps use the title.
+- *Math*: ox-html keeps LaTeX fragments and loads MathJax by default
+  (~org-html-mathjax-options~). Change it per project with =:html-mathjax=
+  or =:with-latex=.
+- *Executable source blocks*: export evaluates Babel blocks as Org always
+  does (~org-export-use-babel~), and asks before each evaluation
+  (~org-confirm-babel-evaluate~). Set =:eval no-export= on blocks that
+  should keep their stored results.
