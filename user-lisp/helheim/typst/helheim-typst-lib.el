@@ -1,0 +1,137 @@
+;;; helheim-typst-lib.el -*- lexical-binding: t -*-
+;;; Code:
+
+(require 'dash)
+(require 'treesit)
+
+(defvar eglot-server-programs)
+
+;;; Math context
+
+(defconst +typst--math-boundary-types '("math" "code" "content" "string" "comment"
+                                           "raw_span" "raw_blck")
+  "Node types that decide whether a position is in math.
+Walking up from a position, the first of these that encloses it wins:
+a `math' node means math, anything else means some other context
+nested inside the equation (for example `$#text(\"a\")$').")
+
+;;;###autoload
+(defun +typst-in-math-p (&optional pos)
+  "Return non-nil when POS is inside a Typst equation.
+POS defaults to point. The delimiting `$' signs themselves count as
+outside: point has to sit strictly between them.
+
+Code, content and strings nested in an equation count as outside, so
+`$#text(\"x1\")$' does not expand math snippets inside the string."
+  (let ((pos (or pos (point))))
+    (when (-some (lambda (parser) (eq (treesit-parser-language parser) 'typst))
+                 (treesit-parser-list))
+      (let ((node (treesit-node-at pos 'typst)))
+        (while (and node
+                    (not (and (member (treesit-node-type node)
+                                      +typst--math-boundary-types)
+                              (< (treesit-node-start node) pos)
+                              (< pos (treesit-node-end node)))))
+          (setq node (treesit-node-parent node)))
+        (and node
+             (equal (treesit-node-type node) "math"))))))
+
+;;; Eglot
+
+(defun +typst--eglot-entry-modes (entry)
+  "Return the major modes an `eglot-server-programs' ENTRY applies to.
+The car of ENTRY is a mode symbol, or a list whose elements are mode
+symbols or (MODE :language-id ID) lists."
+  (->> (ensure-list (car entry))
+       (-map (lambda (m) (if (consp m) (car m) m)))))
+
+(defun +typst-eglot-server-registered-p (mode)
+  "Return non-nil when `eglot-server-programs' has an entry for MODE."
+  (-some (lambda (entry)
+           (memq mode (+typst--eglot-entry-modes entry)))
+         eglot-server-programs))
+
+;;;###autoload
+(defun +typst-register-tinymist ()
+  "Point Eglot at Tinymist for `typst-ts-mode', unless an entry exists.
+Newer Eglot versions ship their own entry; that one, and any entry the
+user added, is left alone. Tinymist's formatter is turned on (it is off
+by default), so `eglot-format' works."
+  (unless (+typst-eglot-server-registered-p 'typst-ts-mode)
+    (add-to-list 'eglot-server-programs
+                 '((typst-ts-mode :language-id "typst")
+                   . ("tinymist" :initializationOptions
+                      (:formatterMode "typstyle"))))))
+
+;;; Automatic subscripts
+
+(defvar aas-transient-snippet-key)
+(defvar aas-transient-snippet-condition-result)
+
+(defun +typst--letter-p (char)
+  "Return non-nil when CHAR is an ASCII letter."
+  (and char
+       (or (<= ?a char ?z)
+           (<= ?A char ?Z))))
+
+;;;###autoload
+(defun +typst--auto-script-condition ()
+  "Condition for the automatic subscript snippets.
+A port of `+latex--auto-script-condition' to Typst, where a script of
+more than one character is grouped with parentheses, not braces.
+
+aas calls this with point *before* the trigger key. Return one of:
+
+  `one-sub'      start a fresh subscript:   x    + 1 -> x_1
+  `extended-sub' widen a bare script:       x_1  + 2 -> x_(12)
+  `paren-sub'    append inside the group:   x_(12) + 3 -> x_(123)
+
+or nil to leave the key alone.
+
+A new subscript only starts after a *single* letter, so `alpha2' and
+`abc1' are left untouched: in Typst math a run of letters is an
+identifier, such as `alpha' or `sin'."
+  (unless (or (bobp) (= (1- (point)) (point-min)))
+    (let ((prev (char-before))
+          (prev2 (char-before (1- (point)))))
+      (cond ((and (memq prev2 '(?_ ?^))
+                  (not (eq prev ?\())
+                  (+typst-in-math-p))
+             'extended-sub)
+            ((and (eq prev ?\))
+                  (save-excursion
+                    (ignore-errors
+                      (backward-sexp)
+                      (memq (char-before) '(?_ ?^))))
+                  (+typst-in-math-p))
+             'paren-sub)
+            ((and (+typst--letter-p prev)
+                  (not (+typst--letter-p prev2))
+                  (not (memq prev2 '(?. ?#)))
+                  (+typst-in-math-p))
+             'one-sub)))))
+
+;;;###autoload
+(defun +typst-insert-script ()
+  "Insert or extend a subscript, branching on the condition result.
+The inserted text is the last character of `aas-transient-snippet-key',
+so the digit triggers and the `ii'/`jj'/`nn'/`kk' triggers share this
+one function."
+  (interactive)
+  (let ((s (substring aas-transient-snippet-key -1)))
+    (pcase aas-transient-snippet-condition-result
+      ('one-sub
+       (insert "_" s))
+      ('extended-sub ; point is right after the lone script char
+       (backward-char)
+       (insert "(")
+       (forward-char)
+       (insert s ")"))
+      ('paren-sub ; point is right after the closing paren
+       (backward-char)
+       (insert s)
+       (forward-char)))))
+
+;;; .
+(provide 'helheim-typst '(lib))
+;;; helheim-typst-lib.el ends here
