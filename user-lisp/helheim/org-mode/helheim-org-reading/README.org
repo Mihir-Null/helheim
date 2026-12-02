@@ -1,0 +1,102 @@
+* helheim-org-reading — notes on what you read
+
+** Enable
+#+begin_src emacs-lisp
+(require 'helheim-org-reading) ; also loads helheim-pdf
+#+end_src
+
+Works best together with =helheim-org-node=: reading notes are org-node nodes.
+
+** Packages
+- [[https://github.com/org-noter/org-noter][org-noter]] — a notes buffer that follows the document as you scroll.
+- [[https://github.com/fuxialexander/org-pdftools][org-pdftools]] and org-noter-pdftools — =pdf:= links to a page, an
+  annotation or a search hit.
+- [[https://github.com/nobiot/org-remark][org-remark]] — highlights and margin notes in text: Org and Markdown
+  files, Info manuals, EWW pages, EPUBs.
+
+External requirements are those of [[file:../../pdf/README.org][helheim-pdf]].
+
+** Where notes go
+
+Notes live *beside the document* they annotate, and every notes file is an
+org-node node (it gets a file-level =ID= and a =#+title= when created):
+
+| Document              | Notes file                  | Created by  |
+|-----------------------+-----------------------------+-------------|
+| =~/papers/attention.pdf= | =~/papers/attention.org=       | org-noter   |
+| =~/books/ch1.org=        | =~/books/ch1-notes.org=        | org-remark  |
+
+org-node only sees files under ~org-mem-watch-dirs~. The first time a notes
+file is created in a directory those do not cover, Helheim adds the
+directory to ~helheim-org-reading-watch-dirs~, saves that option in your
+~custom-file~, and appends it to ~org-mem-watch-dirs~. To stop indexing a
+directory, remove it with =M-x customize-option RET
+helheim-org-reading-watch-dirs=.
+
+Margin notes for sources that are not files (web pages in EWW) stay in
+org-remark's default =marginalia.org= in ~user-emacs-directory~.
+
+** org-noter
+
+Open a PDF and press =SPC r n=. The first time, =paper.org= is created next
+to =paper.pdf= with a heading for the document; later sessions reopen it at
+the page where you stopped. The session opens in the current frame, document
+and notes side by side (Helheim works with tabs, not frames).
+
+In the PDF:
+
+| =i=         | insert a note for this page                     |
+| =I= (=M-i=)   | insert a note for this exact spot (click to pick) |
+| =] p= / =[ p= | notes for next / previous page                  |
+| =] n= / =[ n= | next / previous note                            |
+| =g n=       | note for the current page                       |
+| =q=         | end the session                                 |
+
+In the notes buffer =] n= / =[ n= move between notes and the document
+follows; =M-n= / =M-p= work in both buffers.
+
+Clicking a PDF annotation created by a precise note jumps to that note
+(org-noter-pdftools).
+
+** PDF links
+
+=SPC n S= (~org-store-link~) in a PDF stores a =pdf:= link to the page, or to
+the selected text; insert it in any Org file with =SPC l l=. Following the
+link opens the PDF at that spot.
+
+** org-remark
+
+| =SPC r m=       | highlight the selection                       |
+| =SPC r o=       | open the margin note of the highlight at point |
+| =SPC r ]= / =SPC r [= | next / previous highlight                  |
+| =SPC r d=       | delete the highlight (and its note)           |
+| =SPC r t=       | show / hide highlights                        |
+| =SPC r r=       | ~org-remark-mode~ on / off                       |
+
+Highlights come back automatically when you reopen a file that has margin
+notes (~org-remark-global-tracking-mode~).
+
+** Keys under =SPC r=
+
+| =SPC r n= | start an org-noter session      |
+| =SPC r k= | end the org-noter session       |
+| =SPC r m= | org-remark: highlight           |
+| =SPC r o= | org-remark: open margin note    |
+| =SPC r ]= | org-remark: next highlight      |
+| =SPC r [= | org-remark: previous highlight  |
+| =SPC r d= | org-remark: delete highlight    |
+| =SPC r t= | org-remark: toggle highlights   |
+| =SPC r r= | ~org-remark-mode~                  |
+
+** Citar
+
+Opening notes from a bibliography entry (Citar) is handled by
+=helheim-org-citations=, which is optional; this module does not depend on
+it.
+
+** Tests
+
+#+begin_src sh
+emacs -Q --batch -L user-lisp/helheim/org-mode/helheim-org-reading \
+      -l tests/helheim-org-reading-test.el -f ert-run-tests-batch-and-exit
+#+end_src
