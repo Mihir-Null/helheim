@@ -1,0 +1,241 @@
+;;; helheim-code-cells-test.el -*- lexical-binding: t -*-
+;;; Commentary:
+;;
+;; ERT tests for user-lisp/helheim/code-cells/helheim-code-cells-lib.el.
+;; Needs `code-cells', `hel' and `edit-indirect' on the load path; see
+;; test/README.org for the command line.
+;;
+;;; Code:
+
+(require 'ert)
+(require 'python)
+(require 'helheim-code-cells-lib)
+
+(defconst helheim-code-cells-test--notebook "\
+import numpy as np
+
+# %%
+x = np.arange(3)
+
+# %% [markdown]
+# # Title
+#
+# Some $\\alpha$ math.
+#  indented
+
+# %%
+y = x * 2
+"
+  "A percent-format script: a preamble, a code cell, a Markdown cell and
+another code cell.")
+
+(defmacro helheim-code-cells-test--with-notebook (&rest body)
+  "Run BODY in a `python-mode' buffer holding the test notebook."
+  (declare (indent 0))
+  `(with-temp-buffer
+     (insert helheim-code-cells-test--notebook)
+     (python-mode)
+     (code-cells-mode)
+     (transient-mark-mode)
+     (goto-char (point-min))
+     ,@body))
+
+(defun helheim-code-cells-test--goto (string)
+  "Move point to the start of the first occurrence of STRING."
+  (goto-char (point-min))
+  (search-forward string)
+  (goto-char (match-beginning 0)))
+
+(defun helheim-code-cells-test--region ()
+  "Return the active region text."
+  (buffer-substring-no-properties (region-beginning) (region-end)))
+
+;;; Comment prefix round trip
+
+(ert-deftest helheim-code-cells-test-uncomment ()
+  (should (equal (+code-cells-uncomment-markdown "# a\n#\n#  b" "#")
+                 "a\n\n b")))
+
+(ert-deftest helheim-code-cells-test-uncomment-keeps-foreign-lines ()
+  (should (equal (+code-cells-uncomment-markdown "# a\nb" "#")
+                 "a\nb")))
+
+(ert-deftest helheim-code-cells-test-comment ()
+  (should (equal (+code-cells-comment-markdown "a\n\n b" "#")
+                 "# a\n#\n#  b")))
+
+(ert-deftest helheim-code-cells-test-round-trip ()
+  (dolist (text '("# # Title\n#\n# Some $\\alpha$ math.\n#  indented"
+                  "# one line"
+                  "#"))
+    (should (equal (+code-cells-comment-markdown
+                    (+code-cells-uncomment-markdown text "#") "#")
+                   text))))
+
+(ert-deftest helheim-code-cells-test-other-prefix ()
+  "Languages with a longer comment prefix, such as Lisp, round-trip too."
+  (let ((text ";; a\n;;\n;; b"))
+    (should (equal (+code-cells-uncomment-markdown text ";;") "a\n\nb"))
+    (should (equal (+code-cells-comment-markdown "a\n\nb" ";;") text))))
+
+;;; Markdown cell detection
+
+(ert-deftest helheim-code-cells-test-markdown-cell-p ()
+  (helheim-code-cells-test--with-notebook
+    (helheim-code-cells-test--goto "Some")
+    (should (+code-cells-markdown-cell-p))
+    (helheim-code-cells-test--goto "x = np")
+    (should-not (+code-cells-markdown-cell-p))
+    (helheim-code-cells-test--goto "import")
+    (should-not (+code-cells-markdown-cell-p))))
+
+;;; Selection
+
+(ert-deftest helheim-code-cells-test-mark-inner-cell ()
+  (helheim-code-cells-test--with-notebook
+    (helheim-code-cells-test--goto "x = np")
+    (+code-cells-mark-inner-cell 1)
+    (should (equal (helheim-code-cells-test--region)
+                   "x = np.arange(3)\n\n"))
+    ;; Point on the first line, like Hel's "m i f".
+    (should (= (point) (region-beginning)))))
+
+(ert-deftest helheim-code-cells-test-mark-a-cell ()
+  (helheim-code-cells-test--with-notebook
+    (helheim-code-cells-test--goto "x = np")
+    (+code-cells-mark-a-cell 1)
+    (should (equal (helheim-code-cells-test--region)
+                   "# %%\nx = np.arange(3)\n\n"))))
+
+(ert-deftest helheim-code-cells-test-mark-next-cell ()
+  (helheim-code-cells-test--with-notebook
+    (helheim-code-cells-test--goto "x = np")
+    (+code-cells-mark-next-cell 1)
+    (should (string-prefix-p "# %% [markdown]"
+                             (helheim-code-cells-test--region)))
+    ;; Repeating moves on, because point sits on the selected cell's header.
+    (+code-cells-mark-next-cell 1)
+    (should (equal (helheim-code-cells-test--region) "# %%\ny = x * 2\n"))
+    (should-error (+code-cells-mark-next-cell 1) :type 'user-error)))
+
+(ert-deftest helheim-code-cells-test-mark-previous-cell ()
+  (helheim-code-cells-test--with-notebook
+    (helheim-code-cells-test--goto "y = x")
+    (+code-cells-mark-previous-cell 2)
+    (should (equal (helheim-code-cells-test--region)
+                   "# %%\nx = np.arange(3)\n\n"))
+    (+code-cells-mark-previous-cell 1)
+    (should (equal (helheim-code-cells-test--region)
+                   "import numpy as np\n\n"))
+    (should-error (+code-cells-mark-previous-cell 1) :type 'user-error)))
+
+;;; Markdown editing through edit-indirect
+
+(ert-deftest helheim-code-cells-test-edit-markdown-cell ()
+  (helheim-code-cells-test--with-notebook
+    (helheim-code-cells-test--goto "Some")
+    (let ((parent (current-buffer)))
+      (+code-cells-edit-markdown-cell)
+      (unwind-protect
+          (progn
+            (should (equal (buffer-string)
+                           "# Title\n\nSome $\\alpha$ math.\n indented"))
+            (goto-char (point-max))
+            (insert "\n\nNew line.")
+            (edit-indirect-commit)
+            (with-current-buffer parent
+              (should (equal (buffer-string)
+                             (replace-regexp-in-string
+                              "#  indented\n"
+                              "#  indented\n#\n# New line.\n"
+                              helheim-code-cells-test--notebook t t)))))
+        (when (bound-and-true-p edit-indirect--overlay)
+          (edit-indirect-abort))))))
+
+(ert-deftest helheim-code-cells-test-edit-unchanged-is-identity ()
+  (helheim-code-cells-test--with-notebook
+    (helheim-code-cells-test--goto "Some")
+    (let ((parent (current-buffer)))
+      (+code-cells-edit-markdown-cell)
+      (edit-indirect-commit)
+      (with-current-buffer parent
+        (should (equal (buffer-string) helheim-code-cells-test--notebook))))))
+
+(ert-deftest helheim-code-cells-test-edit-rejects-code-cell ()
+  (helheim-code-cells-test--with-notebook
+    (helheim-code-cells-test--goto "y = x")
+    (should-error (+code-cells-edit-markdown-cell) :type 'user-error)))
+
+;;; Math spans
+
+(defun helheim-code-cells-test--spans (text)
+  "Return the math span strings `+code-cells-math-spans' finds in TEXT."
+  (with-temp-buffer
+    (insert text)
+    (--map (apply #'buffer-substring-no-properties it)
+           (+code-cells-math-spans (point-min) (point-max)))))
+
+(ert-deftest helheim-code-cells-test-math-inline ()
+  (should (equal (helheim-code-cells-test--spans "# a $x^2$ and $\\alpha$.")
+                 '("$x^2$" "$\\alpha$"))))
+
+(ert-deftest helheim-code-cells-test-math-delimiters ()
+  (should (equal (helheim-code-cells-test--spans "\\(a\\) \\[b\\] $$c$$")
+                 '("\\(a\\)" "\\[b\\]" "$$c$$"))))
+
+(ert-deftest helheim-code-cells-test-math-display-multiline ()
+  (should (equal (helheim-code-cells-test--spans "# $$\n# x = 1\n# $$\n# after")
+                 '("$$\n# x = 1\n# $$"))))
+
+(ert-deftest helheim-code-cells-test-math-not-math ()
+  "Prices, escaped dollars, code spans and spaced dollars are not math."
+  (should-not (helheim-code-cells-test--spans "# costs $5 and $10"))
+  (should-not (helheim-code-cells-test--spans "# \\$x\\$"))
+  (should-not (helheim-code-cells-test--spans "# run `echo $HOME$` now"))
+  (should-not (helheim-code-cells-test--spans "# a $ b $ c"))
+  (should-not (helheim-code-cells-test--spans "# empty $$ here")))
+
+(ert-deftest helheim-code-cells-test-math-inline-stays-on-line ()
+  (should-not (helheim-code-cells-test--spans "# $a\n# b$")))
+
+(ert-deftest helheim-code-cells-test-math-unclosed-then-valid ()
+  (should (equal (helheim-code-cells-test--spans "# $5 then \\(y\\)")
+                 '("\\(y\\)"))))
+
+(ert-deftest helheim-code-cells-test-math-entries-only-markdown ()
+  "Only Markdown cells are scanned, and the LaTeX loses its comment prefixes."
+  (with-temp-buffer
+    (insert "x = '$a$'\n\n# %% [markdown]\n# $$\n# b\n# $$\n\n# %%\ny = '$c$'\n")
+    (python-mode)
+    (code-cells-mode)
+    (should (equal (mapcar #'cl-third
+                           (+code-cells--math-preview-entries (point-min) (point-max)))
+                   '("$$\nb\n$$")))))
+
+;;; Rendering (needs Org 10 and LaTeX)
+
+(ert-deftest helheim-code-cells-test-math-render ()
+  "Render a formula through Org and toggle it under point."
+  (skip-unless (and (require 'org-latex-preview nil t)
+                    (fboundp 'org-latex-preview-place)
+                    (executable-find "latex")
+                    (executable-find "dvisvgm")))
+  (let ((org-latex-preview-process-default 'dvisvgm)
+        (org-latex-preview-cache 'temp))
+    (helheim-code-cells-test--with-notebook
+      (+code-cells-preview-math)
+      (let ((ov (+code-cells--math-overlay-at
+                 (progn (helheim-code-cells-test--goto "$\\alpha$") (point)))))
+        (should ov)
+        (with-timeout (60 (ert-fail "LaTeX preview timed out"))
+          (while (not (overlay-get ov 'org-preview-image))
+            (accept-process-output nil 0.1)))
+        (should (overlay-get ov 'display))
+        ;; Point in the formula shows its source; leaving shows the image.
+        (+code-cells--math-preview-post-command)
+        (should-not (overlay-get ov 'display))
+        (goto-char (point-min))
+        (+code-cells--math-preview-post-command)
+        (should (overlay-get ov 'display))))))
+
+;;; helheim-code-cells-test.el ends here
