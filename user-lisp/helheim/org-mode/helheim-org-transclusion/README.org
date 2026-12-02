@@ -26,7 +26,7 @@ Load it after =helheim-org= (and =helheim-org-node= if you use it).
   =org-id= and Org-node find the copy instead of the original node, and
   Org-node refuses to work in such buffers.
 
-- =,Tn= / =,lt= ~org-node-insert-transclusion~ from [[file:../helheim-org-node/README.org][helheim-org-node]] now works:
+- =,len= / =,lt= ~org-node-insert-transclusion~ from [[file:../helheim-org-node/README.org][helheim-org-node]] now works:
   this module installs the package it relies on.
 
 - The source opens in another window (~org-transclusion-open-source~), so the
@@ -35,7 +35,7 @@ Load it after =helheim-org= (and =helheim-org-node= if you use it).
 ** Keybindings
 *** Org-mode buffer
 
-- =,T= :: transclusion prefix
+- =,le= (=SPC l e=) :: transclusion ("embed") prefix, inside the links prefix
   - =t= :: toggle ~org-transclusion-mode~ (also =SPC t T=)
   - =i= :: insert =#+transclude:= for the link at point, or prompt for a link
   - =m= :: turn the link at point into a transclusion
@@ -53,5 +53,7 @@ Load it after =helheim-org= (and =helheim-org-node= if you use it).
 
 *** On transcluded text
 
-The package's own =org-transclusion-map= is active on transcluded text. See
-[[https://github.com/helheim-emacs/hel-collection][hel-collection]] for its Hel adaptation.
+The package's own =org-transclusion-map= is active on transcluded text:
+=o= / =O= open / jump to source, =d= remove, =e= live-sync, =P= / =D=
+promote / demote. [[https://github.com/helheim-emacs/hel-collection][hel-collection]] frees =g= there (so =gp=, =gx= work) and
+moves refresh to =gr=.

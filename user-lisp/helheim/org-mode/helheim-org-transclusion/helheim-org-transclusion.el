@@ -34,11 +34,12 @@
 (setup org
   (with-eval-after-load 'org-keys
     (require 'helheim-org-keys)
+    ;; ",l" / "C-c l" — the links prefix of helheim-org.
+    (:keymap helheim-org-link-map
+      (:bind
+        "e"  '("embed (transclusion)" . helheim-org-transclusion-map)))
+    ;; <leader>
     (:keymap org-mode-map
-      ;; <local-leader>
-      (:bind :state normal
-        ", T"  '("transclusion" . helheim-org-transclusion-map))
-      ;; <leader>
       (:bind
         "C-c t T"  '("transclusion mode" . org-transclusion-mode)))))
 
