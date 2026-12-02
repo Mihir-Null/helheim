@@ -1,0 +1,36 @@
+;;; helheim-jupyter-lib.el -*- lexical-binding: t -*-
+;;; Commentary:
+;;
+;; Helpers for `helheim-jupyter'.
+;;
+;;; Code:
+
+(declare-function org-babel-get-src-block-info "ob-core")
+(declare-function org-babel-where-is-src-block-result "ob-core")
+(declare-function org-babel-result-end "ob-core")
+(declare-function org-babel-jupyter-language-p "ob-jupyter")
+(declare-function org-link-preview-region "ol")
+(declare-function org-display-inline-images "org")
+
+;;;###autoload
+(defun +jupyter-org-show-result-images-h ()
+  "Show the images in the results of the Jupyter source block at point.
+Meant for `org-babel-after-execute-hook', which emacs-jupyter also runs
+when an asynchronous block finishes.  Blocks in other languages are left
+alone."
+  (when-let* ((info (org-babel-get-src-block-info 'no-eval))
+              ((org-babel-jupyter-language-p (car info)))
+              (beg (org-babel-where-is-src-block-result)))
+    (save-excursion
+      ;; Like `org-babel-remove-result': the result starts on the line
+      ;; after the #+RESULTS: keyword.
+      (goto-char beg)
+      (forward-line)
+      (let ((end (org-babel-result-end)))
+        (if (fboundp 'org-link-preview-region)       ; Org 9.8+
+            (org-link-preview-region nil t beg end)
+          (org-display-inline-images nil t beg end))))))
+
+;;; .
+(provide 'helheim-jupyter-lib)
+;;; helheim-jupyter-lib.el ends here

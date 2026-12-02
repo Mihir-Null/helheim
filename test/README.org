@@ -12,6 +12,8 @@ emacs --batch \
   $(for d in "$E"/*/; do printf -- '-L %s ' "$d"; done) \
   -L user-lisp/helheim/code-cells \
   -l test/helheim-code-cells-test.el \
+  -L user-lisp/helheim/jupyter \
+  -l test/helheim-jupyter-test.el \
   -f ert-run-tests-batch-and-exit
 #+end_src
 

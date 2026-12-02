@@ -145,6 +145,10 @@
 
 ; (require 'helheim-code-cells) ; Notebook-style cells in plain source files
 
+;;; Notebooks and scientific computing
+
+; (require 'helheim-jupyter) ; Jupyter kernels: REPL, Org source blocks
+
 ;;; Terminal emulators
 
 ; (require 'helheim-ghostel) ; based on libghostty (Zig) -- same as in Ghostty
