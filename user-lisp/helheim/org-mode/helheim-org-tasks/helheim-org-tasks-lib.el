@@ -13,6 +13,8 @@
 (require 'org-edna)
 
 (defvar org-agenda-files)
+(defvar org-agenda-custom-commands)
+(defvar org-columns-default-format)
 (declare-function org-get-at-bol "org-agenda")
 
 ;;; Edna forms (pure functions)
@@ -226,14 +228,47 @@ These are the tasks whose BLOCKER property refers to its ID."
   (when (org-entry-blocked-p)
     (or (outline-next-heading) (point-max))))
 
-;;; Kanban
+;;; Board
+
+(defun helheim-org-tasks--board-states (&optional keywords)
+  "Return the not-done TODO states of KEYWORDS, in order, without duplicates.
+KEYWORDS has the shape of `org-todo-keywords' and defaults to it. Fast
+access keys and logging flags like \"TODO(t)\" or \"WAIT(w@/!)\" are
+removed. In a sequence without \"|\" the last keyword is the done one."
+  (->> (or keywords org-todo-keywords)
+       (-mapcat (lambda (seq)
+                  (let* ((kws (cdr seq))
+                         (todo (or (car (-split-on "|" kws))
+                                   nil)))
+                    (if (member "|" kws) todo (butlast kws)))))
+       (--map (replace-regexp-in-string "(.*)\\'" "" it))
+       (-uniq)))
+
+(defvar helheim-org-tasks-columns-format)
 
 ;;;###autoload
-(defun helheim-org-tasks-kanban-unavailable ()
-  "Explain why Kanban commands are not available."
+(defun helheim-org-tasks-board ()
+  "Show not-done tasks of `org-agenda-files' grouped by TODO state.
+One agenda block per state, in `org-todo-keywords' order. Change a task's
+state with `org-agenda-todo' (\"t\") and refresh the board."
   (interactive)
-  (user-error "org-kanban requires Emacs 31 or newer; this is Emacs %s"
-              emacs-version))
+  (let ((org-agenda-custom-commands
+         `(("k" "Board"
+            ,(--map `(todo ,it ((org-agenda-overriding-header ,it)))
+                    (helheim-org-tasks--board-states))
+            ((org-agenda-dim-blocked-tasks t))))))
+    (org-agenda nil "k")))
+
+;;;###autoload
+(defun helheim-org-tasks-columns ()
+  "Column view of the tasks in this buffer (or agenda) with their dependencies.
+Uses `helheim-org-tasks-columns-format' unless the file defines its own
+COLUMNS."
+  (interactive)
+  (let ((org-columns-default-format helheim-org-tasks-columns-format))
+    (if (derived-mode-p 'org-agenda-mode)
+        (org-agenda-columns)
+      (org-columns))))
 
 ;;; .
 (provide 'helheim-org-tasks '(lib))

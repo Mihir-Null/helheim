@@ -1,6 +1,7 @@
 * helheim-org-tasks
 
-Task dependencies with [[https://www.nongnu.org/org-edna-el/][org-edna]] and Kanban boards with [[https://github.com/gizmomogwai/org-kanban][org-kanban]].
+Task dependencies with [[https://www.nongnu.org/org-edna-el/][org-edna]], and a board of tasks by state built from the
+native Org agenda.
 
 Dependencies are plain Org properties, so they survive without this module:
 
@@ -26,11 +27,6 @@ See the [[https://www.nongnu.org/org-edna-el/][org-edna manual]] for everything 
 
 Load it after =helheim-org=.
 
-** Requirements
-
-- Kanban boards need *Emacs 31* or newer (an org-kanban requirement). On older
-  Emacs everything else works, and the =,k= keys say why boards are missing.
-
 ** Hacks
 
 - Linking is done with a Vertico-friendly picker over the not-done tasks in the
@@ -40,29 +36,20 @@ Load it after =helheim-org=.
   use their keys:
   - =b= :: blocked tasks
   - =B= :: actionable tasks (not blocked)
+- The board is an agenda with one block per not-done TODO state, in
+  ~org-todo-keywords~ order. Change a state with =t= in the agenda. No Kanban
+  package is used: org-kanban needs Emacs 31.
 
 ** Keybindings
 *** Org-mode buffer
 
-- =,d= :: dependencies prefix (also in the agenda)
+- =,nd= :: dependencies prefix (=,d= in the agenda)
   - =b= :: add a prerequisite: the task at point is blocked by the picked task
   - =t= :: add a trigger: when the task at point is done, set the picked task
     to a state (=NEXT= by default)
   - =p= :: list the prerequisites of the task at point and jump to one
   - =d= :: list the tasks that the task at point blocks and jump to one
   - =e= :: edit =BLOCKER= and =TRIGGER= in a separate buffer (~org-edna-edit~)
-
-- =,k= :: Kanban prefix (Emacs 31+)
-  - =i= / =I= :: insert a board here / at the top of the file
-  - =u= :: update the board at point (same as =C-c C-c= on it)
-  - =c= :: configure the board at point
-  - =l= / =h= :: move the task in the row at point to the next / previous state
-  - =s= :: move tasks interactively: =h= / =l= change state, =j= / =k= move the
-    subtree
-
-A board is an Org dynamic block, so it is ordinary text in your file:
-
-#+begin_example
-,#+BEGIN: kanban :mirrored t
-,#+END:
-#+end_example
+  - =k= :: board: not-done tasks grouped by state
+  - =c= :: column view with =BLOCKER= and =TRIGGER= columns
+    (~helheim-org-tasks-columns-format~)

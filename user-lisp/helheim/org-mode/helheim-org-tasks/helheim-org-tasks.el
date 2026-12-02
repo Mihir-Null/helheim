@@ -1,8 +1,8 @@
 ;;; helheim-org-tasks.el          -*- lexical-binding: t; no-byte-compile: t -*-
 ;;; Commentary:
 ;;
-;; Task dependencies with https://www.nongnu.org/org-edna-el/ and Kanban
-;; boards with https://github.com/gizmomogwai/org-kanban
+;; Task dependencies with https://www.nongnu.org/org-edna-el/ and a
+;; board view of tasks by state built from the native Org agenda.
 ;;
 ;; Dependencies are stored in native Org properties:
 ;;
@@ -20,25 +20,33 @@
   "t"  '("add trigger" . helheim-org-tasks-add-trigger)
   "p"  '("show prerequisites" . helheim-org-tasks-blockers)
   "d"  '("show dependents" . helheim-org-tasks-dependents)
-  "e"  '("edit blockers and triggers" . org-edna-edit))
-
-(defvar-keymap helheim-org-tasks-kanban-map
-  :prefix 'helheim-org-tasks-kanban-map)
+  "e"  '("edit blockers and triggers" . org-edna-edit)
+  "k"  '("board: tasks by state" . helheim-org-tasks-board)
+  "c"  '("column view with dependencies" . helheim-org-tasks-columns))
 
 (setup org
   (with-eval-after-load 'org-keys
     (require 'helheim-org-keys)
     (:keymap org-mode-map
-      ;; <local-leader>
+      ;; <local-leader> ",n" is the "node" prefix of helheim-org.
       (:bind :state normal
-        ", d"  '("dependencies" . helheim-org-tasks-dependencies-map)
-        ", k"  '("kanban" . helheim-org-tasks-kanban-map)))))
+        ", n d"  '("dependencies" . helheim-org-tasks-dependencies-map)))))
 
 (setup org-agenda
   (:after-load
     (:keymap org-agenda-mode-map
       (:bind
         ", d"  '("dependencies" . helheim-org-tasks-dependencies-map)))))
+
+;;; Customization
+
+(defcustom helheim-org-tasks-columns-format
+  "%50ITEM %TODO %PRIORITY %BLOCKER %TRIGGER %TAGS"
+  "Column view format used by `helheim-org-tasks-columns'.
+A COLUMNS property or #+columns: keyword in the file takes precedence.
+See Info node `(org) Column attributes'."
+  :type 'string
+  :group 'helheim)
 
 ;;; Config
 
@@ -62,27 +70,6 @@
                       #'helheim-org-tasks-skip-if-blocked)))))
       (unless (assoc (car cmd) org-agenda-custom-commands)
         (add-to-list 'org-agenda-custom-commands cmd t)))))
-
-;;;; Kanban
-
-;; org-kanban requires Emacs 31. On older Emacs the kanban keys explain that.
-(if (< emacs-major-version 31)
-    (keymap-set helheim-org-tasks-kanban-map "<t>"
-                'helheim-org-tasks-kanban-unavailable)
-  (setup org-kanban
-    (:install t)
-    (:command org-kanban/next
-              org-kanban/prev
-              org-kanban/shift)
-    (:keymap helheim-org-tasks-kanban-map
-      (:bind
-        "i"  '("insert board here" . org-kanban/initialize-here)
-        "I"  '("insert board at top" . org-kanban/initialize)
-        "c"  '("configure board" . org-kanban/configure-block)
-        "u"  '("update board" . org-dblock-update)
-        "l"  '("next state" . org-kanban/next)
-        "h"  '("previous state" . org-kanban/prev)
-        "s"  '("shift (h/l, j/k)" . org-kanban/shift)))))
 
 ;;; .
 (provide 'helheim-org-tasks)
