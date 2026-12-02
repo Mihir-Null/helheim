@@ -1,0 +1,87 @@
+* helheim-jupyter — Jupyter kernels in Emacs and Org
+
+Run code in Jupyter kernels (Python, Julia, R, …) through [[https://github.com/emacs-jupyter/jupyter][emacs-jupyter]]:
+REPLs, evaluation from source buffers, and Org source blocks that keep
+their kernel state.
+
+#+begin_src emacs-lisp
+(require 'helheim-jupyter)
+#+end_src
+
+** Requirements
+
+- Jupyter and a kernel: =pip install jupyter-client ipykernel= (Python).
+  Other languages need their own kernel. =jupyter kernelspec list= shows
+  what Emacs will find.
+- The ZeroMQ native module (=zmq=, installed with =jupyter=). The first
+  time a kernel starts, emacs-zmq offers to download a prebuilt module and,
+  if none fits, to build it (needs =make=, a C compiler and =libzmq=).
+- Without that module: set ~jupyter-use-zmq~ to nil, run =jupyter server=,
+  and start kernels from it with =M-x jupyter-server-list-kernels=.
+- Images: Emacs with PNG/SVG support. LaTeX results use Org's LaTeX
+  preview (see =helheim-latex=).
+
+** REPL
+
+| Key       | Does                                         |
+|-----------+----------------------------------------------|
+| =SPC o j= | start a kernel and REPL; attach this buffer  |
+| =SPC o J= | connect a REPL to a running kernel (file)    |
+
+A buffer attached to a REPL (~jupyter-repl-interaction-mode~) gets kernel
+commands under =SPC j=:
+
+| Key         | Does                     |
+|-------------+--------------------------|
+| =SPC j j=   | pop to the REPL          |
+| =SPC j e=   | eval line or selection   |
+| =SPC j f=   | eval defun               |
+| =SPC j b=   | eval buffer              |
+| =SPC j l=   | load file                |
+| =SPC j :=   | eval a string            |
+| =SPC j ?=   | inspect symbol at point  |
+| =SPC j c=   | clear result overlays    |
+| =SPC j s=   | scratch buffer           |
+| =SPC j i=   | interrupt kernel         |
+| =SPC j r=   | restart kernel           |
+| =SPC j Q=   | shut down kernel         |
+| =SPC j RET= | attach to another REPL   |
+
+Upstream's =C-c C-c=, =C-M-x=, =M-i= … keep working.
+
+** Org source blocks
+
+Blocks named =jupyter-LANG= run in a kernel. =:session= is required; blocks
+with the same session share state:
+
+#+begin_src org
+,#+begin_src jupyter-python :session py
+import numpy as np
+x = np.linspace(0, 1, 5)
+,#+end_src
+
+,#+begin_src jupyter-python :session py :async yes
+x.mean()
+,#+end_src
+#+end_src
+
+- =:async yes= runs the block in the background.
+- Plots are saved under =.ob-jupyter/= and shown as images when the block
+  finishes, including asynchronous blocks.
+- LaTeX results are rendered as previews.
+- Defaults per language go in ~org-babel-default-header-args:jupyter-python~
+  and friends, for example =(:session . "py")=.
+
+Plain =python= blocks still use Org's built-in ob-python. To run them
+through Jupyter as well (they then need =:session=):
+
+#+begin_src emacs-lisp
+(with-eval-after-load 'ob-jupyter
+  (org-babel-jupyter-override-src-block "python"))
+#+end_src
+
+** Cells
+
+With =helheim-code-cells=, a cell buffer gets =, j= (start a kernel and
+attach) and =, J= (attach to a running REPL). Cell eval (=, e=) then goes to
+the kernel.

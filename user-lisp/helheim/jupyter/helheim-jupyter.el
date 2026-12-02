@@ -1,0 +1,72 @@
+;;; helheim-jupyter.el             -*- lexical-binding: t; no-byte-compile: t -*-
+;;; Commentary:
+;;
+;; Jupyter kernels in Emacs through emacs-jupyter: REPLs, evaluation from
+;; source buffers, and Jupyter-backed Org source blocks.
+;;
+;; Kernels talk to Emacs over ZeroMQ through the `zmq' native module, which is
+;; installed as a dependency of `jupyter'.  On first use emacs-zmq offers to
+;; download a prebuilt module, then to build it.  Without it, set
+;; `jupyter-use-zmq' to nil and kernels are started through a running
+;; `jupyter server' instead.
+;;
+;; Org source blocks are named `jupyter-LANG' (`jupyter-python', ...) and need
+;; a `:session'.  Plain `python' blocks keep using Org's built-in ob-python;
+;; to route them through Jupyter, call
+;; (org-babel-jupyter-override-src-block "python") in your init.el.
+;;
+;;; Code:
+
+(setup jupyter
+  (:install t)
+  (:global-bind
+    "C-c o j" '("jupyter REPL" . jupyter-run-repl)
+    "C-c o J" '("jupyter connect REPL" . jupyter-connect-repl))
+  (:after-load
+    ;; Kernel and evaluation commands in buffers associated with a REPL,
+    ;; under one prefix, like "C-c l" for Eglot.
+    (:keymap jupyter-repl-interaction-mode-map
+      (:bind
+        "C-c j" (cons "jupyter"
+                      (define-keymap
+                        "j"   '("pop to REPL" . jupyter-repl-pop-to-buffer)
+                        "e"   '("eval line or region" . jupyter-eval-line-or-region)
+                        "f"   '("eval defun" . jupyter-eval-defun)
+                        "b"   '("eval buffer" . jupyter-eval-buffer)
+                        "l"   '("load file" . jupyter-load-file)
+                        ":"   '("eval string" . jupyter-eval-string-command)
+                        "c"   '("clear overlays" . jupyter-eval-remove-overlays)
+                        "s"   '("scratch buffer" . jupyter-repl-scratch-buffer)
+                        "?"   '("inspect" . jupyter-inspect-at-point)
+                        "i"   '("interrupt kernel" . jupyter-repl-interrupt-kernel)
+                        "r"   '("restart kernel" . jupyter-repl-restart-kernel)
+                        "Q"   '("shutdown kernel" . jupyter-repl-shutdown-kernel)
+                        "RET" '("associate buffer" . jupyter-repl-associate-buffer)))))))
+
+;;;; Org Babel
+
+;; `jupyter' must come last in `org-babel-load-languages': ob-jupyter reads
+;; `org-src-lang-modes' and `org-babel-tangle-lang-exts' when it loads.
+(setup ob-jupyter
+  (:after org)
+  (org-babel-do-load-languages
+   'org-babel-load-languages
+   (append (assq-delete-all 'jupyter (copy-sequence org-babel-load-languages))
+           '((jupyter . t))))
+  ;; Plots and other image results are file links; show them as images.
+  (add-hook 'org-babel-after-execute-hook #'+jupyter-org-show-result-images-h))
+
+;;;; Cells
+
+;; Start or attach a kernel from a `code-cells' buffer.  Cell eval then goes
+;; to the kernel, see `code-cells-eval-region-commands'.
+(setup code-cells
+  (:after-load
+    (:keymap code-cells-mode-map
+      (:bind :state normal
+        ", j" '("start kernel" . jupyter-run-repl)
+        ", J" '("attach kernel" . jupyter-repl-associate-buffer)))))
+
+;;; .
+(provide 'helheim-jupyter)
+;;; helheim-jupyter.el ends here
