@@ -1,0 +1,64 @@
+* helheim-org-citations
+
+Bibliography management with [[https://github.com/emacs-citar/citar][Citar]] on top of native [[https://orgmode.org/manual/Citation-handling.html][Org Cite]]. Citations
+are plain Org syntax:
+
+#+begin_example
+As shown in [cite:@knuth1984], ...
+#+end_example
+
+Citar is set as the Org Cite insert, follow and activate processor, so the
+usual Org commands use it.
+
+** Enable
+#+begin_src emacs-lisp
+(require 'helheim-org-citations)
+#+end_src
+
+Load it after =helheim-org=. Set the paths below *before* it, like
+~org-directory~.
+
+** Files
+
+| What               | Variable                       | Default                          |
+|--------------------+--------------------------------+----------------------------------|
+| Bibliography       | ~org-cite-global-bibliography~   | =<org-directory>/references.bib= |
+|                    | ~citar-bibliography~             | same as above                    |
+| PDFs, other files  | ~citar-library-paths~            | =<org-directory>/library/=       |
+| Notes (no org-node) | ~citar-notes-paths~             | =<org-directory>/references/=    |
+
+Files in the library are matched by citekey: =library/knuth1984.pdf=. A
+=file= field in the =.bib= entry works too. Export a =.bib= file from Zotero
+(Better BibTeX "keep updated") or any other manager into the bibliography path.
+
+** Integrations
+
+Enabled automatically when the matching Helheim module is loaded:
+
+- [[file:../helheim-org-node/README.org][helheim-org-node]] :: Reference notes are Org-node nodes, linked to the
+  citekey through their =ROAM_REFS= property ([[https://github.com/krisbalintona/citar-org-node][citar-org-node]]). They show up
+  in node search and backlinks, and =SPC n p n= opens or creates them.
+- [[file:../../embark/README.org][helheim-embark]] :: Embark actions on citations in Org buffers and on
+  references in the minibuffer (~citar-embark-mode~): open files, notes, links,
+  insert, copy.
+
+Citekeys after =@= complete with Corfu (~citar-capf-setup~).
+
+With =helheim-org-reading=, Org-noter notes for a reference are
+=<citekey>.org= next to its PDF in the library, and PDFs open in =pdf-tools=.
+
+** Keybindings
+*** Everywhere
+
+- =SPC n p= (=C-c n p=) :: papers prefix
+  - =p= :: open a reference: its files, notes or links (~citar-open~)
+  - =f= / =n= / =l= :: open the files / notes / links of a reference
+  - =e= :: open the bibliography entry
+  - =r= :: insert a formatted reference
+  - =o= :: open the references of the node at point (with org-node)
+
+*** Org-mode buffer
+
+- =,ic= :: insert or edit the citation at point (~org-cite-insert~)
+- =gx= on a citation :: open its files, notes or links
+- =,ir= :: add a reference to the =ROAM_REFS= of the node at point (with org-node)
