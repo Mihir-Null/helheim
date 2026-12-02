@@ -59,6 +59,6 @@ With =helheim-org-reading=, Org-noter notes for a reference are
 
 *** Org-mode buffer
 
-- =,c= / =,ic= :: insert or edit the citation at point (~org-cite-insert~)
+- =,ic= :: insert or edit the citation at point (~org-cite-insert~)
 - =gx= on a citation :: open its files, notes or links
 - =,ir= :: add a reference to the =ROAM_REFS= of the node at point (with org-node)

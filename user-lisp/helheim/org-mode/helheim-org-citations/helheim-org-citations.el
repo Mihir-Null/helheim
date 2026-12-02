@@ -39,10 +39,7 @@
 (setup org
   (with-eval-after-load 'org-keys
     (require 'helheim-org-keys)
-    (:keymap org-mode-map
-      ;; <local-leader>
-      (:bind :state normal
-        ", c"  '("insert citation" . org-cite-insert)))
+    ;; ",i" — the insert prefix of helheim-org.
     (:keymap helheim-org-insert-map
       (:bind
         "c"  '("citation" . org-cite-insert)))))
