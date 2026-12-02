@@ -130,6 +130,7 @@
 
 ; (require 'helheim-pdf)         ; PDF viewer (pdf-tools)
 ; (require 'helheim-org-reading) ; org-noter, PDF links, org-remark
+; (require 'helheim-org-transclusion) ; Reuse content with #+transclude:
 
 ;;; Major modes
 

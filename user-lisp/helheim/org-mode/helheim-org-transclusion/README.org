@@ -1,0 +1,65 @@
+* helheim-org-transclusion
+
+Reuse Org content in several places with [[https://github.com/nobiot/org-transclusion][org-transclusion]]. A transclusion is
+an ordinary Org keyword line pointing at a native Org link:
+
+#+begin_example
+,#+transclude: [[id:20250322T131856][Some node]] :level auto
+#+end_example
+
+With ~org-transclusion-mode~ enabled, the linked content is shown read-only
+below the keyword and stays synchronized with its source. On save, the
+rendered text is stripped, so the file on disk keeps only the keyword line and
+ordinary Org editing is not affected.
+
+** Enable
+#+begin_src emacs-lisp
+(require 'helheim-org-transclusion)
+#+end_src
+
+Load it after =helheim-org= (and =helheim-org-node= if you use it).
+
+** Hacks
+
+- Property drawers and keywords of the source are not transcluded
+  (~org-transclusion-exclude-elements~). Otherwise the copied =:ID:= would make
+  =org-id= and Org-node find the copy instead of the original node, and
+  Org-node refuses to work in such buffers.
+
+- =,len= / =,lt= ~org-node-insert-transclusion~ from [[file:../helheim-org-node/README.org][helheim-org-node]] now works:
+  this module installs the package it relies on.
+
+- The source opens in another window (~org-transclusion-open-source~), so the
+  transcluding buffer stays visible.
+
+** Keybindings
+*** Org-mode buffer
+
+- =,le= (=SPC l e=) :: transclusion ("embed") prefix, inside the links prefix
+  - =t= :: toggle ~org-transclusion-mode~ (also =SPC t T=)
+  - =i= :: insert =#+transclude:= for the link at point, or prompt for a link
+  - =m= :: turn the link at point into a transclusion
+  - =n= / =N= :: transclude an Org-node node (as a subtree with =N=)
+  - =a= / =A= :: render the transclusion at point / all in the buffer
+  - =r= / =R= :: remove the transclusion at point / all in the buffer
+  - =g= :: refresh from the source
+  - =d= :: detach: turn the transcluded text into a normal editable copy
+  - =o= / =O= :: open the source / jump to it
+  - =e= :: edit the source in place (live-sync)
+
+*** Embark
+
+- =T= in the action menu on any Org link :: turn the link into a transclusion.
+
+*** On transcluded text
+
+With [[https://github.com/helheim-emacs/hel-collection][hel-collection]], the package's =org-transclusion-map= follows Hel
+conventions:
+
+- =RET= :: open the source in another window
+- =gd= :: go to the source
+- =gr= :: refresh
+- =i= :: edit the source in place (live-sync); =ZZ= or =C-c C-c= to finish
+- =<= / =>= :: promote / demote the transcluded subtree
+
+Remove and detach are on =,ler= / =,led=.
