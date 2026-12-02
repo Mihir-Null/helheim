@@ -1,0 +1,60 @@
+* helheim-pdf — reading PDFs
+
+** Enable
+#+begin_src emacs-lisp
+(require 'helheim-pdf)
+#+end_src
+
+** Packages
+- [[https://github.com/vedang/pdf-tools][pdf-tools]]
+- [[https://github.com/nicolaisingh/saveplace-pdf-view][saveplace-pdf-view]]
+
+** Requirements
+
+pdf-tools renders through its own server, =epdfinfo=, compiled from C on your
+machine. The first time you open a PDF, Helheim asks to build it (via
+~pdf-loader-install~). The build needs:
+
+| Platform        | Packages                                                       |
+|-----------------+----------------------------------------------------------------|
+| Debian / Ubuntu | =build-essential libpoppler-glib-dev libpoppler-private-dev zlib1g-dev= |
+| Fedora          | =gcc make poppler-glib-devel zlib-devel=                         |
+| Arch            | =base-devel poppler-glib=                                        |
+| macOS           | =brew install pkg-config poppler autoconf automake=              |
+| Windows         | MSYS2; see the [[https://github.com/vedang/pdf-tools#installing-pdf-tools-on-windows][pdf-tools README]]                                     |
+
+Rebuild after a pdf-tools update with =M-x pdf-tools-install=.
+
+** What you get
+
+- PDFs open in ~pdf-view-mode~, fitted to window width, rendered at full
+  resolution on HiDPI screens.
+- Search (=/=), outline (=g t=), annotations, links and jump history from
+  pdf-tools.
+- The last page and scroll position of each PDF are remembered
+  (~save-place-mode~ + saveplace-pdf-view).
+- Outline opens in a side window on the left; search results (~pdf-occur~) and
+  the annotation list open in another window, like ~occur~ does.
+
+** Keys
+
+Hel keys come from [[https://github.com/helheim-emacs/hel-collection][hel-collection]] (=modes/pdf-tools=). The PDF buffer
+stays in Emacs state, as image buffers do.
+
+| =j= / =k=       | line down / up, continuing to the next page   |
+| =C-j= / =C-k=   | next / previous page (also =n= / =p=)            |
+| =g g= / =G=     | first / last page                             |
+| =g p= / =g l=   | go to page number / page label                |
+| =g t=         | outline (table of contents)                   |
+| =C-d= / =C-u=   | half screen, continuing to the next page      |
+| =C-o= / =C-<i>= | back / forward in jump history                |
+| =/= / =?=       | search forward / backward                     |
+| =y=           | copy selected text                            |
+| =z w=, =z h=, =z p= | fit width, height, page                     |
+| =, a=         | list annotations                              |
+| =, h= =, u= =, s= | highlight, underline, strike out the selection |
+| =, n=         | add a text note                               |
+| =, o=         | search, results in a list (~pdf-occur~)          |
+| =, m= / =, T=   | dark (midnight) / theme colors                |
+
+For notes synchronized with the PDF, see [[file:../org-mode/helheim-org-reading/README.org][helheim-org-reading]].
