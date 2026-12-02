@@ -123,6 +123,7 @@
 
 (require 'helheim-org)
 (require 'helheim-org-node)
+; (require 'helheim-org-tasks) ; Task dependencies and Kanban boards
 (require 'helheim-daily-notes)
 
 ;;; Major modes

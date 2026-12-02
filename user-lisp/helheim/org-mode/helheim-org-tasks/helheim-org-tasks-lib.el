@@ -1,0 +1,240 @@
+;;; helheim-org-tasks-lib.el -*- lexical-binding: t -*-
+;;; Commentary:
+;;
+;; Commands to link Org tasks with org-edna BLOCKER / TRIGGER properties
+;; and to inspect those links. Only org-edna's public API is used: its
+;; string parser and its `org-edna-finder/*' functions.
+;;
+;;; Code:
+
+(require 'dash)
+(require 'org)
+(require 'org-id)
+(require 'org-edna)
+
+(defvar org-agenda-files)
+(declare-function org-get-at-bol "org-agenda")
+
+;;; Edna forms (pure functions)
+
+(defun helheim-org-tasks--add-ids (form ids)
+  "Return the Edna FORM string with IDS added to its first ids() finder.
+FORM may be nil or empty. If FORM has no ids() finder, prepend one:
+finders accumulate targets until the first condition, so a prepended
+finder falls under the same condition as the rest of FORM. IDS already
+present are not duplicated. FORM is read with org-edna's own parser,
+so text inside quoted arguments is never mistaken for a finder."
+  (let ((form (string-trim (or form "")))
+        (pos 0) span old)
+    (while (and (not span) (< pos (length form)))
+      (pcase-let ((`(,sexp ,next) (org-edna-parse-string-form form pos)))
+        (when (eq (car sexp) 'ids)
+          (setq span (cons pos next)
+                old (--map (if (stringp it) (prin1-to-string it) (format "%s" it))
+                           (cdr sexp))))
+        (setq pos next)))
+    (let ((finder (concat "ids(" (string-join (-uniq (append old ids)) " ") ")")))
+      (if span
+          (string-trim (concat (substring form 0 (car span))
+                               finder " "
+                               (substring form (cdr span))))
+        (string-trim (concat finder " " form))))))
+
+(defun helheim-org-tasks--append-form (form addition)
+  "Return Edna FORM string followed by ADDITION, a new finder scope."
+  (string-trim (concat (or form "") " " addition)))
+
+(defun helheim-org-tasks--finder-forms (form)
+  "Return the finder forms of Edna FORM string as (FUNCTION . ARGS).
+Conditions, actions and control keywords are skipped."
+  (let ((pos 0) finders)
+    (while (and form (< pos (length (string-trim-right form))))
+      (pcase-let* ((`(,sexp ,next) (org-edna-parse-string-form form pos))
+                   (`(,_mod . ,key) (org-edna-break-modifier (car sexp)))
+                   (fn (intern (format "org-edna-finder/%s" key))))
+        (when (fboundp fn)
+          (push (cons fn (cdr sexp)) finders))
+        (setq pos next)))
+    (nreverse finders)))
+
+;;; Entries
+
+(defun helheim-org-tasks--entry-marker ()
+  "Return marker to the heading of the task at point.
+Works in Org buffers and in the agenda."
+  (if (derived-mode-p 'org-agenda-mode)
+      (or (org-get-at-bol 'org-hd-marker)
+          (user-error "No task on this line"))
+    (save-excursion
+      (org-back-to-heading t)
+      (point-marker))))
+
+(defun helheim-org-tasks--format-entry ()
+  "Return a one-line description of the Org entry at point."
+  (let ((state (org-get-todo-state))
+        (path (org-get-outline-path t t))
+        (file (buffer-file-name (buffer-base-buffer))))
+    (concat (if state (concat state " ") "")
+            (string-join path " › ")
+            (if file
+                (propertize (concat "  " (file-name-nondirectory file))
+                            'face 'shadow)
+              ""))))
+
+(defun helheim-org-tasks--files ()
+  "Files to search for tasks: the current one and `org-agenda-files'."
+  (let ((current (buffer-file-name (buffer-base-buffer))))
+    (->> (org-agenda-files t)
+         (cons current)
+         (-non-nil)
+         (-map #'expand-file-name)
+         (-uniq)
+         (-filter #'file-exists-p))))
+
+(defun helheim-org-tasks--candidates (&optional exclude)
+  "Return an alist (DESCRIPTION . MARKER) of not-done tasks.
+Tasks are searched in `helheim-org-tasks--files'. The entry at the marker
+EXCLUDE is left out."
+  (let ((files (helheim-org-tasks--files)))
+    (->> (org-map-entries (lambda ()
+                            (cons (helheim-org-tasks--format-entry)
+                                  (point-marker)))
+                          "/!" files)
+         (-remove (-lambda ((_ . m))
+                    (and exclude
+                         (eq (marker-buffer m) (marker-buffer exclude))
+                         (= m exclude)))))))
+
+(defun helheim-org-tasks--read (prompt candidates)
+  "Read one of CANDIDATES, an alist (DESCRIPTION . MARKER), with PROMPT.
+Return the marker."
+  (unless candidates
+    (user-error "No tasks found"))
+  (let ((choice (completing-read prompt candidates nil t)))
+    (cdr (assoc choice candidates))))
+
+(defun helheim-org-tasks--goto (marker)
+  "Display the Org entry at MARKER."
+  (pop-to-buffer-same-window (marker-buffer marker))
+  (goto-char marker)
+  (org-fold-show-context 'link-search))
+
+;;; Linking commands
+
+;;;###autoload
+(defun helheim-org-tasks-add-blocker (target)
+  "Make the task TARGET a prerequisite of the task at point.
+The task at point can not be marked as done until TARGET is done.
+TARGET gets an ID if it has none. Its ID is added to the BLOCKER
+property of the task at point."
+  (interactive
+   (list (helheim-org-tasks--read
+          "Blocked by: " (helheim-org-tasks--candidates
+                          (helheim-org-tasks--entry-marker)))))
+  (let ((id (org-with-point-at target (org-id-get-create)))
+        (entry (helheim-org-tasks--entry-marker)))
+    (org-with-point-at entry
+      (org-entry-put nil "BLOCKER"
+                     (helheim-org-tasks--add-ids (org-entry-get nil "BLOCKER")
+                                                 (list id))))
+    (message "Blocked by: %s"
+             (org-with-point-at target (org-get-heading t t t t)))))
+
+;;;###autoload
+(defun helheim-org-tasks-add-trigger (target state)
+  "When the task at point is done, set task TARGET to STATE.
+TARGET gets an ID if it has none. An ids(...) todo!(STATE) form is
+appended to the TRIGGER property of the task at point."
+  (interactive
+   (let* ((target (helheim-org-tasks--read
+                   "When done, change task: "
+                   (helheim-org-tasks--candidates
+                    (helheim-org-tasks--entry-marker))))
+          (keywords (org-with-point-at target org-todo-keywords-1)))
+     (list target
+           (completing-read "To state: " keywords nil t nil nil
+                            (car (member "NEXT" keywords))))))
+  (let ((id (org-with-point-at target (org-id-get-create)))
+        (entry (helheim-org-tasks--entry-marker)))
+    (org-with-point-at entry
+      (org-entry-put nil "TRIGGER"
+                     (helheim-org-tasks--append-form
+                      (org-entry-get nil "TRIGGER")
+                      (format "ids(%s) todo!(%s)" id state))))))
+
+;;; Inspection commands
+
+(defvar org-edna-use-inheritance)
+
+(defun helheim-org-tasks-blocker-markers (&optional pom)
+  "Return markers of the entries the BLOCKER property at POM refers to.
+POM defaults to point. Both blocking and already done entries are
+returned."
+  (org-with-point-at (or pom (point))
+    (org-back-to-heading t)
+    (let ((form (org-entry-get nil "BLOCKER" org-edna-use-inheritance)))
+      (->> (helheim-org-tasks--finder-forms form)
+           (-mapcat (-lambda ((fn . args))
+                      (save-excursion (apply fn args))))
+           (-uniq)))))
+
+;;;###autoload
+(defun helheim-org-tasks-blockers ()
+  "Show the prerequisites of the task at point and jump to the chosen one.
+Lists every entry its BLOCKER property refers to, done or not."
+  (interactive)
+  (let ((markers (helheim-org-tasks-blocker-markers
+                  (helheim-org-tasks--entry-marker))))
+    (unless markers
+      (user-error "This task has no prerequisites"))
+    (helheim-org-tasks--goto
+     (helheim-org-tasks--read
+      "Prerequisite: "
+      (--map (cons (org-with-point-at it (helheim-org-tasks--format-entry))
+                   it)
+             markers)))))
+
+;;;###autoload
+(defun helheim-org-tasks-dependents ()
+  "Show the tasks the task at point blocks and jump to the chosen one.
+These are the tasks whose BLOCKER property refers to its ID."
+  (interactive)
+  (let* ((id (or (org-with-point-at (helheim-org-tasks--entry-marker)
+                   (org-id-get))
+                 (user-error "Nothing depends on this task: it has no ID")))
+         (match (format "BLOCKER={\\_<%s\\_>}" (regexp-quote id)))
+         (candidates (org-map-entries
+                      (lambda () (cons (helheim-org-tasks--format-entry)
+                                       (point-marker)))
+                      match (helheim-org-tasks--files))))
+    (unless candidates
+      (user-error "Nothing depends on this task"))
+    (helheim-org-tasks--goto
+     (helheim-org-tasks--read "Blocks: " candidates))))
+
+;;; Agenda
+
+;;;###autoload
+(defun helheim-org-tasks-skip-unless-blocked ()
+  "Agenda skip function: keep only blocked tasks."
+  (unless (org-entry-blocked-p)
+    (or (outline-next-heading) (point-max))))
+
+;;;###autoload
+(defun helheim-org-tasks-skip-if-blocked ()
+  "Agenda skip function: keep only tasks that are not blocked."
+  (when (org-entry-blocked-p)
+    (or (outline-next-heading) (point-max))))
+
+;;; Kanban
+
+;;;###autoload
+(defun helheim-org-tasks-kanban-unavailable ()
+  "Explain why Kanban commands are not available."
+  (interactive)
+  (user-error "org-kanban requires Emacs 31 or newer; this is Emacs %s"
+              emacs-version))
+
+;;; .
+(provide 'helheim-org-tasks '(lib))
+;;; helheim-org-tasks-lib.el ends here

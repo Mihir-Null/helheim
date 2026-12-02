@@ -1,0 +1,68 @@
+* helheim-org-tasks
+
+Task dependencies with [[https://www.nongnu.org/org-edna-el/][org-edna]] and Kanban boards with [[https://github.com/gizmomogwai/org-kanban][org-kanban]].
+
+Dependencies are plain Org properties, so they survive without this module:
+
+#+begin_example
+,* TODO Write the report
+:PROPERTIES:
+:BLOCKER:  ids(20250322T131856)
+:TRIGGER:  ids(20250322T140212) todo!(NEXT)
+:END:
+#+end_example
+
+- =BLOCKER= :: the task can not be marked DONE until task =20250322T131856= is
+  done. Org's own ~org-todo~ refuses, and the agenda dims blocked tasks.
+- =TRIGGER= :: when this task is marked DONE, task =20250322T140212= becomes
+  =NEXT=.
+
+See the [[https://www.nongnu.org/org-edna-el/][org-edna manual]] for everything these properties can express.
+
+** Enable
+#+begin_src emacs-lisp
+(require 'helheim-org-tasks)
+#+end_src
+
+Load it after =helheim-org=.
+
+** Requirements
+
+- Kanban boards need *Emacs 31* or newer (an org-kanban requirement). On older
+  Emacs everything else works, and the =,k= keys say why boards are missing.
+
+** Hacks
+
+- Linking is done with a Vertico-friendly picker over the not-done tasks in the
+  current file and ~org-agenda-files~. The picked task gets an ID if it has
+  none. This replaces =org-linker-edna=, which depends on Helm.
+- Two agenda views are added under =C-c n a= (=SPC n a=), unless you already
+  use their keys:
+  - =b= :: blocked tasks
+  - =B= :: actionable tasks (not blocked)
+
+** Keybindings
+*** Org-mode buffer
+
+- =,d= :: dependencies prefix (also in the agenda)
+  - =b= :: add a prerequisite: the task at point is blocked by the picked task
+  - =t= :: add a trigger: when the task at point is done, set the picked task
+    to a state (=NEXT= by default)
+  - =p= :: list the prerequisites of the task at point and jump to one
+  - =d= :: list the tasks that the task at point blocks and jump to one
+  - =e= :: edit =BLOCKER= and =TRIGGER= in a separate buffer (~org-edna-edit~)
+
+- =,k= :: Kanban prefix (Emacs 31+)
+  - =i= / =I= :: insert a board here / at the top of the file
+  - =u= :: update the board at point (same as =C-c C-c= on it)
+  - =c= :: configure the board at point
+  - =l= / =h= :: move the task in the row at point to the next / previous state
+  - =s= :: move tasks interactively: =h= / =l= change state, =j= / =k= move the
+    subtree
+
+A board is an Org dynamic block, so it is ordinary text in your file:
+
+#+begin_example
+,#+BEGIN: kanban :mirrored t
+,#+END:
+#+end_example
