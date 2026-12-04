@@ -24,6 +24,10 @@
     ;; default `org-cycle-hook') reads `org-archive-tag', which only
     ;; org-archive.el defines, and nothing loads that first.
     (require 'org-archive)
+    ;; org-mode.el puts `org-check-running-clock' on `kill-buffer-hook',
+    ;; but only org-clock.el defines it: killing an Org buffer before
+    ;; org-clock is loaded signals void-function.
+    (autoload 'org-check-running-clock "org-clock")
     (load "helheim-org-lib" nil t)))
 
 (setup ol
