@@ -73,11 +73,15 @@
   ;; keeps transcluded text aligned with it, and defines the variable
   ;; `org-transclusion-indent-mode', which org-transclusion 1.4.0 reads
   ;; unconditionally whenever text under a source overlay changes.
-  (:setopt org-transclusion-extensions
-           '(org-transclusion-src-lines
-             org-transclusion-font-lock
-             org-transclusion-indent-mode
-             org-transclusion-transient))
+  ;; Add it only after load: org-transclusion.el loads its extensions
+  ;; before it provides itself, and this one requires org-transclusion,
+  ;; so loading it then fails with "Recursive load".  Setting the option
+  ;; once the feature is provided loads the extensions again.
+  (:after-load
+    (unless (memq 'org-transclusion-indent-mode org-transclusion-extensions)
+      (setopt org-transclusion-extensions
+              (append org-transclusion-extensions
+                      '(org-transclusion-indent-mode)))))
   ;; Open source in another window, keeping the transcluding buffer visible.
   (:setopt org-transclusion-open-source-display-action-list
            '(nil (inhibit-same-window . t)))
