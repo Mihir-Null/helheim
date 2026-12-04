@@ -20,6 +20,10 @@
            org-cycle-emulate-tab nil) ; don't insert TAB in non-insert state
   (:require helheim-org-keys)
   (:after-load
+    ;; Org's folding code (`org-cycle-hide-archived-subtrees', on the
+    ;; default `org-cycle-hook') reads `org-archive-tag', which only
+    ;; org-archive.el defines, and nothing loads that first.
+    (require 'org-archive)
     (load "helheim-org-lib" nil t)))
 
 (setup ol
