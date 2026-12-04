@@ -106,10 +106,8 @@
 
 ;; Eglot expands the snippets a language server sends by calling
 ;; `yas-expand-snippet', and asks the server for snippets only when
-;; YASnippet is installed. `helheim-snippets' configures it for your own
-;; snippets.
-(setup yasnippet
-  (:install t))
+;; YASnippet is installed.  Load `helheim-snippets', which installs and
+;; configures it, to get server snippets.
 
 (setup consult-eglot
   (:install t)
