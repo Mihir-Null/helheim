@@ -42,7 +42,7 @@
                                        orderless-regexp
                                        ;; orderless-flex
                                        )
-           orderless-component-separator #'orderless-escapable-split-on-space))
+           orderless-component-separator #'orderless-escapable-split))
 
 (defcustom +corfu-inhibit-auto-functions nil
   "Predicates that suppress Corfu completion popup appearance.
