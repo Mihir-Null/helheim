@@ -8,8 +8,8 @@ Dependencies are plain Org properties, so they survive without this module:
 #+begin_example
 ,* TODO Write the report
 :PROPERTIES:
-:BLOCKER:  ids(20250322T131856)
-:TRIGGER:  ids(20250322T140212) todo!(NEXT)
+:BLOCKER:  ids("20250322T131856")
+:TRIGGER:  ids("20250322T140212") todo!(NEXT)
 :END:
 #+end_example
 

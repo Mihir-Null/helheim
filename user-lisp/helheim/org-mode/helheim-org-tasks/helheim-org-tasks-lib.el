@@ -32,10 +32,14 @@ so text inside quoted arguments is never mistaken for a finder."
       (pcase-let ((`(,sexp ,next) (org-edna-parse-string-form form pos)))
         (when (eq (car sexp) 'ids)
           (setq span (cons pos next)
-                old (--map (if (stringp it) (prin1-to-string it) (format "%s" it))
-                           (cdr sexp))))
+                old (--map (if (stringp it) it (format "%s" it)) (cdr sexp))))
         (setq pos next)))
-    (let ((finder (concat "ids(" (string-join (-uniq (append old ids)) " ") ")")))
+    ;; Quote every ID: org-edna reads an unquoted ID that is not shaped
+    ;; like a UUID (Org's `ts' IDs, custom IDs) as a symbol, and its
+    ;; ids() finder then fails, which counts as blocked forever.
+    (let ((finder (concat "ids("
+                          (mapconcat #'prin1-to-string (-uniq (append old ids)) " ")
+                          ")")))
       (if span
           (string-trim (concat (substring form 0 (car span))
                                finder " "
@@ -145,7 +149,7 @@ property of the task at point."
 ;;;###autoload
 (defun helheim-org-tasks-add-trigger (target state)
   "When the task at point is done, set task TARGET to STATE.
-TARGET gets an ID if it has none. An ids(...) todo!(STATE) form is
+TARGET gets an ID if it has none. An ids(\"ID\") todo!(STATE) form is
 appended to the TRIGGER property of the task at point."
   (interactive
    (let* ((target (helheim-org-tasks--read
@@ -162,7 +166,7 @@ appended to the TRIGGER property of the task at point."
       (org-entry-put nil "TRIGGER"
                      (helheim-org-tasks--append-form
                       (org-entry-get nil "TRIGGER")
-                      (format "ids(%s) todo!(%s)" id state))))))
+                      (format "ids(%S) todo!(%s)" id state))))))
 
 ;;; Inspection commands
 

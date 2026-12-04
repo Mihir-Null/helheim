@@ -6,8 +6,8 @@
 ;;
 ;; Dependencies are stored in native Org properties:
 ;;
-;;   :BLOCKER: ids(20250322T131856)            ; can't be DONE before that task
-;;   :TRIGGER: ids(20250322T131856) todo!(NEXT) ; when DONE, set that task NEXT
+;;   :BLOCKER: ids("20250322T131856")            ; can't be DONE before that task
+;;   :TRIGGER: ids("20250322T131856") todo!(NEXT) ; when DONE, set that task NEXT
 ;;
 ;; Org itself respects BLOCKER: `org-todo' refuses to mark a blocked task
 ;; DONE and the agenda dims blocked tasks (`org-agenda-dim-blocked-tasks').
@@ -27,10 +27,12 @@
 (setup org
   (with-eval-after-load 'org-keys
     (require 'helheim-org-keys)
-    (:keymap org-mode-map
-      ;; <local-leader> ",n" is the "node" prefix of helheim-org.
-      (:bind :state normal
-        ", n d"  '("dependencies" . helheim-org-tasks-dependencies-map)))))
+    ;; ",n" is `helheim-org-node-map'.  Bind into that map, not into
+    ;; `org-mode-map': helheim-org-keys binds ",n" itself after this form
+    ;; runs, which would replace a ",n d" set on `org-mode-map'.
+    (:keymap helheim-org-node-map
+      (:bind
+        "d"  '("dependencies" . helheim-org-tasks-dependencies-map)))))
 
 (setup org-agenda
   (:after-load
