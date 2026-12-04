@@ -24,7 +24,12 @@ org-node node (it gets a file-level =ID= and a =#+title= when created):
 | Document              | Notes file                  | Created by  |
 |-----------------------+-----------------------------+-------------|
 | =~/papers/attention.pdf= | =~/papers/attention.org=       | org-noter   |
-| =~/books/ch1.org=        | =~/books/ch1-notes.org=        | org-remark  |
+| =~/books/ch1.org=        | =~/books/marginalia.org=       | org-remark  |
+
+org-remark keeps one =marginalia.org= per directory, shared by every text
+file in it (its default). That file is how
+~org-remark-global-tracking-mode~ finds the notes again: reopening
+=ch1.org= turns on ~org-remark-mode~ and shows its highlights.
 
 org-node only sees files under ~org-mem-watch-dirs~. The first time a notes
 file is created in a directory those do not cover, Helheim adds the

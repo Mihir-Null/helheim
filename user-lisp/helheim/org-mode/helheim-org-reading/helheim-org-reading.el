@@ -9,8 +9,10 @@
 ;;                       (Org, Markdown, Info, EWW, EPUB...).
 ;;
 ;; Notes are org-node nodes that live beside the document they annotate:
-;; "paper.pdf" gets "paper.org" (org-noter), "chapter.org" gets
-;; "chapter-notes.org" (org-remark). Each gets a file-level ID when created,
+;; "paper.pdf" gets "paper.org" (org-noter); text files share one
+;; "marginalia.org" per directory (org-remark's default, which also lets
+;; `org-remark-global-tracking-mode' load and show the notes again when the
+;; source is reopened). Each gets a file-level ID when created,
 ;; and its directory is added to `org-mem-watch-dirs' (through
 ;; `helheim-org-reading-watch-dirs') so org-node finds it.
 ;;
@@ -94,9 +96,6 @@ the first time it creates a notes file in a directory that
 
 (setup org-remark
   (:install t)
-  ;; "chapter.org" -> "chapter-notes.org" beside it (see Commentary); the
-  ;; default is one "marginalia.org" for every source.
-  (:setopt org-remark-notes-file-name #'org-remark-notes-file-name-function)
   (:command org-remark-open
             org-remark-view-next
             org-remark-view-prev
