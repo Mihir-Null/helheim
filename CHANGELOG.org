@@ -3,6 +3,8 @@
 
 - =SPC u= — open undo tree via [[https://github.com/casouri/vundo][vundo]] package
 
+- [[file:user-lisp/helheim/org-mode/helheim-org-citations/README.org][helheim-org-citations]] module — Citar + Org Cite, notes as org-node nodes
+
 - [[file:user-lisp/helheim/snippets/README.org][helehim-snippets]] module
 
 - [[file:user-lisp/helheim/latex/README.org][helheim-latex]] module

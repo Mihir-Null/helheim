@@ -122,6 +122,7 @@
         org-modules '(ol-bibtex ol-docview ol-info))
 
 (require 'helheim-org)
+; (require 'helheim-org-citations) ; Citar + Org Cite
 (require 'helheim-org-node)
 (require 'helheim-daily-notes)
 

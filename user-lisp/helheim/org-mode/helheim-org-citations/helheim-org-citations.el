@@ -1,0 +1,96 @@
+;;; helheim-org-citations.el      -*- lexical-binding: t; no-byte-compile: t -*-
+;;; Commentary:
+;;
+;; Bibliography management with https://github.com/emacs-citar/citar on
+;; top of native Org Cite (`org-cite'):
+;;
+;;   [cite:@knuth1984]            ; a citation is plain Org syntax
+;;
+;; Citar is the Org Cite insert / follow / activate processor, so the
+;; usual Org commands use it: `org-cite-insert' picks references with
+;; Vertico, and "g x" (`org-open-at-point') on a citation offers its
+;; PDF, notes and links.
+;;
+;; Optional integrations, enabled only when the matching Helheim module is
+;; loaded:
+;;
+;; - helheim-org-node -> reference notes are org-node nodes, linked to the
+;;                       citekey through the ROAM_REFS property
+;;                       (https://github.com/krisbalintona/citar-org-node).
+;; - helheim-embark   -> Embark actions on citations and citekeys
+;;                       (`citar-embark-mode').
+;;
+;;; Keybindings
+
+(defvar-keymap helheim-org-citations-map
+  :prefix 'helheim-org-citations-map
+  "p"  '("open reference" . citar-open)
+  "f"  '("open reference files" . citar-open-files)
+  "n"  '("open reference notes" . citar-open-notes)
+  "l"  '("open reference links" . citar-open-links)
+  "e"  '("open bibliography entry" . citar-open-entry)
+  "r"  '("insert formatted reference" . citar-insert-reference))
+
+(setup citar
+  ;; <leader>
+  (:global-bind
+    "C-c n p"  '("papers" . helheim-org-citations-map)))
+
+(setup org
+  (with-eval-after-load 'org-keys
+    (require 'helheim-org-keys)
+    ;; ",i" — the insert prefix of helheim-org.
+    (:keymap helheim-org-insert-map
+      (:bind
+        "c"  '("citation" . org-cite-insert)))))
+
+;;; Config
+
+(setup oc
+  (:setopt org-cite-global-bibliography
+           (list (expand-file-name "references.bib" org-directory))))
+
+(setup citar
+  (:install t)
+  (:setopt citar-bibliography org-cite-global-bibliography
+           ;; PDFs and other files, named after the citekey: "knuth1984.pdf".
+           citar-library-paths (list (expand-file-name "library/" org-directory))
+           ;; Used for notes only when helheim-org-node is not loaded.
+           citar-notes-paths (list (expand-file-name "references/" org-directory))
+           org-cite-insert-processor 'citar
+           org-cite-follow-processor 'citar
+           org-cite-activate-processor 'citar)
+  ;; Complete citekeys after "@" in Org buffers with Corfu.
+  (:hook org-mode-hook citar-capf-setup))
+
+;;;; org-node
+
+(with-eval-after-load 'helheim-org-node
+  (setup citar-org-node
+    (:install citar-org-node :host github :repo "krisbalintona/citar-org-node")
+    (with-eval-after-load 'org-keys
+      (:keymap helheim-org-insert-map
+        (:bind
+          "r"  '("add reference to node" . citar-org-node-add-refs))))
+    (:keymap helheim-org-citations-map
+      (:bind
+        "o"  '("open node's references" . citar-org-node-open-resource))))
+  ;; Register org-node as citar's notes backend once both are loaded.
+  (setup citar-org-node
+    (:after citar org-node)
+    (:require t)
+    (citar-org-node-mode)))
+
+;;;; Embark
+
+(with-eval-after-load 'helheim-embark
+  (setup citar-embark
+    (:install t)
+    (:after citar embark)
+    (:require t)
+    (:blackout citar-embark-mode)
+    (citar-embark-mode)))
+
+;;; .
+(provide 'helheim-org-citations)
+;;; helheim-org-citations.el ends here
