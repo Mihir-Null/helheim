@@ -9,8 +9,8 @@ Works best together with =helheim-org-node=: reading notes are org-node nodes.
 
 ** Packages
 - [[https://github.com/org-noter/org-noter][org-noter]] — a notes buffer that follows the document as you scroll.
-- [[https://github.com/fuxialexander/org-pdftools][org-pdftools]] and org-noter-pdftools — =pdf:= links to a page, an
-  annotation or a search hit.
+- [[https://github.com/fuxialexander/org-pdftools][org-pdftools]] — =pdf:= links to a page, an annotation or a search
+  hit.
 - [[https://github.com/nobiot/org-remark][org-remark]] — highlights and margin notes in text: Org and Markdown
   files, Info manuals, EWW pages, EPUBs.
 
@@ -54,9 +54,6 @@ In the PDF:
 
 In the notes buffer =] n= / =[ n= move between notes and the document
 follows; =M-n= / =M-p= work in both buffers.
-
-Clicking a PDF annotation created by a precise note jumps to that note
-(org-noter-pdftools).
 
 ** PDF links
 

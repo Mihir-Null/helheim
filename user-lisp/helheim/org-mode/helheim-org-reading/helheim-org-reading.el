@@ -5,7 +5,6 @@
 ;;
 ;;   org-noter         — notes buffer synchronized with the document.
 ;;   org-pdftools      — "pdf:" Org links to a page, an annotation or a search.
-;;   org-noter-pdftools — precise org-noter locations stored as such links.
 ;;   org-remark        — highlights and margin notes for text sources
 ;;                       (Org, Markdown, Info, EWW, EPUB...).
 ;;
@@ -91,18 +90,13 @@ the first time it creates a notes file in a directory that
   (:after-load
     (org-pdftools-setup-link)))
 
-(setup org-noter-pdftools
-  (:install t)
-  (:after org-noter pdf-annot)
-  (:require t)
-  ;; Activating an annotation in the PDF jumps to its note.
-  (add-hook 'pdf-annot-activate-handler-functions
-            #'org-noter-pdftools-jump-to-note))
-
 ;;; org-remark
 
 (setup org-remark
   (:install t)
+  ;; "chapter.org" -> "chapter-notes.org" beside it (see Commentary); the
+  ;; default is one "marginalia.org" for every source.
+  (:setopt org-remark-notes-file-name #'org-remark-notes-file-name-function)
   (:command org-remark-open
             org-remark-view-next
             org-remark-view-prev
