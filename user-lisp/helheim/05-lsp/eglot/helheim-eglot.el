@@ -65,7 +65,7 @@
 (setup flymake
   (:install nil)
   (:hook prog-mode-hook flymake-mode)
-  (setopt flymake-mode-line-lighter nil
+  (setopt flymake-mode-line-lighter ""
           flymake-show-diagnostics-at-end-of-line nil
           flymake-wrap-around t))
 
