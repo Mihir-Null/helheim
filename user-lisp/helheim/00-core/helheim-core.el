@@ -348,7 +348,7 @@ Use `delete-trailing-whitespace' command."
 ;;;;; Scrolling with mouse wheel and touchpad
 
 (setup ultra-scroll
-  (:install t)
+  ;; Installed as a dependency of `hel'.
   (:after-init ultra-scroll-mode)
   (:setopt mouse-wheel-tilt-scroll t ; Scroll horizontally with mouse side wheel.
            mouse-wheel-progressive-speed nil))
