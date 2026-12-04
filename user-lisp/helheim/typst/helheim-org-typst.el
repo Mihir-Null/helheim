@@ -24,8 +24,18 @@ buffers. Require only one of them."
 
 ;;;; Rendered math
 
+(defun helheim-org-typst-enable ()
+  "Turn on `typst-overlay-mode' in this Org buffer once the grammar exists.
+The Typst grammar is built the first time a Typst file is opened.
+Until then `typst-overlay-mode' refuses to start with an error, which
+would stop the rest of `org-mode-hook'; skip it and say how to get it."
+  (if (treesit-language-available-p 'typst)
+      (typst-overlay-mode 1)
+    (message "Typst math in Org is off until the Typst grammar is built: \
+open a .typ file, or M-x treesit-install-language-grammar RET typst")))
+
 (setup typst-overlay
-  (:hook org-mode-hook (typst-overlay-mode flymake-mode)))
+  (:hook org-mode-hook (helheim-org-typst-enable flymake-mode)))
 
 ;;;; Typst source blocks
 
