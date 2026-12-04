@@ -133,6 +133,7 @@
 (require 'helheim-markdown)
 (require 'helheim-lua)
 (require 'helheim-sh)
+(require 'helheim-python)
 
 ;;; Terminal emulators
 
