@@ -69,6 +69,15 @@
   ;; org-node / org-id would find the copy instead of the original node.
   ;; Org-node refuses to work in buffers with unsafe transclusions.
   (:setopt org-transclusion-exclude-elements '(property-drawer keyword))
+  ;; Helheim turns on org-indent in Org buffers.  The indent-mode extension
+  ;; keeps transcluded text aligned with it, and defines the variable
+  ;; `org-transclusion-indent-mode', which org-transclusion 1.4.0 reads
+  ;; unconditionally whenever text under a source overlay changes.
+  (:setopt org-transclusion-extensions
+           '(org-transclusion-src-lines
+             org-transclusion-font-lock
+             org-transclusion-indent-mode
+             org-transclusion-transient))
   ;; Open source in another window, keeping the transcluding buffer visible.
   (:setopt org-transclusion-open-source-display-action-list
            '(nil (inhibit-same-window . t)))
