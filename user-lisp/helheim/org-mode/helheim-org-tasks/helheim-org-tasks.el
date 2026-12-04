@@ -34,11 +34,15 @@
       (:bind
         "d"  '("dependencies" . helheim-org-tasks-dependencies-map)))))
 
-(setup org-agenda
-  (:after-load
-    (:keymap org-agenda-mode-map
-      (:bind
-        ", d"  '("dependencies" . helheim-org-tasks-dependencies-map)))))
+;; helheim-org-keys unbinds "," (`org-agenda-priority') in the agenda.
+;; Register this form only once helheim-org-keys has registered its own,
+;; so ", d" is bound after that and "," is a prefix by then.
+(with-eval-after-load 'helheim-org-keys
+  (setup org-agenda
+    (:after-load
+      (:keymap org-agenda-mode-map
+        (:bind
+          ", d"  '("dependencies" . helheim-org-tasks-dependencies-map))))))
 
 ;;; Customization
 
