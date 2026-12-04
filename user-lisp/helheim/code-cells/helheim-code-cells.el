@@ -26,10 +26,8 @@
   (when (executable-find "jupytext")
     (add-to-list 'auto-mode-alist '("\\.ipynb\\'" . code-cells-convert-ipynb))))
 
-;; Markdown cells are edited through edit-indirect, see
-;; `+code-cells-edit-markdown-cell'.
-(setup edit-indirect
-  (:install t))
+;; Markdown cells are edited through edit-indirect (see
+;; `+code-cells-edit-markdown-cell'), which helheim-core installs.
 
 ;; Math in Markdown cells is rendered through Org's LaTeX preview, with the
 ;; same process and cache as Org notes.  On by default where it can work: a
