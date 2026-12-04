@@ -11,6 +11,20 @@
 (declare-function org-babel-jupyter-language-p "ob-jupyter")
 (declare-function org-link-preview-region "ol")
 (declare-function org-display-inline-images "org")
+(declare-function org-element-property "org-element-ast")
+(declare-function org-element-put-property "org-element-ast")
+
+;;;###autoload
+(defun +jupyter-org-results-drawer-pre-blank-a (drawer)
+  "Give DRAWER, a RESULTS drawer from emacs-jupyter, a :pre-blank of 0.
+Filter-return advice for `jupyter-org-results-drawer'.  Org 10 writes a
+drawer with (make-string PRE-BLANK ?\\n), so a drawer without :pre-blank
+fails with (wrong-type-argument wholenump nil): any block whose result
+goes in a drawer (a plot, mixed output) errors.  emacs-jupyter does not
+set the property."
+  (unless (org-element-property :pre-blank drawer)
+    (org-element-put-property drawer :pre-blank 0))
+  drawer)
 
 ;;;###autoload
 (defun +jupyter-org-show-result-images-h ()

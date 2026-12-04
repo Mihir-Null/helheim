@@ -54,7 +54,10 @@
    (append (assq-delete-all 'jupyter (copy-sequence org-babel-load-languages))
            '((jupyter . t))))
   ;; Plots and other image results are file links; show them as images.
-  (add-hook 'org-babel-after-execute-hook #'+jupyter-org-show-result-images-h))
+  (add-hook 'org-babel-after-execute-hook #'+jupyter-org-show-result-images-h)
+  ;; Results drawers (plots, mixed output) fail to print with Org 10.
+  (advice-add 'jupyter-org-results-drawer :filter-return
+              #'+jupyter-org-results-drawer-pre-blank-a))
 
 ;;;; Cells
 
