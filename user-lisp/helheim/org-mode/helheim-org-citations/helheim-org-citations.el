@@ -46,6 +46,10 @@
 
 ;;; Config
 
+;; Org may not be loaded yet, and `org-directory' is not autoloaded.
+;; Same default as Org's.
+(defvar org-directory "~/org")
+
 (setup oc
   (:setopt org-cite-global-bibliography
            (list (expand-file-name "references.bib" org-directory))))

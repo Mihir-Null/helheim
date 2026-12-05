@@ -15,8 +15,8 @@ usual Org commands use it.
 (require 'helheim-org-citations)
 #+end_src
 
-Load it after =helheim-org=. Set the paths below *before* it, like
-~org-directory~.
+Set ~org-directory~ and the paths below *before* it: the defaults are computed
+from ~org-directory~ (Org's =~/org= when unset) when the module loads.
 
 ** Files
 
