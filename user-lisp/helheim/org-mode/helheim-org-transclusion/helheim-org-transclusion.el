@@ -8,9 +8,9 @@
 ;;
 ;;   #+transclude: [[id:20250322T131856][Some node]] :level auto
 ;;
-;; `org-transclusion-mode' renders the linked content read-only below it.
-;; On save the rendered text is removed, so files on disk keep only the
-;; keyword line.
+;; `org-transclusion-mode' renders the linked content read-only in place
+;; of it.  On save the keyword line is put back, so files on disk keep
+;; only the keyword line.
 ;;
 ;;; Keybindings
 
@@ -87,7 +87,7 @@
   ;; Open source in another window, keeping the transcluding buffer visible.
   (:setopt org-transclusion-open-source-display-action-list
            '(nil (inhibit-same-window . t)))
-  (:blackout org-transclusion-mode))
+  (:blackout t))
 
 ;;; .
 (provide 'helheim-org-transclusion)

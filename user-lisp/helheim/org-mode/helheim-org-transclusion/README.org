@@ -8,16 +8,17 @@ an ordinary Org keyword line pointing at a native Org link:
 #+end_example
 
 With ~org-transclusion-mode~ enabled, the linked content is shown read-only
-below the keyword and stays synchronized with its source. On save, the
-rendered text is stripped, so the file on disk keeps only the keyword line and
-ordinary Org editing is not affected.
+in place of the keyword line. It is a snapshot: refresh it from the source
+with =gr=, or edit both at once with live-sync. On save, the rendered text is
+replaced by the keyword line again, so the file on disk keeps only that line
+and ordinary Org editing is not affected.
 
 ** Enable
 #+begin_src emacs-lisp
 (require 'helheim-org-transclusion)
 #+end_src
 
-Load it after =helheim-org= (and =helheim-org-node= if you use it).
+Load it after =helheim-org=.
 
 ** Hacks
 
@@ -63,7 +64,9 @@ conventions:
 - =RET= :: open the source in another window
 - =gd= :: go to the source
 - =gr= :: refresh
-- =i= :: edit the source in place (live-sync); =ZZ= or =C-c C-c= to finish
+- =i= :: edit the source in place (live-sync) in insert state; =ZZ= or
+  =C-c C-c= to finish. This does not save the source buffer: save it
+  separately. =p= / =P= paste into the live-sync region.
 - =<= / =>= :: promote / demote the transcluded subtree
 
 Remove and detach are on =,ler= / =,led=.
