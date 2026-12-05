@@ -30,6 +30,15 @@ set the property."
   drawer)
 
 ;;;###autoload
+(defun +jupyter-load-org-latex-preview-a (&rest _)
+  "Load org-latex-preview, where Org has it, before rendering LaTeX.
+Before advice for `jupyter-insert-latex', which reads
+`org-preview-latex-default-process': on Org 10 only org-latex-preview
+defines it.  Loading it along with jupyter-mime instead would load Org
+while jupyter-repl is still loading, and ob-jupyter requires jupyter-repl."
+  (require 'org-latex-preview nil t))
+
+;;;###autoload
 (defun +jupyter-org-make-local-aliases-h ()
   "Define the `jupyter-LANG' Org Babel languages, if Jupyter is installed.
 Replaces `org-babel-jupyter-make-local-aliases' on `org-mode-hook'.  That

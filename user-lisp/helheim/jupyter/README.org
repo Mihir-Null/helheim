@@ -18,8 +18,9 @@ their kernel state.
   if none fits, to build it (needs =make=, a C compiler and =libzmq=).
 - Without that module: set ~jupyter-use-zmq~ to nil, run =jupyter server=,
   and start kernels from it with =M-x jupyter-server-list-kernels=.
-- Images: Emacs with PNG/SVG support. LaTeX results use Org's LaTeX
-  preview (see =helheim-latex=).
+- Images: Emacs with PNG/SVG support. LaTeX output (sympy and the like)
+  is rendered with Org's LaTeX preview, so it needs a LaTeX install (see
+  =helheim-latex=).
 
 ** REPL
 
@@ -68,7 +69,8 @@ x.mean()
 - =:async yes= runs the block in the background.
 - Plots are saved under =.ob-jupyter/= and shown as images when the block
   finishes, including asynchronous blocks.
-- LaTeX results are rendered as previews.
+- LaTeX results go in a =#+begin_export latex= block. With
+  =:results raw= they are inserted as LaTeX and previewed instead.
 - Defaults per language go in ~org-babel-default-header-args:jupyter-python~
   and friends, for example =(:session . "py")=.
 

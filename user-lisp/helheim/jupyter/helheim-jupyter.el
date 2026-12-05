@@ -44,6 +44,9 @@
                         "r"   '("restart kernel" . jupyter-repl-restart-kernel)
                         "Q"   '("shutdown kernel" . jupyter-repl-shutdown-kernel)
                         "RET" '("associate buffer" . jupyter-repl-associate-buffer))))))
+  ;; LaTeX output in the REPL fails on Org 10 unless org-latex-preview is
+  ;; loaded, see `+jupyter-load-org-latex-preview-a'.
+  (advice-add 'jupyter-insert-latex :before #'+jupyter-load-org-latex-preview-a)
   ;; Org Babel.  Inside the `elpaca' body, so ob-jupyter is on the load path
   ;; when this runs: once Org loads, or right away if it already has.
   (with-eval-after-load 'org
