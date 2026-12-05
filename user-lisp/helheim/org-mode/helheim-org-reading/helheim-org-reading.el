@@ -85,15 +85,17 @@ directory here and saves this option with Customize. Every entry is appended to
   ;; `org-pdftools-setup-link' would load org-pdftools, which loads
   ;; pdf-annot, which starts the `epdfinfo' server: too much to do every time
   ;; Org loads. So register the "pdf:" link type with org-pdftools' autoloaded
-  ;; handlers here, and let org-pdftools load on first use.
+  ;; handlers here, and let org-pdftools load on first use. Do not call
+  ;; `org-pdftools-setup-link' after load either: it would replace the
+  ;; :store function, which keeps `org-store-link' from loading org-pdftools
+  ;; in every other buffer.
   (with-eval-after-load 'org
-    (org-link-set-parameters "pdf"
+    (org-link-set-parameters (or (bound-and-true-p org-pdftools-link-prefix)
+                                 "pdf")
                              :follow #'org-pdftools-open
                              :complete #'org-pdftools-complete-link
                              :store #'helheim-org-reading-pdftools-store-link
-                             :export #'org-pdftools-export))
-  (:after-load
-    (org-pdftools-setup-link)))
+                             :export #'org-pdftools-export)))
 
 ;;; org-remark
 

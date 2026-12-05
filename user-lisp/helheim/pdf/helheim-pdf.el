@@ -16,12 +16,17 @@
   ;; defers loading pdf-tools (and building the `epdfinfo' server, if it is
   ;; missing) until the first PDF is opened.
   (:after-init (pdf-loader-install))
-  (:setopt pdf-view-display-size 'fit-width
-           ;; Render at the display's real resolution on HiDPI screens.
-           pdf-view-use-scaling t
-           pdf-view-resize-factor 1.1
+  ;; Upstream defaults already fit pages to the window width and render at
+  ;; the display's real resolution on HiDPI screens.
+  (:setopt pdf-view-resize-factor 1.1
            ;; Open the contents editor right after an annotation is created.
-           pdf-annot-activate-created-annotations t))
+           pdf-annot-activate-created-annotations t
+           ;; Table of contents on the left, like a sidebar. `pdf-outline'
+           ;; selects it, unless called with a prefix argument or the mouse.
+           pdf-outline-display-buffer-action
+           '((display-buffer-reuse-mode-window display-buffer-in-side-window)
+             (side . left)
+             (window-width . 0.25))))
 
 ;;;; Remember position
 
@@ -35,25 +40,14 @@
 
 ;;;; Windows
 
-;; Outline, search results and annotation lists are navigation aids for the
-;; document they were called from: show them beside it, never in its place.
-
-;; Table of contents on the left, like a sidebar.
+;; Search results are a navigation aid for the document they come from:
+;; show them beside it, never in its place. Like `occur', `pdf-occur'
+;; leaves the document window selected. (The annotation list already opens
+;; in another window by default; see `pdf-annot-list-display-buffer-action'.)
 (add-to-list 'display-buffer-alist
-             '((major-mode . pdf-outline-buffer-mode)
-               (display-buffer-reuse-mode-window
-                display-buffer-in-side-window)
-               (side . left)
-               (window-width . 0.25)
-               (body-function . select-window)))
-
-;; Result lists in another window, the same way `occur-mode' buffers open.
-(add-to-list 'display-buffer-alist
-             '((or (major-mode . pdf-occur-buffer-mode)
-                   (major-mode . pdf-annot-list-mode))
+             '((major-mode . pdf-occur-buffer-mode)
                (display-buffer-use-some-window display-buffer-pop-up-window)
-               (inhibit-same-window . t)
-               (body-function . select-window)))
+               (inhibit-same-window . t)))
 
 ;;; .
 (provide 'helheim-pdf)

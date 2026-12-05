@@ -34,7 +34,8 @@ Rebuild after a pdf-tools update with =M-x pdf-tools-install=.
 - The last page and scroll position of each PDF are remembered
   (~save-place-mode~ + saveplace-pdf-view).
 - Outline opens in a side window on the left; search results (~pdf-occur~) and
-  the annotation list open in another window, like ~occur~ does.
+  the annotation list open in another window. As with ~occur~, the PDF stays
+  selected after a search.
 
 ** Keys
 
