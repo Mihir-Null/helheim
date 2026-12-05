@@ -72,6 +72,9 @@ since in Typst they name symbols and functions (=alpha2= stays =alpha2=).
 | =xjj=   | =x_j=         |
 | =x^25=  | =x^(25)=      |
 
+A group that holds more than letters and digits is left alone: =0= after
+=sum_(i=1)= stays outside it.
+
 *** Not ported from helheim-latex
 
 Typst already does these natively:

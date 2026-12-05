@@ -129,6 +129,7 @@ aas calls this with point *before* the trigger key. Return one of:
   `one-sub'      start a fresh subscript:   x    + 1 -> x_1
   `extended-sub' widen a bare script:       x_1  + 2 -> x_(12)
   `paren-sub'    append inside the group:   x_(12) + 3 -> x_(123)
+                 (only a group of letters and digits)
 
 or nil to leave the key alone.
 
@@ -143,10 +144,9 @@ identifier, such as `alpha' or `sin'."
                   (+typst-in-math-p))
              'extended-sub)
             ((and (eq prev ?\))
-                  (save-excursion
-                    (ignore-errors
-                      (backward-sexp)
-                      (memq (char-before) '(?_ ?^))))
+                  ;; Only a group of letters and digits, so `sum_(i=1)'
+                  ;; or `x^(-1)' followed by a digit is left alone.
+                  (looking-back "[_^]([[:alnum:]]+)" (line-beginning-position))
                   (+typst-in-math-p))
              'paren-sub)
             ((and (+typst--letter-p prev)

@@ -123,6 +123,13 @@ point before it, and on success delete KEY and run the expansion."
   (should (equal (helheim-typst-test--typing "$x|$" "1" "2" "3" "4")
                  "$x_(1234)|$")))
 
+(ert-deftest helheim-typst-script-paren-only-plain-groups ()
+  (skip-unless (helheim-typst-test--grammar-p))
+  (should (equal (helheim-typst-test--typing "$x_(a)|$" "1") "$x_(a1)|$"))
+  (should (equal (helheim-typst-test--typing "$sum_(i=1)|$" "0")
+                 "$sum_(i=1)0|$"))
+  (should (equal (helheim-typst-test--typing "$x^(-1)|$" "2") "$x^(-1)2|$")))
+
 (ert-deftest helheim-typst-script-leaves-identifiers ()
   (skip-unless (helheim-typst-test--grammar-p))
   (should (equal (helheim-typst-test--typing "$alpha|$" "2") "$alpha2|$"))
