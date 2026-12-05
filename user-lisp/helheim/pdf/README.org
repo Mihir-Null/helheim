@@ -47,7 +47,7 @@ stays in Emacs state, as image buffers do.
 | =g g= / =G=     | first / last page                             |
 | =g p= / =g l=   | go to page number / page label                |
 | =g t=         | outline (table of contents)                   |
-| =C-d= / =C-u=   | half screen, continuing to the next page      |
+| =C-d= / =C-u=   | screen down / up, continuing to the next page |
 | =C-o= / =C-<i>= | back / forward in jump history                |
 | =/= / =?=       | search forward / backward                     |
 | =y=           | copy selected text                            |
