@@ -116,6 +116,17 @@ plot()
         (should-not (string-match-p "other\\.png"
                                     (buffer-substring-no-properties beg end)))))))
 
+;; An inline block's result is a macro on its line: the next line is not
+;; part of it.
+(ert-deftest helheim-jupyter-test-images-ignore-inline-blocks ()
+  (helheim-jupyter-test--with-org "\
+Text src_jupyter-python[:session t]{plot()} {{{results(=1=)}}}
+[[file:unrelated.png]]
+"
+    (search-forward "src_")
+    (should-not (helheim-jupyter-test--previewed-regions
+                 #'+jupyter-org-show-result-images-h))))
+
 ;;; Kernel round trip
 
 (ert-deftest helheim-jupyter-test-babel-session-state ()

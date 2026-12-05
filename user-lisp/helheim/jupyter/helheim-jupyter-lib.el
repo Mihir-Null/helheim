@@ -14,6 +14,8 @@
 (declare-function org-display-inline-images "org")
 (declare-function org-element-property "org-element-ast")
 (declare-function org-element-put-property "org-element-ast")
+(declare-function org-element-type "org-element-ast")
+(declare-function org-element-at-point "org-element")
 
 (defvar jupyter-executable)
 
@@ -54,8 +56,11 @@ is activated."
   "Show the images in the results of the Jupyter source block at point.
 Meant for `org-babel-after-execute-hook', which emacs-jupyter also runs
 when an asynchronous block finishes.  Blocks in other languages are left
-alone."
-  (when-let* ((info (org-babel-get-src-block-info 'no-eval))
+alone, and so are inline blocks: their result is a macro on the same line,
+not a region that could hold an image."
+  (when-let* (((memq (org-element-type (org-element-at-point))
+                     '(src-block babel-call)))
+              (info (org-babel-get-src-block-info 'no-eval))
               ((org-babel-jupyter-language-p (car info)))
               (beg (org-babel-where-is-src-block-result)))
     (save-excursion
