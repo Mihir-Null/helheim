@@ -187,6 +187,17 @@ another code cell.")
     (hel-set-region (pos-bol) (1+ (pos-eol)))
     (should (equal (helheim-code-cells-test--eval-text) "x = np.arange(3)\n"))))
 
+(ert-deftest helheim-code-cells-test-multiple-cursors ()
+  "Hel knows how to run each command with multiple cursors, without asking."
+  (dolist (command '(+code-cells-mark-inner-cell +code-cells-mark-a-cell
+                     +code-cells-mark-next-cell +code-cells-mark-previous-cell))
+    (should (eq (get command 'multiple-cursors) t)))
+  (dolist (command '(+code-cells-eval code-cells-eval code-cells-eval-and-step
+                     +code-cells-edit-markdown-cell +code-cells-preview-math
+                     +code-cells-math-preview-mode))
+    (should (plist-member (symbol-plist command) 'multiple-cursors))
+    (should-not (get command 'multiple-cursors))))
+
 ;;; Markdown editing through edit-indirect
 
 (ert-deftest helheim-code-cells-test-edit-markdown-cell ()

@@ -33,18 +33,22 @@ With NO-HEADER non-nil, leave out the boundary line of the first cell."
   "Select BEG..END the Hel way, with point on the first line."
   (hel-set-region beg end -1))
 
-;;;###autoload
-(defun +code-cells-mark-inner-cell (count)
+;;;###autoload (autoload '+code-cells-mark-inner-cell "helheim-code-cells-lib" nil t)
+(hel-define-command +code-cells-mark-inner-cell (count)
   "Select the body of the current cell, without its boundary line.
 With COUNT, select that many cells starting from the current one."
+  :multiple-cursors t
+  :merge-selections t
   (interactive "p")
   (hel-push-point)
   (apply #'+code-cells--select (+code-cells-bounds count t)))
 
-;;;###autoload
-(defun +code-cells-mark-a-cell (count)
+;;;###autoload (autoload '+code-cells-mark-a-cell "helheim-code-cells-lib" nil t)
+(hel-define-command +code-cells-mark-a-cell (count)
   "Select the current cell including its boundary line.
 With COUNT, select that many cells starting from the current one."
+  :multiple-cursors t
+  :merge-selections t
   (interactive "p")
   (hel-push-point)
   (apply #'+code-cells--select (+code-cells-bounds count)))
@@ -72,26 +76,37 @@ without moving point."
     (goto-char pos)
     (apply #'+code-cells--select (+code-cells-bounds))))
 
-;;;###autoload
-(defun +code-cells-mark-next-cell (count)
+;;;###autoload (autoload '+code-cells-mark-next-cell "helheim-code-cells-lib" nil t)
+(hel-define-command +code-cells-mark-next-cell (count)
   "Select the next cell, or the COUNT-th next one."
+  :multiple-cursors t
+  :merge-selections t
   (interactive "p")
   (+code-cells--mark-neighbor count))
 
-;;;###autoload
-(defun +code-cells-mark-previous-cell (count)
+;;;###autoload (autoload '+code-cells-mark-previous-cell "helheim-code-cells-lib" nil t)
+(hel-define-command +code-cells-mark-previous-cell (count)
   "Select the previous cell, or the COUNT-th previous one."
+  :multiple-cursors t
+  :merge-selections t
   (interactive "p")
   (+code-cells--mark-neighbor (- count)))
 
 ;;; Evaluation
 
-;;;###autoload
-(defun +code-cells-eval (count)
+;; Evaluating sends code to a REPL: once, not once for each cursor.
+(dolist (command '(code-cells-eval code-cells-eval-and-step
+                   code-cells-eval-above code-cells-eval-below
+                   code-cells-eval-whole-buffer))
+  (put command 'multiple-cursors nil))
+
+;;;###autoload (autoload '+code-cells-eval "helheim-code-cells-lib" nil t)
+(hel-define-command +code-cells-eval (count)
   "Evaluate the current cell, or COUNT cells from it.
 Evaluate the selection instead when it covers whole lines, or was made
 in Hel's extend mode.  In Hel nearly every motion selects something, so
 a selection such as the word left by \"w\" does not count."
+  :multiple-cursors nil
   (interactive "p")
   (if (and (use-region-p)
            (or hel--extend-selection (hel-linewise-selection-p)))
@@ -191,11 +206,12 @@ PREFIX is the comment prefix of the parent buffer."
   (if (fboundp 'markdown-mode) (markdown-mode) (text-mode))
   (setq-local +code-cells--markdown-prefix prefix))
 
-;;;###autoload
-(defun +code-cells-edit-markdown-cell ()
+;;;###autoload (autoload '+code-cells-edit-markdown-cell "helheim-code-cells-lib" nil t)
+(hel-define-command +code-cells-edit-markdown-cell ()
   "Edit the Markdown cell at point as Markdown, in a separate buffer.
 The comment prefixes are stripped for editing and put back on commit
 \(\\[edit-indirect-commit]); \\[edit-indirect-abort] drops the edit."
+  :multiple-cursors nil
   (interactive)
   (require 'edit-indirect)
   (unless (+code-cells-markdown-cell-p)
@@ -334,10 +350,11 @@ none of, so the global Org settings are what counts.")
                                                (buffer-substring-no-properties s e)
                                                prefix))))))
 
-;;;###autoload
-(defun +code-cells-preview-math (&optional beg end)
+;;;###autoload (autoload '+code-cells-preview-math "helheim-code-cells-lib" nil t)
+(hel-define-command +code-cells-preview-math (&optional beg end)
   "Render the math in Markdown cells between BEG and END.
 Interactively, or with no arguments, the whole buffer."
+  :multiple-cursors nil
   (interactive)
   (unless (and (require 'org-latex-preview nil t)
                (fboundp 'org-latex-preview-place))
@@ -351,9 +368,10 @@ Interactively, or with no arguments, the whole buffer."
     (when +code-cells-math-preview-mode
       (+code-cells--math-preview-reopen))))
 
-;;;###autoload
-(defun +code-cells-clear-math-preview ()
+;;;###autoload (autoload '+code-cells-clear-math-preview "helheim-code-cells-lib" nil t)
+(hel-define-command +code-cells-clear-math-preview ()
   "Remove all math previews from the buffer."
+  :multiple-cursors nil
   (interactive)
   (when (fboundp 'org-latex-preview-clear-overlays)
     (org-latex-preview-clear-overlays)))
@@ -433,6 +451,9 @@ rendered on save.  Rendering uses Org's LaTeX preview settings."
     (remove-hook 'after-save-hook #'+code-cells-preview-math t)
     (setq +code-cells--open-math-overlay nil)
     (+code-cells-clear-math-preview)))
+
+;; Rendering is per buffer: once is enough with multiple cursors.
+(put '+code-cells-math-preview-mode 'multiple-cursors nil)
 
 ;;;###autoload
 (defun +code-cells-math-preview-maybe ()
