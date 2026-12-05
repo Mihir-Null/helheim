@@ -13,6 +13,7 @@
 (require 'seq)
 
 (defvar org-mem-watch-dirs)
+(defvar org-mem-exclude)
 (defvar helheim-org-reading-watch-dirs)
 (declare-function org-mem-reset "org-mem")
 
@@ -22,15 +23,27 @@
   "Return DIR absolute, with symlinks resolved and a trailing slash."
   (file-name-as-directory (file-truename (expand-file-name dir))))
 
+(defun helheim-org-reading-org-mem-excluded-p (dir)
+  "Return non-nil if org-mem never indexes files in DIR.
+Like `org-mem--truenames-and-attrs', which drops every file whose
+truename contains \"/_\", \"/.\" or an entry of `org-mem-exclude', even
+under a directory listed in `org-mem-watch-dirs'."
+  (string-match-p (regexp-opt (append '("/_" "/.")
+                                      (bound-and-true-p org-mem-exclude)))
+                  (helheim-org-reading--normalize-dir dir)))
+
 (defun helheim-org-reading-dir-covered-p (dir dirs)
-  "Return non-nil if DIR is one of DIRS or inside one of them.
-`org-mem' scans each of DIRS recursively, so such a DIR is already
-indexed."
+  "Return non-nil if `org-mem' already indexes DIR when watching DIRS.
+That is, if DIR is one of DIRS or inside one of them, and org-mem does
+not exclude it (see `helheim-org-reading-org-mem-excluded-p'). Paths
+are compared as truenames, so a DIR reached through a symlink, which
+org-mem does not follow, is not inside the directory holding the link."
   (let ((dir (helheim-org-reading--normalize-dir dir)))
-    (seq-some (lambda (watched)
-                (string-prefix-p (helheim-org-reading--normalize-dir watched)
-                                 dir))
-              dirs)))
+    (and (not (helheim-org-reading-org-mem-excluded-p dir))
+         (seq-some (lambda (watched)
+                     (string-prefix-p (helheim-org-reading--normalize-dir watched)
+                                      dir))
+                   dirs))))
 
 ;;;###autoload
 (defun helheim-org-reading-merge-watch-dirs (watched extra)
@@ -48,7 +61,8 @@ That is, if org-mem or `helheim-org-node', which loads it, is loaded."
 (defun helheim-org-reading-register-dir (dir)
   "Offer to make org-node index the notes files in DIR.
 Do nothing unless org-mem is in use, or if `org-mem-watch-dirs' or
-`helheim-org-reading-watch-dirs' already cover DIR. Otherwise ask,
+`helheim-org-reading-watch-dirs' already cover DIR. If org-mem
+excludes DIR, say so: watching it would not help. Otherwise ask,
 then add DIR to `helheim-org-reading-watch-dirs', save that option with
 Customize, and rescan."
   (when (and (helheim-org-reading--org-mem-in-use-p)
@@ -56,20 +70,24 @@ Customize, and rescan."
              ;; `org-mem-watch-dirs'.
              (require 'org-mem nil t))
     (let ((dir (abbreviate-file-name (file-name-as-directory dir))))
-      (unless (helheim-org-reading-dir-covered-p
-               dir (append org-mem-watch-dirs helheim-org-reading-watch-dirs))
-        (when (y-or-n-p
-               (format "Index notes in %s with org-node (adds it to \
+      (cond
+       ((helheim-org-reading-org-mem-excluded-p dir)
+        (message "Helheim: org-mem does not index %s (see `org-mem-exclude')"
+                 dir))
+       ((helheim-org-reading-dir-covered-p
+         dir (append org-mem-watch-dirs helheim-org-reading-watch-dirs)))
+       ((y-or-n-p
+         (format "Index notes in %s with org-node (adds it to \
 `org-mem-watch-dirs', scanned recursively)? "
-                       dir))
-          (customize-save-variable
-           'helheim-org-reading-watch-dirs
-           (append helheim-org-reading-watch-dirs (list dir)))
-          ;; The `:set' function of `helheim-org-reading-watch-dirs' has
-          ;; updated `org-mem-watch-dirs'; now pick up the files in DIR.
-          (when (fboundp 'org-mem-reset)
-            (org-mem-reset))
-          (message "Helheim: added %s to `org-mem-watch-dirs'" dir))))))
+                 dir))
+        (customize-save-variable
+         'helheim-org-reading-watch-dirs
+         (append helheim-org-reading-watch-dirs (list dir)))
+        ;; The `:set' function of `helheim-org-reading-watch-dirs' has
+        ;; updated `org-mem-watch-dirs'; now pick up the files in DIR.
+        (when (fboundp 'org-mem-reset)
+          (org-mem-reset))
+        (message "Helheim: added %s to `org-mem-watch-dirs'" dir))))))
 
 ;;; Notes files as org-node nodes
 

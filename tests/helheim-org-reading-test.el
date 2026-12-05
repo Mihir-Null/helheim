@@ -14,6 +14,7 @@
 
 (defvar helheim-org-reading-watch-dirs nil)
 (defvar org-mem-watch-dirs nil)
+(defvar org-mem-exclude '("/node_modules/" "/backup"))
 (defvar org-noter-get-buffer-file-name-hook)
 
 ;; `helheim-org-reading-register-dir' only acts when org-mem is in use.
@@ -52,7 +53,33 @@ Also isolate `org-id-locations-file' from the user's."
   (should (helheim-org-reading-dir-covered-p "/a/b/c" '("/x" "/a/b/")))
   (should-not (helheim-org-reading-dir-covered-p "/a/bc/" '("/a/b/")))
   (should-not (helheim-org-reading-dir-covered-p "/a/" '("/a/b/")))
-  (should-not (helheim-org-reading-dir-covered-p "/a/" nil)))
+  (should-not (helheim-org-reading-dir-covered-p "/a/" nil))
+  ;; Directories that org-mem skips even below a watched directory.
+  (should-not (helheim-org-reading-dir-covered-p "/a/b/_papers/" '("/a/b/")))
+  (should-not (helheim-org-reading-dir-covered-p "/a/b/.hidden/x/" '("/a/b/")))
+  (should-not (helheim-org-reading-dir-covered-p "/a/b/backups/" '("/a/b/")))
+  (should (helheim-org-reading-dir-covered-p "/a/b/my_papers/" '("/a/b/"))))
+
+(ert-deftest helheim-org-reading-test-dir-covered-symlink ()
+  (helheim-org-reading-test--with-temp-dir dir
+    (let ((watched (expand-file-name "notes/" dir))
+          (target (expand-file-name "elsewhere/" dir)))
+      (make-directory watched)
+      (make-directory target)
+      (make-symbolic-link (directory-file-name target)
+                          (expand-file-name "link" watched))
+      (should (helheim-org-reading-dir-covered-p watched (list watched)))
+      ;; org-mem does not follow symlinked subdirectories.
+      (should-not (helheim-org-reading-dir-covered-p
+                   (expand-file-name "link/" watched) (list watched))))))
+
+(ert-deftest helheim-org-reading-test-register-excluded-dir ()
+  (helheim-org-reading-test--with-stubbed-customize
+   (cl-letf (((symbol-function 'y-or-n-p)
+              (lambda (&rest _) (error "Should not ask"))))
+     (setq org-mem-watch-dirs (list "/notes/"))
+     (helheim-org-reading-register-dir "/notes/_papers/")
+     (should-not helheim-org-reading-watch-dirs))))
 
 (ert-deftest helheim-org-reading-test-merge-watch-dirs ()
   (should (equal (helheim-org-reading-merge-watch-dirs
