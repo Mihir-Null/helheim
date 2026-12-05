@@ -9,10 +9,13 @@
 (declare-function org-babel-where-is-src-block-result "ob-core")
 (declare-function org-babel-result-end "ob-core")
 (declare-function org-babel-jupyter-language-p "ob-jupyter")
+(declare-function org-babel-jupyter-make-local-aliases "ob-jupyter")
 (declare-function org-link-preview-region "ol")
 (declare-function org-display-inline-images "org")
 (declare-function org-element-property "org-element-ast")
 (declare-function org-element-put-property "org-element-ast")
+
+(defvar jupyter-executable)
 
 ;;;###autoload
 (defun +jupyter-org-results-drawer-pre-blank-a (drawer)
@@ -25,6 +28,17 @@ set the property."
   (unless (org-element-property :pre-blank drawer)
     (org-element-put-property drawer :pre-blank 0))
   drawer)
+
+;;;###autoload
+(defun +jupyter-org-make-local-aliases-h ()
+  "Define the `jupyter-LANG' Org Babel languages, if Jupyter is installed.
+Replaces `org-babel-jupyter-make-local-aliases' on `org-mode-hook'.  That
+function runs `jupyter kernelspec list', and without a `jupyter' program
+it reports an error in every new Org buffer.  This one does nothing until
+`jupyter-executable' is on PATH, for example once a virtual environment
+is activated."
+  (when (executable-find jupyter-executable)
+    (org-babel-jupyter-make-local-aliases)))
 
 ;;;###autoload
 (defun +jupyter-org-show-result-images-h ()

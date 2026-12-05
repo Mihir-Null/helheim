@@ -72,6 +72,12 @@ x.mean()
 - Defaults per language go in ~org-babel-default-header-args:jupyter-python~
   and friends, for example =(:session . "py")=.
 
+The =jupyter-LANG= languages come from =jupyter kernelspec list=, run when
+an Org buffer opens with a =jupyter= program on =PATH= (the list is
+cached). Without one, say before a virtual environment is activated,
+nothing runs and no error is shown; reopen the Org buffer once =jupyter=
+is there. Loading Org also loads emacs-jupyter.
+
 Plain =python= blocks still use Org's built-in ob-python. To run them
 through Jupyter as well (they then need =:session=):
 

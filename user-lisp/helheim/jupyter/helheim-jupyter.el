@@ -43,23 +43,25 @@
                         "i"   '("interrupt kernel" . jupyter-repl-interrupt-kernel)
                         "r"   '("restart kernel" . jupyter-repl-restart-kernel)
                         "Q"   '("shutdown kernel" . jupyter-repl-shutdown-kernel)
-                        "RET" '("associate buffer" . jupyter-repl-associate-buffer)))))))
-
-;;;; Org Babel
-
-;; `jupyter' must come last in `org-babel-load-languages': ob-jupyter reads
-;; `org-src-lang-modes' and `org-babel-tangle-lang-exts' when it loads.
-(setup ob-jupyter
-  (:after org)
-  (org-babel-do-load-languages
-   'org-babel-load-languages
-   (append (assq-delete-all 'jupyter (copy-sequence org-babel-load-languages))
-           '((jupyter . t))))
-  ;; Plots and other image results are file links; show them as images.
-  (add-hook 'org-babel-after-execute-hook #'+jupyter-org-show-result-images-h)
-  ;; Results drawers (plots, mixed output) fail to print with Org 10.
-  (advice-add 'jupyter-org-results-drawer :filter-return
-              #'+jupyter-org-results-drawer-pre-blank-a))
+                        "RET" '("associate buffer" . jupyter-repl-associate-buffer))))))
+  ;; Org Babel.  Inside the `elpaca' body, so ob-jupyter is on the load path
+  ;; when this runs: once Org loads, or right away if it already has.
+  (with-eval-after-load 'org
+    ;; `jupyter' must come last in `org-babel-load-languages': ob-jupyter reads
+    ;; `org-src-lang-modes' and `org-babel-tangle-lang-exts' when it loads.
+    (org-babel-do-load-languages
+     'org-babel-load-languages
+     (append (assq-delete-all 'jupyter (copy-sequence org-babel-load-languages))
+             '((jupyter . t))))
+    ;; ob-jupyter runs `jupyter kernelspec list' from every new Org buffer,
+    ;; and reports an error each time when there is no `jupyter' program.
+    (remove-hook 'org-mode-hook #'org-babel-jupyter-make-local-aliases)
+    (add-hook 'org-mode-hook #'+jupyter-org-make-local-aliases-h 10)
+    ;; Plots and other image results are file links; show them as images.
+    (add-hook 'org-babel-after-execute-hook #'+jupyter-org-show-result-images-h)
+    ;; Results drawers (plots, mixed output) fail to print with Org 10.
+    (advice-add 'jupyter-org-results-drawer :filter-return
+                #'+jupyter-org-results-drawer-pre-blank-a)))
 
 ;;;; Cells
 
