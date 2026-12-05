@@ -43,7 +43,8 @@ Enabled automatically when the matching Helheim module is loaded:
   references in the minibuffer (~citar-embark-mode~): open files, notes, links,
   insert, copy.
 
-Citekeys after =@= complete with Corfu (~citar-capf-setup~).
+Citekeys after =@= complete with Corfu (~citar-capf~). Citar loads on the first
+such completion, not when the first Org buffer opens.
 
 With =helheim-org-reading=, PDFs open in =pdf-tools=. Its Org-noter notes
 (=<citekey>.org= next to the PDF in the library) are not listed as reference

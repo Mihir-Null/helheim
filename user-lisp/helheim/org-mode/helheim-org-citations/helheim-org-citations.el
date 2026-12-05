@@ -64,7 +64,18 @@
            org-cite-follow-processor 'citar
            org-cite-activate-processor 'citar)
   ;; Complete citekeys after "@" in Org buffers with Corfu.
-  (:hook org-mode-hook citar-capf-setup))
+  (:hook org-mode-hook helheim-org-citations-capf-setup))
+
+(defun helheim-org-citations-capf ()
+  "Complete the citekey at point with `citar-capf'.
+Only after an \"@\", so citar is not loaded by other completions."
+  (when (looking-back "@[^][ \t\n;@]*" (line-beginning-position))
+    (citar-capf)))
+
+(defun helheim-org-citations-capf-setup ()
+  "Add `helheim-org-citations-capf' to the local completion functions.
+Unlike `citar-capf-setup', this does not load citar."
+  (add-hook 'completion-at-point-functions #'helheim-org-citations-capf nil t))
 
 ;;;; org-node
 
