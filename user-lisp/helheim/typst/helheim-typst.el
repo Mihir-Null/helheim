@@ -25,7 +25,13 @@
 (setup typst-ts-mode
   (:install t)
   (:when (treesit-available-p))
-  (:treesit typst "https://github.com/uben0/tree-sitter-typst")
+  ;; Pinned for tree-sitter libraries older than ABI 15, like the grammars
+  ;; in `helheim-core'. The grammar has no tag past v0.11.0 (too old for
+  ;; typst-ts-mode), so the pin is a commit, which only Emacs 31 honours.
+  (:treesit typst
+    "https://github.com/uben0/tree-sitter-typst"
+    :commit (if (< (treesit-library-abi-version) 15)
+                "46cf4ded12ee974a70bf8457263b67ad7ee0379d"))
   (:hook typst-ts-mode-hook (helheim-lsp +wrap-line-mode))
   ;; Fontify raw blocks (```lang ... ```) with the mode of their language,
   ;; as `helheim-markdown' does for code blocks.
