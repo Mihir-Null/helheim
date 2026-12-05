@@ -50,8 +50,10 @@ a restart."
 (setup org-noter
   (:global-bind
     "C-c r n"  '("notes session" . org-noter)
-    "C-c r k"  '("kill notes session" . org-noter-kill-session)
-    ;; org-remark
+    "C-c r k"  '("kill notes session" . org-noter-kill-session)))
+
+(setup org-remark
+  (:global-bind
     "C-c r m"  '("mark (highlight)" . org-remark-mark)
     "C-c r o"  '("open margin note" . org-remark-open)
     "C-c r ]"  '("next highlight" . org-remark-view-next)
