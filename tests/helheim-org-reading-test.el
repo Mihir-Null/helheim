@@ -204,10 +204,30 @@ Also isolate `org-id-locations-file' from the user's."
          (insert "* mine\n")
          (save-buffer)
          (kill-buffer))
-       (should-not (helheim-org-reading-create-notes-file notes "paper"))
+       (let ((before (with-temp-buffer
+                       (insert-file-contents notes)
+                       (buffer-string))))
+         (should-not (helheim-org-reading-create-notes-file notes "paper"))
+         (with-temp-buffer
+           (insert-file-contents notes)
+           (should (equal (buffer-string) before))))
+       (when-let* ((buf (get-file-buffer notes))) (kill-buffer buf))))))
+
+(ert-deftest helheim-org-reading-test-noter-existing-notes-become-node ()
+  (helheim-org-reading-test--with-temp-dir dir
+    (helheim-org-reading-test--with-stubbed-customize
+     (let ((notes (expand-file-name "paper-notes.org" dir)))
+       (with-temp-file notes (insert "* paper\nOld note\n"))
+       (should-not (helheim-org-reading-create-notes-file notes "paper" "* x\n"))
        (with-temp-buffer
          (insert-file-contents notes)
-         (should (string-match-p "^\\* mine$" (buffer-string))))
+         (org-mode)
+         (should (helheim-org-reading-file-id))
+         ;; Content kept, BODY not added.
+         (should (string-match-p "\n\n\\* paper\nOld note\n\\'" (buffer-string)))
+         (should-not (string-match-p "^\\* x$" (buffer-string))))
+       (should (equal helheim-org-reading-watch-dirs
+                      (list (abbreviate-file-name dir))))
        (when-let* ((buf (get-file-buffer notes))) (kill-buffer buf))))))
 
 ;; Regression: "paper.org" is often the Org source of "paper.pdf".

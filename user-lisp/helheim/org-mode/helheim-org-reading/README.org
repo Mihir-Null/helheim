@@ -19,7 +19,8 @@ External requirements are those of [[file:../../pdf/README.org][helheim-pdf]].
 ** Where notes go
 
 Notes live *beside the document* they annotate, and every notes file is an
-org-node node (it gets a file-level =ID= and a =#+title= when created):
+org-node node (it gets a file-level =ID= and a =#+title= when created, or,
+for a notes file made before, the first time Helheim uses it):
 
 | Document              | Notes file                  | Created by  |
 |-----------------------+-----------------------------+-------------|

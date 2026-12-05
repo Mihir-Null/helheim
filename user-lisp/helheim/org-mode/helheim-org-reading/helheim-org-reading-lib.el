@@ -121,19 +121,21 @@ unless the buffer already has a file-level ID. Return the ID."
         id)))
 
 (defun helheim-org-reading-create-notes-file (file title &optional body)
-  "Create FILE as an org-node file node titled TITLE, unless it exists.
-Insert BODY, a string, after the file-level header. Register FILE's
-directory with `helheim-org-reading-register-dir'. Return non-nil if
-the file was created."
-  (unless (file-exists-p file)
+  "Create FILE as an org-node file node titled TITLE.
+Insert BODY, a string, after the file-level header. If FILE exists,
+only make it a node, unless it already has a file-level ID. Then
+register FILE's directory with `helheim-org-reading-register-dir'.
+Return non-nil if the file was created."
+  (let ((new (not (file-exists-p file))))
     (with-current-buffer (find-file-noselect file)
-      (helheim-org-reading-ensure-file-node title)
-      (when body
-        (goto-char (point-max))
-        (insert "\n" body))
-      (save-buffer))
-    (helheim-org-reading-register-dir (file-name-directory file))
-    t))
+      (unless (helheim-org-reading-file-id)
+        (helheim-org-reading-ensure-file-node title)
+        (when (and new body)
+          (goto-char (point-max))
+          (insert "\n" body))
+        (save-buffer)
+        (helheim-org-reading-register-dir (file-name-directory file))))
+    new))
 
 ;;; org-noter
 
