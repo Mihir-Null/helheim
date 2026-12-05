@@ -20,7 +20,7 @@
   "t"  '("add trigger" . helheim-org-tasks-add-trigger)
   "p"  '("show prerequisites" . helheim-org-tasks-blockers)
   "d"  '("show dependents" . helheim-org-tasks-dependents)
-  "e"  '("edit blockers and triggers" . org-edna-edit)
+  "e"  '("edit blockers and triggers" . helheim-org-tasks-edit)
   "k"  '("board: tasks by state" . helheim-org-tasks-board)
   "c"  '("column view with dependencies" . helheim-org-tasks-columns))
 

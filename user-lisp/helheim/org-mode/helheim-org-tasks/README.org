@@ -49,7 +49,7 @@ Load it after =helheim-org=.
     to a state (=NEXT= by default)
   - =p= :: list the prerequisites of the task at point and jump to one
   - =d= :: list the tasks that the task at point blocks and jump to one
-  - =e= :: edit =BLOCKER= and =TRIGGER= in a separate buffer (~org-edna-edit~)
+  - =e= :: edit =BLOCKER= and =TRIGGER= in a separate buffer (like ~org-edna-edit~)
   - =k= :: board: not-done tasks grouped by state
   - =c= :: column view with =BLOCKER= and =TRIGGER= columns
     (~helheim-org-tasks-columns-format~)

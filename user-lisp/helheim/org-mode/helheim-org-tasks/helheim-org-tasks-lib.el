@@ -16,6 +16,7 @@
 (defvar org-agenda-custom-commands)
 (defvar org-columns-default-format)
 (declare-function org-get-at-bol "org-agenda")
+(declare-function org-agenda-goto "org-agenda")
 
 ;;; Edna forms (pure functions)
 
@@ -186,6 +187,18 @@ appended to the TRIGGER property of the task at point."
                      (helheim-org-tasks--append-form
                       (org-entry-get nil "TRIGGER")
                       (format "ids(%S) todo!(%s)" id state))))))
+
+;;;###autoload
+(defun helheim-org-tasks-edit ()
+  "Edit the BLOCKER and TRIGGER properties of the task at point.
+Like `org-edna-edit', but also works in the agenda: the task is shown in
+another window first, because `org-edna-edit-finish' writes to the
+buffer of the window that was selected."
+  (interactive)
+  (when (derived-mode-p 'org-agenda-mode)
+    (helheim-org-tasks--entry-marker)   ; signal on a line without a task
+    (org-agenda-goto))
+  (org-edna-edit))
 
 ;;; Inspection commands
 
