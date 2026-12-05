@@ -19,8 +19,6 @@
   "t"  '("toggle transclusion mode" . org-transclusion-mode)
   "i"  '("insert #+transclude" . org-transclusion-insert)
   "m"  '("make from link at point" . org-transclusion-make-from-link)
-  "n"  '("transclude node" . org-node-insert-transclusion)
-  "N"  '("transclude node as subtree" . org-node-insert-transclusion-as-subtree)
   "a"  '("add at point" . org-transclusion-add)
   "A"  '("add all" . org-transclusion-add-all)
   "r"  '("remove at point" . org-transclusion-remove)
