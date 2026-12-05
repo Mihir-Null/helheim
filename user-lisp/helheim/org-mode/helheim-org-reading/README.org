@@ -73,6 +73,10 @@ In the PDF:
 In the notes buffer =] n= / =[ n= move between notes and the document
 follows; =M-n= / =M-p= work in both buffers.
 
+Do not call ~org-noter-enable-org-roam-integration~: it replaces
+~org-noter-create-session-from-document-hook~, and with it the function
+that creates the notes file described above.
+
 ** PDF links
 
 =SPC n S= (~org-store-link~) in a PDF stores a =pdf:= link to the page, or to
