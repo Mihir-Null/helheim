@@ -39,7 +39,10 @@
 ;;;; Live preview
 
 (setup typst-preview
-  (:install t))
+  (:install t)
+  ;; Also find the Tinymist that `typst-ts-lsp-download-binary' fetched.
+  (:after-load
+    (:setopt typst-preview-executable (+typst-tinymist-program))))
 
 ;;;; Math rendered in the buffer
 

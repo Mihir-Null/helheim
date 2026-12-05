@@ -15,6 +15,7 @@
 (load "helheim-typst-lib" nil t)
 
 (defvar eglot-server-programs)
+(defvar typst-ts-lsp-download-path)
 
 (defmacro helheim-typst-test--with-buffer (text &rest body)
   "Run BODY in a buffer holding TEXT with a Typst parser.
@@ -200,7 +201,24 @@ aas expands as you type, so such a symbol could not be typed."
   (let ((eglot-server-programs '((python-mode . ("pylsp")))))
     (+typst-register-tinymist)
     (should (+typst-eglot-server-registered-p 'typst-ts-mode))
-    (should (equal (cadr (car eglot-server-programs)) "tinymist"))))
+    (should (equal (cdr (car eglot-server-programs)) '+typst-tinymist-contact))))
+
+(ert-deftest helheim-typst-tinymist-program-downloaded ()
+  "Without `tinymist' on PATH, the downloaded binary is used."
+  (skip-unless (require 'typst-ts-lsp nil t))
+  (let* ((dir (make-temp-file "helheim-typst" t))
+         (typst-ts-lsp-download-path (expand-file-name "tinymist" dir))
+         (exec-path nil)
+         (process-environment (cons "PATH=" process-environment)))
+    (unwind-protect
+        (progn
+          (should (equal (+typst-tinymist-program) "tinymist"))
+          (write-region "" nil typst-ts-lsp-download-path)
+          (set-file-modes typst-ts-lsp-download-path #o755)
+          (should (equal (+typst-tinymist-program) typst-ts-lsp-download-path))
+          (should (equal (car (+typst-tinymist-contact nil))
+                         typst-ts-lsp-download-path)))
+      (delete-directory dir t))))
 
 (ert-deftest helheim-typst-register-tinymist-keeps-existing-entry ()
   (let* ((existing '((typst-ts-mode) . ("my-tinymist")))

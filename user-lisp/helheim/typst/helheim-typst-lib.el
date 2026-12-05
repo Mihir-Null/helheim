@@ -5,6 +5,7 @@
 (require 'treesit)
 
 (defvar eglot-server-programs)
+(defvar typst-ts-lsp-download-path)
 (declare-function typst-overlay-mode "typst-overlay")
 
 ;;; Math context
@@ -53,6 +54,22 @@ symbols or (MODE :language-id ID) lists."
          eglot-server-programs))
 
 ;;;###autoload
+(defun +typst-tinymist-program ()
+  "Return the Tinymist program to run.
+That is `tinymist' when it is on PATH, otherwise the binary that
+`typst-ts-lsp-download-binary' fetched, if any."
+  (or (and (executable-find "tinymist") "tinymist")
+      (and (require 'typst-ts-lsp nil t)
+           (file-executable-p typst-ts-lsp-download-path)
+           typst-ts-lsp-download-path)
+      "tinymist"))
+
+(defun +typst-tinymist-contact (&rest _)
+  "Return the Eglot contact for Tinymist, looked up at connect time."
+  (list (+typst-tinymist-program)
+        :initializationOptions '(:formatterMode "typstyle")))
+
+;;;###autoload
 (defun +typst-register-tinymist ()
   "Point Eglot at Tinymist for `typst-ts-mode', unless an entry exists.
 Newer Eglot versions ship their own entry; that one, and any entry the
@@ -61,8 +78,7 @@ by default), so `eglot-format' works."
   (unless (+typst-eglot-server-registered-p 'typst-ts-mode)
     (add-to-list 'eglot-server-programs
                  '((typst-ts-mode :language-id "typst")
-                   . ("tinymist" :initializationOptions
-                      (:formatterMode "typstyle"))))))
+                   . +typst-tinymist-contact))))
 
 ;;; Rendered math
 

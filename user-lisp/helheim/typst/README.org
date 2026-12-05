@@ -14,7 +14,8 @@ inside the buffer, and a few math snippets ported from [[file:../latex/README.or
 - ~typst~ — the compiler. Used by =typst compile=, =typst watch= and the
   in-buffer math rendering, which stays off (with a message) without it.
 - ~tinymist~ — the language server, and the server behind live preview.
-  =M-x typst-ts-lsp-download-binary= fetches a build if your system has none.
+  =M-x typst-ts-lsp-download-binary= fetches a build if your system has none;
+  Helheim uses it when ~tinymist~ is not on =PATH=.
 - A C compiler — to build the [[https://github.com/uben0/tree-sitter-typst][Typst tree-sitter grammar]], which Helheim
   installs on first use.
 - Emacs built with tree-sitter and SVG support.
