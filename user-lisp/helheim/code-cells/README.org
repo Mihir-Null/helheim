@@ -63,26 +63,27 @@ Dollar signs follow Pandoc's rule, so =$5 and $10= stays text.
 
 Normal state, in buffers with cells:
 
-| Key           | Does                                        |
-|---------------+---------------------------------------------|
-| =] c= / =[ c= | select next / previous cell                 |
+| Key            | Does                                       |
+|----------------+--------------------------------------------|
+| =] c= / =[ c=  | select next / previous cell                |
 | =m i c=, =m c= | select cell body (without the =# %%= line) |
-| =m a c=       | select cell with its =# %%= line            |
-| =M-<up/down>= | move cell up / down                         |
-| =, e=         | eval cell (or the selected lines)           |
-| =, n=         | eval cell and go to the next one            |
-| =, a= / =, b= | eval cells above / this cell and below      |
-| =, E=         | eval buffer                                 |
-| =, d=         | duplicate cell                              |
-| =, ;=         | comment / uncomment cell                    |
-| =, '=         | edit Markdown cell as Markdown              |
-| =, p=         | render math previews                        |
-| =SPC t l=     | toggle math preview                         |
-| =C-c C-c=     | eval cell, in a buffer with a Jupyter REPL  |
+| =m a c=        | select cell with its =# %%= line           |
+| =M-<up/down>=  | move cell up / down                        |
+| =, e=          | eval cell (or the selected lines)          |
+| =, n=          | eval cell and go to the next one           |
+| =, a= / =, b=  | eval cells above / this cell and below     |
+| =, E=          | eval buffer                                |
+| =, d=          | duplicate cell                             |
+| =, ;=          | comment / uncomment cell                   |
+| =, '=          | edit Markdown cell as Markdown             |
+| =, p=          | render math previews                       |
+| =SPC t l=      | toggle math preview                        |
+| =C-c C-c=      | eval cell, in a buffer with a Jupyter REPL |
 
 =, '= opens the Markdown cell in a =markdown-mode= buffer with the comment
-prefixes removed. Commit with =C-c C-c=, abort with =C-c C-k=; the
-prefixes are put back on commit.
+prefixes removed. Commit with =C-c C-c=, or save with =C-x C-s= and keep
+editing; abort with =C-c C-k=. The prefixes are put back in the notebook
+buffer only.
 
 Eval goes to the first match in ~code-cells-eval-region-commands~: a
 Jupyter kernel when the buffer is associated with one (see
