@@ -10,10 +10,13 @@
 (defun helheim-regenerate-autoloads ()
   "Rescan `user-lisp-directory' for autoload cookies and regenarate autoloads file."
   (interactive)
-  (loaddefs-generate (cons user-lisp-directory
-                           (f-directories user-lisp-directory nil t))
-                     (expand-file-name ".user-lisp-autoloads.el"
-                                       user-lisp-directory)))
+  (let ((file (expand-file-name ".user-lisp-autoloads.el" user-lisp-directory)))
+    (loaddefs-generate (cons user-lisp-directory
+                             (f-directories user-lisp-directory nil t))
+                       file)
+    ;; early-init.el loaded the file as it was before this scan: load the
+    ;; new one, so autoloads added since then work in this session too.
+    (load file nil t)))
 
 ;;; Color themes customization
 ;;
