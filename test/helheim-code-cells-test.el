@@ -187,6 +187,29 @@ another code cell.")
     (hel-set-region (pos-bol) (1+ (pos-eol)))
     (should (equal (helheim-code-cells-test--eval-text) "x = np.arange(3)\n"))))
 
+(ert-deftest helheim-code-cells-test-jupyter-eval ()
+  "Through the remap, only \"C-c C-c\" evaluates the cell."
+  (let (log)
+    (cl-letf (((symbol-function 'jupyter-eval-line-or-region)
+               (lambda () (interactive) (push 'line log))))
+      (save-window-excursion
+        (helheim-code-cells-test--with-notebook
+          (switch-to-buffer (current-buffer))
+          (let ((map (make-sparse-keymap))
+                (code-cells-eval-region-commands
+                 `((python-mode . ,(lambda (&rest _) (push 'cell log))))))
+            (set-keymap-parent map (current-local-map))
+            ;; Jupyter's keys, and the remap from helheim-code-cells.el.
+            (keymap-set map "C-c C-c" 'jupyter-eval-line-or-region)
+            (keymap-set map "C-x C-e" 'jupyter-eval-line-or-region)
+            (keymap-set map "<remap> <jupyter-eval-line-or-region>"
+                        #'+code-cells-jupyter-eval)
+            (use-local-map map)
+            (helheim-code-cells-test--goto "y = x")
+            (execute-kbd-macro (kbd "C-c C-c"))
+            (execute-kbd-macro (kbd "C-x C-e"))
+            (should (equal (reverse log) '(cell line)))))))))
+
 (ert-deftest helheim-code-cells-test-multiple-cursors ()
   "Hel knows how to run each command with multiple cursors, without asking."
   (dolist (command '(+code-cells-mark-inner-cell +code-cells-mark-a-cell

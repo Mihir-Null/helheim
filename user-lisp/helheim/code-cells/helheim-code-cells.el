@@ -69,9 +69,9 @@
       (:bind
         "C-c t l"  '("math preview" . +code-cells-math-preview-mode)
         ;; jupyter-repl-interaction-mode puts eval line/region on "C-c C-c";
-        ;; in a cell buffer the cell is the more useful unit.  Upstream's
-        ;; suggested remap.
-        "<remap> <jupyter-eval-line-or-region>" 'code-cells-eval))))
+        ;; in a cell buffer the cell is the more useful unit.  Its other keys
+        ;; for that command ("C-x C-e", "C-c j e") keep the line or region.
+        "<remap> <jupyter-eval-line-or-region>" '+code-cells-jupyter-eval))))
 
 ;;; .
 (provide 'helheim-code-cells)

@@ -113,6 +113,19 @@ a selection such as the word left by \"w\" does not count."
       (code-cells-eval (region-beginning) (region-end))
     (apply #'code-cells-eval (+code-cells-bounds count t))))
 
+;;;###autoload (autoload '+code-cells-jupyter-eval "helheim-code-cells-lib" nil t)
+(hel-define-command +code-cells-jupyter-eval ()
+  "Evaluate the cell on \"C-c C-c\", otherwise the line or region.
+Takes the place of `jupyter-eval-line-or-region', which Jupyter binds
+to several keys, but only \"C-c C-c\" should evaluate the cell.  A
+plain binding of \"C-c C-c\" would not do: Jupyter's minor mode map
+comes first once Jupyter is loaded."
+  :multiple-cursors nil
+  (interactive)
+  (if (equal (key-description (this-command-keys-vector)) "C-c C-c")
+      (call-interactively #'+code-cells-eval)
+    (call-interactively 'jupyter-eval-line-or-region)))
+
 ;;; Folding
 
 ;;;###autoload

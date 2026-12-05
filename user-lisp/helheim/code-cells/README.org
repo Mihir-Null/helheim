@@ -78,6 +78,7 @@ Normal state, in buffers with cells:
 | =, '=         | edit Markdown cell as Markdown              |
 | =, p=         | render math previews                        |
 | =SPC t l=     | toggle math preview                         |
+| =C-c C-c=     | eval cell, in a buffer with a Jupyter REPL  |
 
 =, '= opens the Markdown cell in a =markdown-mode= buffer with the comment
 prefixes removed. Commit with =C-c C-c=, abort with =C-c C-k=; the
