@@ -31,7 +31,6 @@ With NO-HEADER non-nil, leave out the boundary line of the first cell."
 
 (defun +code-cells--select (beg end)
   "Select BEG..END the Hel way, with point on the first line."
-  (hel-push-point)
   (hel-set-region beg end -1))
 
 ;;;###autoload
@@ -39,6 +38,7 @@ With NO-HEADER non-nil, leave out the boundary line of the first cell."
   "Select the body of the current cell, without its boundary line.
 With COUNT, select that many cells starting from the current one."
   (interactive "p")
+  (hel-push-point)
   (apply #'+code-cells--select (+code-cells-bounds count t)))
 
 ;;;###autoload
@@ -46,34 +46,43 @@ With COUNT, select that many cells starting from the current one."
   "Select the current cell including its boundary line.
 With COUNT, select that many cells starting from the current one."
   (interactive "p")
+  (hel-push-point)
   (apply #'+code-cells--select (+code-cells-bounds count)))
 
-(defun +code-cells--goto-neighbor (count)
-  "Move point into the cell COUNT cells away from the current one.
-Negative COUNT moves backward.  Signal `user-error' at the buffer edges."
-  (dotimes (_ (abs count))
-    (pcase-let ((`(,beg ,end) (+code-cells-bounds)))
-      (if (< count 0)
-          (if (= beg (point-min))
-              (user-error "No previous cell")
-            (goto-char (1- beg)))
-        (if (= end (point-max))
-            (user-error "No next cell")
-          (goto-char end))))))
+(defun +code-cells--neighbor (count)
+  "Return a position in the cell COUNT cells away from the current one.
+Negative COUNT looks backward.  Signal `user-error' at the buffer edges,
+without moving point."
+  (save-excursion
+    (dotimes (_ (abs count))
+      (pcase-let ((`(,beg ,end) (+code-cells-bounds)))
+        (if (< count 0)
+            (if (= beg (point-min))
+                (user-error "No previous cell")
+              (goto-char (1- beg)))
+          (if (= end (point-max))
+              (user-error "No next cell")
+            (goto-char end)))))
+    (point)))
+
+(defun +code-cells--mark-neighbor (count)
+  "Select the whole cell COUNT cells away from the current one."
+  (let ((pos (+code-cells--neighbor count)))
+    (hel-push-point)
+    (goto-char pos)
+    (apply #'+code-cells--select (+code-cells-bounds))))
 
 ;;;###autoload
 (defun +code-cells-mark-next-cell (count)
   "Select the next cell, or the COUNT-th next one."
   (interactive "p")
-  (+code-cells--goto-neighbor count)
-  (+code-cells-mark-a-cell 1))
+  (+code-cells--mark-neighbor count))
 
 ;;;###autoload
 (defun +code-cells-mark-previous-cell (count)
   "Select the previous cell, or the COUNT-th previous one."
   (interactive "p")
-  (+code-cells--goto-neighbor (- count))
-  (+code-cells-mark-a-cell 1))
+  (+code-cells--mark-neighbor (- count)))
 
 ;;; Evaluation
 

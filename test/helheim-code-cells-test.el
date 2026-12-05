@@ -139,6 +139,15 @@ another code cell.")
     (should (equal (helheim-code-cells-test--region) "# %%\ny = x * 2\n"))
     (should-error (+code-cells-mark-next-cell 1) :type 'user-error)))
 
+(ert-deftest helheim-code-cells-test-mark-next-cell-past-end ()
+  "A COUNT past the last cell fails without moving point or the selection."
+  (helheim-code-cells-test--with-notebook
+    (helheim-code-cells-test--goto "x = np")
+    (+code-cells-mark-a-cell 1)
+    (let ((region (list (point) (mark))))
+      (should-error (+code-cells-mark-next-cell 5) :type 'user-error)
+      (should (equal (list (point) (mark)) region)))))
+
 (ert-deftest helheim-code-cells-test-mark-previous-cell ()
   (helheim-code-cells-test--with-notebook
     (helheim-code-cells-test--goto "y = x")
