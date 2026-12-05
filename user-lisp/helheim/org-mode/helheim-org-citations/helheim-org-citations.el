@@ -112,7 +112,7 @@ Unlike `citar-capf-setup', this does not load citar."
         "o"  '("open node's references" . citar-org-node-open-resource))))
   ;; Register org-node as citar's notes backend once both are loaded.
   (setup citar-org-node
-    (:install citar-org-node :host github :repo "krisbalintona/citar-org-node")
+    (:install t)
     (:after citar org-node)
     (:require t)
     (:blackout t)
