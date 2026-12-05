@@ -82,6 +82,10 @@
       (setopt org-transclusion-extensions
               (append org-transclusion-extensions
                       '(org-transclusion-indent-mode)))))
+  ;; Saving while live-sync is on would write the rendered text over the
+  ;; "#+transclude:" line, so exit live-sync first.
+  (:after-load (load "helheim-org-transclusion-lib" nil t))
+  (:hook org-transclusion-mode-hook helheim-org-transclusion-save-guard-h)
   ;; Open source in another window, keeping the transcluding buffer visible.
   (:setopt org-transclusion-open-source-display-action-list
            '(nil (inhibit-same-window . t)))

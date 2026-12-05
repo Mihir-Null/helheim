@@ -29,6 +29,11 @@ Load it after =helheim-org= (and =helheim-org-node= if you use it).
 - =,len= / =,lt= ~org-node-insert-transclusion~ from [[file:../helheim-org-node/README.org][helheim-org-node]] now works:
   this module installs the package it relies on.
 
+- Saving while live-sync is on (=:w=, or =ZZ= just outside the live-sync
+  region) exits live-sync first. Upstream turns its save hooks off during
+  live-sync, so the rendered text would otherwise be written over the
+  =#+transclude:= line.
+
 - The source opens in another window (~org-transclusion-open-source~), so the
   transcluding buffer stays visible.
 
