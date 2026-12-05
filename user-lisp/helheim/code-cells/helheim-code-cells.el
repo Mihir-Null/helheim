@@ -55,7 +55,7 @@
         "M-<up>"   'code-cells-move-cell-up
         "M-<down>" 'code-cells-move-cell-down
         ;; <local-leader>
-        ", e"      '("eval cell" . code-cells-eval)
+        ", e"      '("eval cell" . +code-cells-eval)
         ", n"      '("eval cell and step" . code-cells-eval-and-step)
         ", a"      '("eval cells above" . code-cells-eval-above)
         ", b"      '("eval cell and below" . code-cells-eval-below)

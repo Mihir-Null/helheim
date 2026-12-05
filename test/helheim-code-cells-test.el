@@ -129,6 +129,34 @@ another code cell.")
                    "import numpy as np\n\n"))
     (should-error (+code-cells-mark-previous-cell 1) :type 'user-error)))
 
+;;; Evaluation
+
+(defun helheim-code-cells-test--eval-text ()
+  "Return the text `+code-cells-eval' sends to the REPL."
+  (let* ((sent nil)
+         (code-cells-eval-region-commands
+          `((python-mode . ,(lambda (beg end)
+                              (setq sent (buffer-substring-no-properties beg end)))))))
+    (call-interactively #'+code-cells-eval)
+    sent))
+
+(ert-deftest helheim-code-cells-test-eval ()
+  "A motion's selection is ignored; a linewise or extended one is used."
+  (helheim-code-cells-test--with-notebook
+    (helheim-code-cells-test--goto "y = x")
+    (should (equal (helheim-code-cells-test--eval-text) "y = x * 2\n"))
+    ;; A word, as "w" leaves selected.
+    (hel-set-region (point) (+ (point) 2))
+    (should (equal (helheim-code-cells-test--eval-text) "y = x * 2\n"))
+    (let ((hel--extend-selection t))
+      (should (equal (helheim-code-cells-test--eval-text) "y ")))
+    ;; Whole lines, as "x" selects: not the cell's trailing blank line.
+    (deactivate-mark)
+    (helheim-code-cells-test--goto "x = np")
+    (should (equal (helheim-code-cells-test--eval-text) "x = np.arange(3)\n\n"))
+    (hel-set-region (pos-bol) (1+ (pos-eol)))
+    (should (equal (helheim-code-cells-test--eval-text) "x = np.arange(3)\n"))))
+
 ;;; Markdown editing through edit-indirect
 
 (ert-deftest helheim-code-cells-test-edit-markdown-cell ()

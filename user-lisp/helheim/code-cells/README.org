@@ -68,7 +68,7 @@ Normal state, in buffers with cells:
 | =m i c=, =m c= | select cell body (without the =# %%= line) |
 | =m a c=       | select cell with its =# %%= line            |
 | =M-<up/down>= | move cell up / down                         |
-| =, e=         | eval cell (or the selection)                |
+| =, e=         | eval cell (or the selected lines)           |
 | =, n=         | eval cell and go to the next one            |
 | =, a= / =, b= | eval cells above / this cell and below      |
 | =, E=         | eval buffer                                 |
@@ -85,3 +85,7 @@ prefixes are put back on commit.
 Eval goes to the first match in ~code-cells-eval-region-commands~: a
 Jupyter kernel when the buffer is associated with one (see
 =helheim-jupyter=), otherwise the Python shell.
+
+=, e= evaluates the selection instead of the cell only when the selection
+covers whole lines (=x=, =m i c=) or was made in extend mode (=v=); the
+word a motion such as =w= leaves selected does not count.

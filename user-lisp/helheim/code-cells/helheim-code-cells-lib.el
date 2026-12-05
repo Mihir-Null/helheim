@@ -75,6 +75,20 @@ Negative COUNT moves backward.  Signal `user-error' at the buffer edges."
   (+code-cells--goto-neighbor (- count))
   (+code-cells-mark-a-cell 1))
 
+;;; Evaluation
+
+;;;###autoload
+(defun +code-cells-eval (count)
+  "Evaluate the current cell, or COUNT cells from it.
+Evaluate the selection instead when it covers whole lines, or was made
+in Hel's extend mode.  In Hel nearly every motion selects something, so
+a selection such as the word left by \"w\" does not count."
+  (interactive "p")
+  (if (and (use-region-p)
+           (or hel--extend-selection (hel-linewise-selection-p)))
+      (code-cells-eval (region-beginning) (region-end))
+    (apply #'code-cells-eval (+code-cells-bounds count t))))
+
 ;;; Markdown cells
 
 (defconst +code-cells-markdown-header-regexp
