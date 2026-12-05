@@ -21,6 +21,10 @@
 (setup code-cells
   (:install t)
   (:hook prog-mode-hook code-cells-mode-maybe)
+  ;; The major mode of a converted notebook already turns the mode on through
+  ;; `prog-mode-hook'.  Upstream's default would turn it on a second time,
+  ;; which makes `outline-level' call itself forever.
+  (:setopt code-cells-convert-ipynb-hook nil)
   ;; Upstream's suggested setup: open notebooks as scripts through Jupytext.
   ;; Only when Jupytext is available; otherwise notebooks open as JSON.
   (when (executable-find "jupytext")
