@@ -283,6 +283,28 @@ another code cell.")
         (when (bound-and-true-p edit-indirect--overlay)
           (edit-indirect-abort))))))
 
+(ert-deftest helheim-code-cells-test-edit-empty-cell ()
+  "Text written into an empty cell is commented, and the cells stay apart."
+  (with-temp-buffer
+    (insert "# %%\nx = 1\n\n# %% [markdown]\n\n# %%\ny = 2\n")
+    (python-mode)
+    (code-cells-mode)
+    (helheim-code-cells-test--goto "[markdown]")
+    (let ((parent (current-buffer))
+          (expected "# %%\nx = 1\n\n# %% [markdown]\n# Hi\n# there\n\n# %%\ny = 2\n"))
+      (+code-cells-edit-markdown-cell)
+      (unwind-protect
+          (progn
+            (should (equal (buffer-string) ""))
+            (insert "Hi")
+            (edit-indirect-save)
+            (insert "\nthere")
+            (edit-indirect-commit)
+            (with-current-buffer parent
+              (should (equal (buffer-string) expected))))
+        (when (bound-and-true-p edit-indirect--overlay)
+          (edit-indirect-abort))))))
+
 (ert-deftest helheim-code-cells-test-edit-rejects-code-cell ()
   (helheim-code-cells-test--with-notebook
     (helheim-code-cells-test--goto "y = x")

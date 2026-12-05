@@ -197,24 +197,33 @@ that `+code-cells-uncomment-markdown' reverses this exactly."
   "Comment prefix of the parent buffer of a Markdown edit buffer.")
 
 (defun +code-cells--markdown-recomment (beg end)
-  "Comment out BEG..END again, if a Markdown edit buffer just wrote it.
+  "Comment out the text a Markdown edit buffer just wrote at BEG.
 Runs in the parent buffer from `edit-indirect-after-commit-functions',
 on save as well as on commit, so the edit buffer itself always keeps
-the plain Markdown."
+the plain Markdown.  END is where edit-indirect thinks the text ends."
   (when-let* ((ov (--first (and (= (overlay-start it) beg)
-                                (= (overlay-end it) end))
-                           (--filter (overlay-get it 'edit-indirect-buffer)
-                                     (overlays-in beg end))))
+                                (overlay-get it 'edit-indirect-buffer))
+                           (overlays-in beg (min (1+ end) (point-max)))))
               (buf (overlay-get ov 'edit-indirect-buffer))
               (prefix (and (buffer-live-p buf)
                            (buffer-local-value '+code-cells--markdown-prefix buf))))
-    (let ((text (buffer-substring-no-properties beg end)))
-      (save-excursion
-        ;; Insert before deleting, so that the edit overlay, which does not
-        ;; front-advance, grows over the new text instead of collapsing.
-        (goto-char beg)
-        (insert (+code-cells-comment-markdown text prefix))
-        (delete-region (point) (+ (point) (- end beg)))))))
+    ;; Text written into an empty region (an empty cell) ends up before
+    ;; BEG, END and the overlay, which all move past it: take its length
+    ;; from the edit buffer.
+    (let* ((size (with-current-buffer buf (buffer-size)))
+           (was-empty (= beg end))
+           (beg (if was-empty (- beg size) beg))
+           (end (+ beg size))
+           (text (buffer-substring-no-properties beg end)))
+      (unless (and was-empty (string-empty-p text))
+        (save-excursion
+          (goto-char beg)
+          (delete-region beg end)
+          (insert (+code-cells-comment-markdown text prefix))
+          (move-overlay ov beg (point))
+          ;; Keep a blank line between the once empty cell and the next.
+          (when (and was-empty (looking-at-p "\n."))
+            (insert "\n")))))))
 
 (defun +code-cells--markdown-edit-setup (prefix)
   "Turn the current edit-indirect buffer into plain Markdown.
