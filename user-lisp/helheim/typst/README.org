@@ -49,9 +49,11 @@ code or strings within an equation.
 |---------+------------|
 | =sr=    | =^2=         |
 | =cb=    | =^3=         |
-| =EE=    | =exists=     |
-| =AA=    | =forall=     |
+| =EX=    | =exists=     |
+| =FA=    | =forall=     |
 | =notin= | =in.not=     |
+
+No trigger is the name of a Typst symbol: =EE= and =AA= still give 𝔼 and 𝔸.
 
 *** Automatic subscripts
 

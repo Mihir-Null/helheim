@@ -68,8 +68,9 @@
       :cond #'+typst-in-math-p
       "sr"    "^2"
       "cb"    "^3"
-      "EE"    "exists "
-      "AA"    "forall "
+      ;; Not EE / AA: those name the Typst symbols 𝔼 and 𝔸.
+      "EX"    "exists "
+      "FA"    "forall "
       "notin" "in.not "
 
       ;; Automatic subscripts: x1 -> x_1, then 2 -> x_(12). The condition

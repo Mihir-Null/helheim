@@ -132,6 +132,48 @@ point before it, and on success delete KEY and run the expansion."
   (should (equal (helheim-typst-test--typing "Point x| here" "1")
                  "Point x1| here")))
 
+;;; Snippets
+
+(defconst helheim-typst-test--module
+  (expand-file-name "../user-lisp/helheim/typst/helheim-typst.el"
+                    (file-name-directory (or load-file-name buffer-file-name)))
+  "The module file whose snippet table the tests read.")
+
+(defun helheim-typst-test--snippet-triggers ()
+  "Return the triggers of the math snippets in `helheim-typst'.
+These are the strings after `:cond #'+typst-in-math-p' in the
+`aas-set-snippets' call, up to the next keyword."
+  (let (form)
+    (with-temp-buffer
+      (insert-file-contents helheim-typst-test--module)
+      (condition-case nil
+          (while (not form)
+            (let ((f (read (current-buffer))))
+              (when (and (eq (car-safe f) 'setup) (eq (cadr f) 'aas))
+                (setq form f))))
+        (end-of-file nil)))
+    (let* ((call (car (seq-filter
+                       (lambda (x) (eq (car-safe x) 'aas-set-snippets))
+                       (cdr (assq :after-load (cddr form))))))
+           (args (cdr (memq :cond call)))
+           triggers)
+      (setq args (cdr args))            ; skip the condition
+      (while (and args (stringp (car args)))
+        (push (car args) triggers)
+        (setq args (cddr args)))
+      (nreverse triggers))))
+
+(ert-deftest helheim-typst-snippets-leave-symbol-names ()
+  "No trigger appears inside the name of a Typst symbol.
+aas expands as you type, so such a symbol could not be typed."
+  (skip-unless (require 'typst-ts-symbols nil t))
+  (let ((triggers (helheim-typst-test--snippet-triggers))
+        (names (mapcar #'car (symbol-value 'typst-ts-symbol-alist))))
+    (should (member "EX" triggers))
+    (dolist (trigger triggers)
+      (should-not (seq-find (lambda (name) (string-search trigger name))
+                            names)))))
+
 ;;; Rendered math
 
 (ert-deftest helheim-typst-overlay-maybe-without-typst ()
