@@ -40,8 +40,15 @@ With COUNT, select that many cells starting from the current one."
   :multiple-cursors t
   :merge-selections t
   (interactive "p")
-  (hel-push-point)
-  (apply #'+code-cells--select (+code-cells-bounds count t)))
+  (pcase-let ((`(,beg ,end) (+code-cells-bounds (max count 1) t)))
+    (hel-push-point)
+    ;; Like Hel's inner objects, leave out the blank lines after the code.
+    (+code-cells--select beg (save-excursion
+                               (goto-char end)
+                               (skip-chars-backward " \t\n" beg)
+                               (if (= (point) beg)
+                                   end
+                                 (min end (1+ (pos-eol))))))))
 
 ;;;###autoload (autoload '+code-cells-mark-a-cell "helheim-code-cells-lib" nil t)
 (hel-define-command +code-cells-mark-a-cell (count)
@@ -51,7 +58,7 @@ With COUNT, select that many cells starting from the current one."
   :merge-selections t
   (interactive "p")
   (hel-push-point)
-  (apply #'+code-cells--select (+code-cells-bounds count)))
+  (apply #'+code-cells--select (+code-cells-bounds (max count 1))))
 
 (defun +code-cells--neighbor (count)
   "Return a position in the cell COUNT cells away from the current one.

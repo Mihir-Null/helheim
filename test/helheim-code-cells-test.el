@@ -116,10 +116,15 @@ another code cell.")
   (helheim-code-cells-test--with-notebook
     (helheim-code-cells-test--goto "x = np")
     (+code-cells-mark-inner-cell 1)
+    ;; Without the blank line that separates it from the next cell.
     (should (equal (helheim-code-cells-test--region)
-                   "x = np.arange(3)\n\n"))
+                   "x = np.arange(3)\n"))
     ;; Point on the first line, like Hel's "m i f".
-    (should (= (point) (region-beginning)))))
+    (should (= (point) (region-beginning)))
+    ;; A COUNT of 0 means the cell, as 1 does.
+    (+code-cells-mark-inner-cell 0)
+    (should (equal (helheim-code-cells-test--region)
+                   "x = np.arange(3)\n"))))
 
 (ert-deftest helheim-code-cells-test-mark-a-cell ()
   (helheim-code-cells-test--with-notebook
