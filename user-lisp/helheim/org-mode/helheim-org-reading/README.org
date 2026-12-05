@@ -31,7 +31,8 @@ the Org file =attention.pdf= was exported from, and org-noter would add its
 heading to the end of it.
 
 org-remark keeps one =marginalia.org= per directory, shared by every text
-file in it (its default). That file is how
+file in it (its default), so its title names the directory: "Margin notes:
+books". That file is how
 ~org-remark-global-tracking-mode~ finds the notes again: reopening
 =ch1.org= turns on ~org-remark-mode~ and shows its highlights.
 

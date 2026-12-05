@@ -245,8 +245,12 @@ Also isolate `org-id-locations-file' from the user's."
              (helheim-org-reading-remark-ensure-node-a nil source notes)
              (with-current-buffer notes
                (should (helheim-org-reading-file-id))
-               (should (string-match-p "^#\\+title: Notes on chapter.txt$"
-                                       (buffer-string))))
+               (should (string-match-p
+                        (format "^#\\+title: Margin notes: %s$"
+                                (regexp-quote
+                                 (file-name-nondirectory
+                                  (directory-file-name dir))))
+                        (buffer-string))))
              (should (equal helheim-org-reading-watch-dirs
                             (list (abbreviate-file-name dir)))))
          (dolist (buf (list source notes web))

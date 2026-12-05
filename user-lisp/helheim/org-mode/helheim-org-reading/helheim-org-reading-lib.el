@@ -201,13 +201,16 @@ else."
   "Make NOTES-BUF an org-node node before org-remark writes to it.
 Before advice for `org-remark-highlight-add'. Only for sources that
 visit a file: notes for web pages and the like stay where org-remark puts
-them."
-  (when-let* ((source (buffer-file-name source-buf))
+them. The notes file is shared by every source in its directory, so
+its title names the directory."
+  (when-let* (((buffer-file-name source-buf))
               (notes (buffer-file-name notes-buf)))
     (with-current-buffer notes-buf
       (unless (helheim-org-reading-file-id)
         (helheim-org-reading-ensure-file-node
-         (format "Notes on %s" (file-name-nondirectory source)))
+         (format "Margin notes: %s"
+                 (file-name-nondirectory
+                  (directory-file-name (file-name-directory notes)))))
         (helheim-org-reading-register-dir (file-name-directory notes))))))
 
 ;;; .
