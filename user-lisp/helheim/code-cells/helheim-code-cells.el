@@ -28,8 +28,12 @@
   (:hook code-cells-mode-hook +code-cells-outline-maybe)
   ;; code-cells' autoloads open notebooks through Jupytext unconditionally,
   ;; which fails without it.  Take over that entry: through Jupytext when it
-  ;; is on PATH, otherwise as JSON.  Runs after the autoloads are loaded.
-  (add-to-list 'auto-mode-alist '("\\.ipynb\\'" . +code-cells-open-ipynb)))
+  ;; is on PATH, otherwise as JSON.  Loading code-cells.el adds its entry
+  ;; again, in front, when the autoloads have not, so drop it then.
+  (add-to-list 'auto-mode-alist '("\\.ipynb\\'" . +code-cells-open-ipynb))
+  (:after-load
+    (setq auto-mode-alist
+          (rassq-delete-all 'code-cells-convert-ipynb auto-mode-alist))))
 
 ;; Markdown cells are edited through edit-indirect (see
 ;; `+code-cells-edit-markdown-cell'), which helheim-core installs.
