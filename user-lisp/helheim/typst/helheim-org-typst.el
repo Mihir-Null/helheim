@@ -16,7 +16,8 @@
 
 (require 'helheim-typst) ;; the Typst grammar and `typst-ts-mode'
 
-(when (featurep 'helheim-latex)
+;; Runs now if `helheim-latex' is already loaded, or later when it is.
+(with-eval-after-load 'helheim-latex
   (display-warning
    'helheim
    "`helheim-org-typst' and `helheim-latex' both render `$..$' in Org
