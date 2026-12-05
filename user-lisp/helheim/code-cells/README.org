@@ -39,8 +39,9 @@ x.mean()
 #+end_src
 
 ~code-cells-mode~ turns on by itself in any programming buffer that has a
-cell boundary near the top. Cells are outline headings: fold them and jump
-between them with the usual outline keys.
+cell boundary near the top, together with ~outline-minor-mode~. Cells are
+outline headings: fold them and jump between them with the usual outline
+keys.
 
 ** Notebooks
 

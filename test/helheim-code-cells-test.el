@@ -96,6 +96,20 @@ another code cell.")
     (helheim-code-cells-test--goto "import")
     (should-not (+code-cells-markdown-cell-p))))
 
+;;; Folding
+
+(ert-deftest helheim-code-cells-test-outline ()
+  "Cells fold: outline comes on with the cells, and cell headings are level 1."
+  (with-temp-buffer
+    (insert helheim-code-cells-test--notebook)
+    (python-mode)
+    (let ((code-cells-mode-hook '(+code-cells-outline-maybe)))
+      (code-cells-mode))
+    (should outline-minor-mode)
+    (helheim-code-cells-test--goto "# %% [markdown]")
+    (should (outline-on-heading-p))
+    (should (= (funcall outline-level) 1))))
+
 ;;; Selection
 
 (ert-deftest helheim-code-cells-test-mark-inner-cell ()

@@ -89,6 +89,17 @@ a selection such as the word left by \"w\" does not count."
       (code-cells-eval (region-beginning) (region-end))
     (apply #'code-cells-eval (+code-cells-bounds count t))))
 
+;;; Folding
+
+;;;###autoload
+(defun +code-cells-outline-maybe ()
+  "Turn on `outline-minor-mode' along with `code-cells-mode'.
+Cells are outline headings, so this makes them fold.  Meant for
+`code-cells-mode-hook'; turning the cells off leaves outline alone, as
+it may have been on before."
+  (when code-cells-mode
+    (outline-minor-mode)))
+
 ;;; Notebooks
 
 ;;;###autoload

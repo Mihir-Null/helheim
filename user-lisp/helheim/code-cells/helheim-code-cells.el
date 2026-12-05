@@ -6,8 +6,8 @@
 ;; A cell starts at a "# %%" comment line (the Jupytext "percent" format,
 ;; also used by VS Code, Spyder and PyCharm).  `code-cells-mode' turns on by
 ;; itself in any `prog-mode' buffer whose first 5000 characters contain such a
-;; line.  Cells are outline headings, so folding and the outline keys work on
-;; them.
+;; line.  Cells are outline headings, and `outline-minor-mode' comes on with
+;; the mode, so folding and the outline keys work on them.
 ;;
 ;; Cells are evaluated by the first match in `code-cells-eval-region-commands':
 ;; a Jupyter kernel when `jupyter-repl-interaction-mode' is on (see
@@ -25,6 +25,7 @@
   ;; `prog-mode-hook'.  Upstream's default would turn it on a second time,
   ;; which makes `outline-level' call itself forever.
   (:setopt code-cells-convert-ipynb-hook nil)
+  (:hook code-cells-mode-hook +code-cells-outline-maybe)
   ;; code-cells' autoloads open notebooks through Jupytext unconditionally,
   ;; which fails without it.  Take over that entry: through Jupytext when it
   ;; is on PATH, otherwise as JSON.  Runs after the autoloads are loaded.
