@@ -334,16 +334,22 @@ delimiters and `code spans' are skipped.  Display math may span lines."
                 (goto-char (+ start (length open)))))))))
       (nreverse spans))))
 
-(defun +code-cells--markdown-cells ()
-  "Return (BEG END) of the body of every Markdown cell in the buffer."
+(defun +code-cells--markdown-cells (&optional beg end)
+  "Return (BEG END) of the body of every Markdown cell in the buffer.
+With BEG and END, only of the cells from the one at BEG to END."
   (save-excursion
-    (goto-char (point-min))
-    (let (cells)
-      (while (not (eobp))
-        (pcase-let ((`(,_beg ,end) (+code-cells-bounds)))
-          (when (+code-cells-markdown-cell-p)
-            (push (+code-cells-bounds 1 t) cells))
-          (goto-char (max end (1+ (point))))))
+    (goto-char (or beg (point-min)))
+    (let ((limit (or end (point-max)))
+          cells)
+      (while (and (not (eobp)) (< (point) limit))
+        (pcase-let ((`(,cell-beg ,cell-end) (+code-cells-bounds)))
+          (goto-char cell-beg)
+          (when (and (looking-at code-cells-boundary-regexp)
+                     (re-search-forward +code-cells-markdown-header-regexp
+                                        (pos-eol) t))
+            (forward-line)
+            (push (list (point) cell-end) cells))
+          (goto-char (max cell-end (1+ (point))))))
       (nreverse cells))))
 
 (defvar +code-cells--latex-preamble nil
@@ -372,7 +378,7 @@ none of, so the global Org settings are what counts.")
 (defun +code-cells--math-preview-entries (beg end)
   "Return `org-latex-preview-place' entries for Markdown math in BEG..END."
   (let ((prefix (+code-cells-comment-prefix)))
-    (cl-loop for (cell-beg cell-end) in (+code-cells--markdown-cells)
+    (cl-loop for (cell-beg cell-end) in (+code-cells--markdown-cells beg end)
              when (and (< cell-beg end) (> cell-end beg))
              nconc (cl-loop for (s e) in (+code-cells-math-spans cell-beg cell-end)
                             collect (list s e (+code-cells-uncomment-markdown
