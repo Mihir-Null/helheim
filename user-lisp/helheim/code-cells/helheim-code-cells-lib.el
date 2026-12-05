@@ -104,8 +104,10 @@ Jupytext writes \"# %% [markdown]\" in the percent format.")
          (re-search-forward +code-cells-markdown-header-regexp (pos-eol) t))))
 
 (defun +code-cells-comment-prefix ()
-  "Return the line comment prefix of the current buffer, without spaces."
-  (string-trim (or comment-start "#")))
+  "Return the line comment prefix of the current buffer, without spaces.
+Like `comment-region', repeat a one-character `comment-start' as
+`comment-add' says, so Lisp modes get \";;\", as Jupytext writes."
+  (string-trim (comment-padright (or comment-start "#") comment-add)))
 
 (defun +code-cells-uncomment-markdown (text prefix)
   "Return TEXT with the comment PREFIX and one space removed from each line.

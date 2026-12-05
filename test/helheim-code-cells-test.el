@@ -73,10 +73,17 @@ another code cell.")
                    text))))
 
 (ert-deftest helheim-code-cells-test-other-prefix ()
-  "Languages with a longer comment prefix, such as Lisp, round-trip too."
-  (let ((text ";; a\n;;\n;; b"))
-    (should (equal (+code-cells-uncomment-markdown text ";;") "a\n\nb"))
-    (should (equal (+code-cells-comment-markdown "a\n\nb" ";;") text))))
+  "Lisp modes use \";;\", as Jupytext does, and round-trip with it."
+  (with-temp-buffer
+    (emacs-lisp-mode)
+    (let ((prefix (+code-cells-comment-prefix))
+          (text ";; a\n;;\n;; b"))
+      (should (equal prefix ";;"))
+      (should (equal (+code-cells-uncomment-markdown text prefix) "a\n\nb"))
+      (should (equal (+code-cells-comment-markdown "a\n\nb" prefix) text))))
+  (with-temp-buffer
+    (python-mode)
+    (should (equal (+code-cells-comment-prefix) "#"))))
 
 ;;; Markdown cell detection
 
