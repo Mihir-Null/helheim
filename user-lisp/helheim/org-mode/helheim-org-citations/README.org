@@ -22,7 +22,7 @@ from ~org-directory~ (Org's =~/org= when unset) when the module loads.
 
 | What               | Variable                       | Default                          |
 |--------------------+--------------------------------+----------------------------------|
-| Bibliography       | ~org-cite-global-bibliography~   | =<org-directory>/references.bib= |
+| Bibliography       | ~org-cite-global-bibliography~   | =<org-directory>/references.bib= if it exists |
 |                    | ~citar-bibliography~             | same as above                    |
 | PDFs, other files  | ~citar-library-paths~            | =<org-directory>/library/=       |
 | Notes (no org-node) | ~citar-notes-paths~             | =<org-directory>/references/=    |
@@ -31,6 +31,8 @@ Files in the library are matched by citekey: =library/knuth1984.pdf=. A
 =file= field in the =.bib= entry works too. Only documents count as reference
 files (~citar-library-file-extensions~: pdf, djvu, epub, ps, html). Export a =.bib= file from Zotero
 (Better BibTeX "keep updated") or any other manager into the bibliography path.
+The default bibliography is set only if the file exists when the module loads,
+because Citar commands fail on a missing file; restart after creating it.
 
 ** Integrations
 

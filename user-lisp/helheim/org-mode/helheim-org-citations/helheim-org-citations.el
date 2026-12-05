@@ -51,12 +51,14 @@
 (defvar org-directory "~/org")
 
 (setup oc
-  (:setopt org-cite-global-bibliography
-           (list (expand-file-name "references.bib" org-directory))))
+  ;; Only if it exists: citar signals an error for a missing bibliography.
+  (let ((bib (expand-file-name "references.bib" org-directory)))
+    (when (file-exists-p bib)
+      (:setopt org-cite-global-bibliography (list bib)))))
 
 (setup citar
   (:install t)
-  (:setopt citar-bibliography org-cite-global-bibliography
+  (:setopt citar-bibliography (bound-and-true-p org-cite-global-bibliography)
            ;; PDFs and other files, named after the citekey: "knuth1984.pdf".
            citar-library-paths (list (expand-file-name "library/" org-directory))
            ;; Only documents: Org-noter notes "knuth1984.org" next to the PDF
