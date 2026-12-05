@@ -55,6 +55,9 @@
   (:setopt citar-bibliography org-cite-global-bibliography
            ;; PDFs and other files, named after the citekey: "knuth1984.pdf".
            citar-library-paths (list (expand-file-name "library/" org-directory))
+           ;; Only documents: Org-noter notes "knuth1984.org" next to the PDF
+           ;; are not reference files.
+           citar-library-file-extensions '("pdf" "djvu" "epub" "ps" "html")
            ;; Used for notes only when helheim-org-node is not loaded.
            citar-notes-paths (list (expand-file-name "references/" org-directory))
            org-cite-insert-processor 'citar

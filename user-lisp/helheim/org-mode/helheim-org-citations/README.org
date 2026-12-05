@@ -28,7 +28,8 @@ Load it after =helheim-org=. Set the paths below *before* it, like
 | Notes (no org-node) | ~citar-notes-paths~             | =<org-directory>/references/=    |
 
 Files in the library are matched by citekey: =library/knuth1984.pdf=. A
-=file= field in the =.bib= entry works too. Export a =.bib= file from Zotero
+=file= field in the =.bib= entry works too. Only documents count as reference
+files (~citar-library-file-extensions~: pdf, djvu, epub, ps, html). Export a =.bib= file from Zotero
 (Better BibTeX "keep updated") or any other manager into the bibliography path.
 
 ** Integrations
@@ -44,8 +45,9 @@ Enabled automatically when the matching Helheim module is loaded:
 
 Citekeys after =@= complete with Corfu (~citar-capf-setup~).
 
-With =helheim-org-reading=, Org-noter notes for a reference are
-=<citekey>.org= next to its PDF in the library, and PDFs open in =pdf-tools=.
+With =helheim-org-reading=, PDFs open in =pdf-tools=. Its Org-noter notes
+(=<citekey>.org= next to the PDF in the library) are not listed as reference
+files, and they are not Citar notes either: they have no =ROAM_REFS=.
 
 ** Keybindings
 *** Everywhere
