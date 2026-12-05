@@ -113,5 +113,5 @@ it.
 
 #+begin_src sh
 emacs -Q --batch -L user-lisp/helheim/org-mode/helheim-org-reading \
-      -l tests/helheim-org-reading-test.el -f ert-run-tests-batch-and-exit
+      -l test/helheim-org-reading-test.el -f ert-run-tests-batch-and-exit
 #+end_src

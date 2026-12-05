@@ -17,3 +17,10 @@ emacs --batch \
 
 Tests that need external programs (LaTeX, Jupyter) skip themselves when
 those are missing.
+
+=helheim-org-reading-test.el= needs only Org, which comes with Emacs:
+
+#+begin_src sh
+emacs -Q --batch -L user-lisp/helheim/org-mode/helheim-org-reading \
+  -l test/helheim-org-reading-test.el -f ert-run-tests-batch-and-exit
+#+end_src

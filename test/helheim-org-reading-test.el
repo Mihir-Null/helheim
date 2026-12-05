@@ -4,7 +4,7 @@
 ;; Run from the repository root:
 ;;
 ;;   emacs -Q --batch -L user-lisp/helheim/org-mode/helheim-org-reading \
-;;         -l tests/helheim-org-reading-test.el -f ert-run-tests-batch-and-exit
+;;         -l test/helheim-org-reading-test.el -f ert-run-tests-batch-and-exit
 ;;
 ;;; Code:
 
@@ -22,6 +22,20 @@
 (unless (featurep 'org-mem) (provide 'org-mem))
 (defvar org-noter-property-doc-file "NOTER_DOCUMENT")
 (defvar org-noter-headline-title-decoration "")
+
+(defconst helheim-org-reading-test--module-file
+  (expand-file-name
+   "../user-lisp/helheim/org-mode/helheim-org-reading/helheim-org-reading.el"
+   (file-name-directory (or load-file-name buffer-file-name)))
+  "The module file; it needs `setup' and cannot be loaded here.")
+
+(defun helheim-org-reading-test--eval-defcustom ()
+  "Evaluate the real `helheim-org-reading-watch-dirs' defcustom."
+  (with-temp-buffer
+    (insert-file-contents helheim-org-reading-test--module-file)
+    (re-search-forward "^(defcustom helheim-org-reading-watch-dirs ")
+    (goto-char (match-beginning 0))
+    (eval (read (current-buffer)) t)))
 
 (defmacro helheim-org-reading-test--with-temp-dir (var &rest body)
   "Bind VAR to a fresh temporary directory while running BODY."
@@ -157,6 +171,36 @@ Also isolate `org-id-locations-file' from the user's."
               (lambda (&rest _) (error "Should not ask"))))
      (helheim-org-reading-register-dir "/papers/")
      (should-not helheim-org-reading-watch-dirs))))
+
+;; The real option: saved with Customize, its `:set' updates org-mem.
+(ert-deftest helheim-org-reading-test-saved-option ()
+  (helheim-org-reading-test--eval-defcustom)
+  (let* ((custom-file (make-temp-file "hor-custom" nil ".el"))
+         ;; Under -Q, Customize refuses to save without an init file.
+         (user-init-file custom-file)
+         (helheim-org-reading-watch-dirs nil)
+         (helheim-org-reading--merged-dirs nil)
+         (org-mem-watch-dirs (list "/notes/"))
+         (resets 0))
+    (cl-letf (((symbol-function 'org-mem-reset)
+               (lambda (&rest _) (cl-incf resets)))
+              ((symbol-function 'message) #'ignore))
+      (unwind-protect
+          (progn
+            (customize-save-variable 'helheim-org-reading-watch-dirs
+                                     '("/papers/"))
+            (should (equal org-mem-watch-dirs '("/notes/" "/papers/")))
+            (should (= resets 1))
+            (with-temp-buffer
+              (insert-file-contents custom-file)
+              (should (string-match-p
+                       "'(helheim-org-reading-watch-dirs '(\"/papers/\"))"
+                       (buffer-string))))
+            ;; Removing the entry stops indexing it without a restart.
+            (customize-save-variable 'helheim-org-reading-watch-dirs nil)
+            (should (equal org-mem-watch-dirs '("/notes/")))
+            (should (= resets 2)))
+        (delete-file custom-file)))))
 
 ;;; File nodes
 
