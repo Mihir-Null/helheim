@@ -17,6 +17,7 @@
 (defvar org-columns-default-format)
 (declare-function org-get-at-bol "org-agenda")
 (declare-function org-agenda-goto "org-agenda")
+(declare-function org-get-agenda-file-buffer "org")
 
 ;;; Edna forms (pure functions)
 
@@ -283,11 +284,21 @@ access keys and logging flags like \"TODO(t)\" or \"WAIT(w@/!)\" are
 removed. In a sequence without \"|\" the last keyword is the done one."
   (->> (or keywords org-todo-keywords)
        (-mapcat (lambda (seq)
-                  (let* ((kws (cdr seq))
-                         (todo (or (car (-split-on "|" kws))
-                                   nil)))
-                    (if (member "|" kws) todo (butlast kws)))))
+                  (let ((kws (cdr seq)))
+                    (if (member "|" kws)
+                        (--take-while (not (equal it "|")) kws)
+                      (butlast kws)))))
        (--map (replace-regexp-in-string "(.*)\\'" "" it))
+       (-uniq)))
+
+(defun helheim-org-tasks--agenda-board-states ()
+  "Return the not-done TODO states used by `org-agenda-files'.
+States of `org-todo-keywords' come first, in order, then those that only
+a file's #+TODO: line defines."
+  (->> (org-agenda-files t)
+       (--mapcat (with-current-buffer (org-get-agenda-file-buffer it)
+                   org-not-done-keywords))
+       (append (helheim-org-tasks--board-states))
        (-uniq)))
 
 (defvar helheim-org-tasks-columns-format)
@@ -295,26 +306,29 @@ removed. In a sequence without \"|\" the last keyword is the done one."
 ;;;###autoload
 (defun helheim-org-tasks-board ()
   "Show not-done tasks of `org-agenda-files' grouped by TODO state.
-One agenda block per state, in `org-todo-keywords' order. Change a task's
-state with `org-agenda-todo' (\"t\") and refresh the board."
+One agenda block per state, in `org-todo-keywords' order, then the states
+that only a file's #+TODO: line defines. Change a task's state with
+`org-agenda-todo' (\"t\") and refresh the board."
   (interactive)
+  (require 'org-agenda)
   (let ((org-agenda-custom-commands
          `(("k" "Board"
             ,(--map `(todo ,it ((org-agenda-overriding-header ,it)))
-                    (helheim-org-tasks--board-states))
+                    (helheim-org-tasks--agenda-board-states))
             ((org-agenda-dim-blocked-tasks t))))))
     (org-agenda nil "k")))
 
 ;;;###autoload
 (defun helheim-org-tasks-columns ()
   "Column view of the tasks in this buffer (or agenda) with their dependencies.
-Uses `helheim-org-tasks-columns-format' unless the file defines its own
-COLUMNS."
+In an Org buffer the view covers the whole buffer, not only the subtree
+at point. Uses `helheim-org-tasks-columns-format' unless the file defines
+its own COLUMNS."
   (interactive)
   (let ((org-columns-default-format helheim-org-tasks-columns-format))
     (if (derived-mode-p 'org-agenda-mode)
         (org-agenda-columns)
-      (org-columns))))
+      (org-columns t))))
 
 ;;; .
 (provide 'helheim-org-tasks '(lib))

@@ -49,7 +49,8 @@
 (defcustom helheim-org-tasks-columns-format
   "%50ITEM %TODO %PRIORITY %BLOCKER %TRIGGER %TAGS"
   "Column view format used by `helheim-org-tasks-columns'.
-A COLUMNS property or #+columns: keyword in the file takes precedence.
+A COLUMNS property or #+columns: keyword in the file takes precedence,
+and so does `org-columns-default-format-for-agenda' in the agenda.
 See Info node `(org) Column attributes'."
   :type 'string
   :group 'helheim)
