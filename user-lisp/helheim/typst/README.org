@@ -29,9 +29,11 @@ and for Org, [[https://github.com/jmpunkt/ox-typst][ox-typst]].
   their own language), indentation, outline, imenu, and moving and
   promoting headings and list items with =M-<arrows>=.
 - *LSP* — Tinymist through Eglot (or lsp-mode, whichever Helheim uses):
-  completion, diagnostics, hover, go to definition, rename. Its formatter,
-  typstyle, is switched on, so =C-c l f= formats the buffer. An entry you
-  put in ~eglot-server-programs~ yourself wins.
+  completion, diagnostics, hover, go to definition, rename. Its default
+  formatter, typstyle, makes =C-c l f= format the buffer. Eglot has no Typst
+  entry of its own, so Helheim adds one; an entry you put in
+  ~eglot-server-programs~ yourself wins. lsp-mode uses its own ~lsp-typst~
+  client.
 - *Compile* — =C-c C-c= runs =typst compile=; ~typst-ts-watch-mode~ recompiles on
   every save. Errors land in a compilation buffer.
 - *Live preview* — ~typst-preview-mode~ opens the document in your browser
@@ -39,7 +41,7 @@ and for Org, [[https://github.com/jmpunkt/ox-typst][ox-typst]].
   to point; clicking in the preview jumps back to the source.
 - *Rendered math* — ~typst-overlay-mode~ draws each equation as an image over
   its source; move point inside and the source comes back. Equations that
-  fail to compile are underlined and reported to Flymake.
+  fail to compile are underlined; Tinymist reports them as diagnostics.
 
 ** Math snippets
 

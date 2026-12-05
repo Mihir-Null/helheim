@@ -9,8 +9,9 @@
 ;;                   and `typst watch' through compilation buffers.
 ;;   Tinymist      — the Typst language server: completion, diagnostics,
 ;;                   hover, go to definition, formatting (typstyle). Run
-;;                   through Eglot, or lsp-mode, whichever `helheim-lsp'
-;;                   finds loaded.
+;;                   through Eglot (Helheim adds the server entry), or
+;;                   lsp-mode (its own `lsp-typst' client), whichever
+;;                   `helheim-lsp' finds loaded.
 ;;   typst-preview — live preview in a browser, served by Tinymist, with
 ;;                   jumps from source to preview and back.
 ;;   typst-overlay — equations compiled to SVG and drawn over their source;
@@ -51,10 +52,10 @@
   ;; Through a guard: without the `typst' program or the grammar the mode
   ;; signals an error, which would skip the rest of `typst-ts-mode-hook'
   ;; (Eglot, line wrapping).
-  (:hook typst-ts-mode-hook +typst-overlay-maybe)
-  ;; Equations that fail to compile show up in Flymake, next to the
-  ;; diagnostics from Tinymist.
-  (:setopt typst-overlay-use-flymake t))
+  ;; `typst-overlay-use-flymake' keeps its default, `org': in Typst
+  ;; buffers Tinymist already reports equation errors, and typst-overlay
+  ;; would report them a second time.
+  (:hook typst-ts-mode-hook +typst-overlay-maybe))
 
 ;;;; Auto-expanding snippets (curated, math-context-gated)
 

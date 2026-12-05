@@ -66,15 +66,14 @@ That is `tinymist' when it is on PATH, otherwise the binary that
 
 (defun +typst-tinymist-contact (&rest _)
   "Return the Eglot contact for Tinymist, looked up at connect time."
-  (list (+typst-tinymist-program)
-        :initializationOptions '(:formatterMode "typstyle")))
+  (list (+typst-tinymist-program)))
 
 ;;;###autoload
 (defun +typst-register-tinymist ()
   "Point Eglot at Tinymist for `typst-ts-mode', unless an entry exists.
-Newer Eglot versions ship their own entry; that one, and any entry the
-user added, is left alone. Tinymist's formatter is turned on (it is off
-by default), so `eglot-format' works."
+Eglot ships no Typst entry, so this adds one; an entry the user added
+is left alone. Tinymist formats with typstyle by default, so
+`eglot-format' works without further options."
   (unless (+typst-eglot-server-registered-p 'typst-ts-mode)
     (add-to-list 'eglot-server-programs
                  '((typst-ts-mode :language-id "typst")
