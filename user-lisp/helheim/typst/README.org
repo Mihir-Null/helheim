@@ -90,19 +90,26 @@ Symbol names complete through Tinymist in Corfu; =, s= opens a symbol picker.
 Hel keys for ~typst-ts-mode~ come from [[https://github.com/helheim-emacs/hel-collection][Hel Collection]] (=modes/typst-ts-mode=).
 In normal state:
 
-| Key        | Does                          |
-|------------+-------------------------------|
-| =C-j= / =C-k=  | next / previous heading       |
-| =z u=        | up to the parent heading      |
-| =z '=        | edit the raw block at point   |
-| =, c=        | compile                       |
-| =, w=        | watch: recompile on save      |
-| =, o=        | open the compiled PDF         |
-| =, p=        | live preview on / off         |
-| =, j=        | scroll the preview to point   |
-| =, m=        | set the main file             |
-| =, s=        | insert a symbol               |
-| =C-c t m=    | rendered math on / off        |
+| Key          | Does                          |
+|--------------+-------------------------------|
+| =C-j= / =C-k=    | next / previous heading       |
+| =z '=          | edit the raw block at point   |
+| =, c=          | compile                       |
+| =, C=          | compile and open the output   |
+| =, w=          | watch: recompile on save      |
+| =, o=          | open the compiled PDF         |
+| =, p=          | live preview on / off         |
+| =, j=          | scroll the preview to point   |
+| =, m=          | set the main file             |
+| =, s=          | insert a symbol               |
+| =, l=          | insert a link                 |
+| =, r=          | renumber the list at point    |
+| =, g=          | open the link or file at point |
+| =C-c t m=      | rendered math on / off        |
+
+The outline keys of Hel Collection's =outline= mode file apply too, since
+~typst-ts-mode~ turns on ~outline-minor-mode~: =z u= up to the parent heading,
+=z C-j= / =z C-k= next / previous heading at the same level, and so on.
 
 ** Org — helheim-org-typst
 
