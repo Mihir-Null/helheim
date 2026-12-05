@@ -22,9 +22,11 @@
   (:global-bind
     "C-c o j" '("jupyter REPL" . jupyter-run-repl)
     "C-c o J" '("jupyter connect REPL" . jupyter-connect-repl))
-  (:after-load
-    ;; Kernel and evaluation commands in buffers associated with a REPL,
-    ;; under one prefix, like "C-c l" for Eglot.
+  ;; Kernel and evaluation commands in buffers associated with a REPL,
+  ;; under one prefix, like "C-c l" for Eglot.  The map lives in
+  ;; `jupyter-repl': emacs-jupyter never loads the umbrella `jupyter'
+  ;; feature, so `:after-load' would never fire.
+  (with-eval-after-load 'jupyter-repl
     (:keymap jupyter-repl-interaction-mode-map
       (:bind
         "C-c j" (cons "jupyter"
