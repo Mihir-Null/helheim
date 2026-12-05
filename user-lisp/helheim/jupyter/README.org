@@ -97,5 +97,5 @@ instead (they then need =:session=):
 
 With =helheim-code-cells=, a cell buffer gets =, j= (start a kernel and
 attach) and =, J= (attach to a running REPL). Cell eval (=, e=) then goes to
-the kernel. There =SPC j e= (and =C-c C-c=) evaluate the cell at point, or
-the selection, rather than the line.
+the kernel. There =C-c C-c= evaluates the cell at point, or the selection,
+rather than the line; =SPC j e= and =C-x C-e= keep the line or selection.
