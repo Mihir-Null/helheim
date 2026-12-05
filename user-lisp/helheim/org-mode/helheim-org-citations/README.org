@@ -23,7 +23,7 @@ from ~org-directory~ (Org's =~/org= when unset) when the module loads.
 | What               | Variable                       | Default                          |
 |--------------------+--------------------------------+----------------------------------|
 | Bibliography       | ~org-cite-global-bibliography~   | =<org-directory>/references.bib= if it exists |
-|                    | ~citar-bibliography~             | same as above                    |
+|                    | ~citar-bibliography~             | follows the above                |
 | PDFs, other files  | ~citar-library-paths~            | =<org-directory>/library/=       |
 | Notes (no org-node) | ~citar-notes-paths~             | =<org-directory>/references/=    |
 

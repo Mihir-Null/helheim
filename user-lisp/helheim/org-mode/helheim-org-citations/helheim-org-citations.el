@@ -72,6 +72,22 @@
   ;; Complete citekeys after "@" in Org buffers with Corfu.
   (:hook org-mode-hook helheim-org-citations-capf-setup))
 
+(defun helheim-org-citations--follow-global-bibliography (_symbol value operation where)
+  "Set `citar-bibliography' to VALUE of `org-cite-global-bibliography'.
+Only while it still equals the old value, i.e. the user did not set it."
+  (when (and (eq operation 'set)
+             (null where)
+             (boundp 'citar-bibliography)
+             (equal (default-value 'citar-bibliography)
+                    (and (boundp 'org-cite-global-bibliography)
+                         (default-value 'org-cite-global-bibliography))))
+    (set-default 'citar-bibliography value)))
+
+;; Citar does not read `org-cite-global-bibliography'; keep the copy above in
+;; sync when the user changes it after this module is loaded.
+(add-variable-watcher 'org-cite-global-bibliography
+                      #'helheim-org-citations--follow-global-bibliography)
+
 (defun helheim-org-citations-capf ()
   "Complete the citekey at point with `citar-capf'.
 Only after an \"@\", so citar is not loaded by other completions."
