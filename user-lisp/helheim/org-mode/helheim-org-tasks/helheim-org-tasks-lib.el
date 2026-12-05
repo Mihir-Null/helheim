@@ -78,7 +78,9 @@ Works in Org buffers and in the agenda."
 (defun helheim-org-tasks--format-entry ()
   "Return a one-line description of the Org entry at point."
   (let ((state (org-get-todo-state))
-        (path (org-get-outline-path t t))
+        ;; No outline-path cache: it is one global alist keyed by buffer
+        ;; position, valid only for a single buffer walked in order.
+        (path (org-get-outline-path t))
         (file (buffer-file-name (buffer-base-buffer))))
     (concat (if state (concat state " ") "")
             (string-join path " › ")
@@ -111,12 +113,29 @@ EXCLUDE is left out."
                          (eq (marker-buffer m) (marker-buffer exclude))
                          (= m exclude)))))))
 
+(defun helheim-org-tasks--uniquify (candidates)
+  "Return CANDIDATES, an alist (DESCRIPTION . MARKER), with unique keys.
+A line number is appended to each DESCRIPTION that occurs more than once,
+so that two tasks with the same outline path in the same file can be told
+apart and the chosen one is the one linked."
+  (let ((counts (-frequencies (-map #'car candidates))))
+    (--map (if (> (cdr (assoc (car it) counts)) 1)
+               (cons (concat (car it)
+                             (propertize
+                              (format ":%d" (org-with-point-at (cdr it)
+                                              (line-number-at-pos nil t)))
+                              'face 'shadow))
+                     (cdr it))
+             it)
+           candidates)))
+
 (defun helheim-org-tasks--read (prompt candidates)
   "Read one of CANDIDATES, an alist (DESCRIPTION . MARKER), with PROMPT.
 Return the marker."
   (unless candidates
     (user-error "No tasks found"))
-  (let ((choice (completing-read prompt candidates nil t)))
+  (let* ((candidates (helheim-org-tasks--uniquify candidates))
+         (choice (completing-read prompt candidates nil t)))
     (cdr (assoc choice candidates))))
 
 (defun helheim-org-tasks--goto (marker)
