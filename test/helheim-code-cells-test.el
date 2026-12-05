@@ -352,6 +352,25 @@ later commands do not render again."
       (helheim-code-cells-test--goto "\\alpha")
       (should (overlay-get (+code-cells--math-overlay-at (point)) 'display)))))
 
+(ert-deftest helheim-code-cells-test-math-preview-maybe ()
+  "Org is not consulted without a Markdown cell, and previews go with the cells."
+  (with-temp-buffer
+    (insert "# %%\nx = 1\n")
+    (python-mode)
+    (code-cells-mode)
+    (cl-letf (((symbol-function '+code-cells-math-preview-available-p)
+               (lambda () (ert-fail "checked Org without a Markdown cell"))))
+      (+code-cells-math-preview-maybe)))
+  (helheim-code-cells-test--with-stub-render
+    (helheim-code-cells-test--with-notebook
+      (cl-letf (((symbol-function '+code-cells-math-preview-available-p)
+                 (lambda () t)))
+        (+code-cells-math-preview-maybe))
+      (should +code-cells-math-preview-mode)
+      (let ((code-cells-mode-hook '(+code-cells-math-preview-maybe)))
+        (code-cells-mode -1))
+      (should-not +code-cells-math-preview-mode))))
+
 ;;; Rendering (needs Org 10 and LaTeX)
 
 (ert-deftest helheim-code-cells-test-math-render ()

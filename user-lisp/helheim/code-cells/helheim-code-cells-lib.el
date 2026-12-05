@@ -460,11 +460,16 @@ rendered on save.  Rendering uses Org's LaTeX preview settings."
   "Turn on `+code-cells-math-preview-mode' where previews can be rendered.
 That is, in a graphical frame, with Org 10 and the programs of
 `org-latex-preview-process-default' installed, when the buffer has a
-Markdown cell.  Meant for `code-cells-mode-hook'."
-  (when (and code-cells-mode
-             (+code-cells-math-preview-available-p)
-             (+code-cells--markdown-cells))
-    (+code-cells-math-preview-mode)))
+Markdown cell.  Meant for `code-cells-mode-hook': it also turns the
+previews off with the cells.  Org is loaded only for a buffer with a
+Markdown cell."
+  (cond
+   ((not code-cells-mode)
+    (when +code-cells-math-preview-mode
+      (+code-cells-math-preview-mode -1)))
+   ((and (+code-cells--markdown-cells)
+         (+code-cells-math-preview-available-p))
+    (+code-cells-math-preview-mode))))
 
 ;;; .
 (provide 'helheim-code-cells-lib)
