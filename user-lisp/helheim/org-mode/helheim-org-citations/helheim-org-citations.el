@@ -83,7 +83,14 @@
     (:after citar org-node)
     (:require t)
     (:blackout t)
-    (citar-org-node-mode)))
+    (citar-org-node-mode))
+  ;; citar-org-node opens notes with `org-node--goto', an obsolete alias that
+  ;; warns on first use and that org-node drops after May 2026.
+  (with-eval-after-load 'org-node
+    (when (and (fboundp 'org-node-goto)
+               (or (not (fboundp 'org-node--goto))
+                   (get 'org-node--goto 'byte-obsolete-info)))
+      (defalias 'org-node--goto #'org-node-goto))))
 
 ;;;; Embark
 
