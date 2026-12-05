@@ -108,6 +108,26 @@ Also isolate `org-id-locations-file' from the user's."
    (helheim-org-reading-register-dir "/papers/sub/")
    (should (equal helheim-org-reading-watch-dirs '("/papers/")))))
 
+(ert-deftest helheim-org-reading-test-register-dir-save-fails ()
+  (helheim-org-reading-test--with-temp-dir dir
+    (helheim-org-reading-test--with-stubbed-customize
+     (cl-letf (((symbol-function 'customize-save-variable)
+                (lambda (symbol value &rest _)
+                  (set symbol value)
+                  (error "Cannot write custom-file"))))
+       (let ((pdf (expand-file-name "paper.pdf" dir))
+             (org-noter-get-buffer-file-name-hook nil)
+             ;; ERT sets it; `with-demoted-errors' then re-signals.
+             (debug-on-error nil))
+         ;; The notes file is still created; no error reaches org-noter.
+         (should-not (helheim-org-reading-noter-prepare-notes nil pdf))
+         (should (file-exists-p (expand-file-name "paper-notes.org" dir)))
+         (should (equal helheim-org-reading-watch-dirs
+                        (list (abbreviate-file-name dir))))
+         (when-let* ((buf (get-file-buffer
+                           (expand-file-name "paper-notes.org" dir))))
+           (kill-buffer buf)))))))
+
 (ert-deftest helheim-org-reading-test-register-dir-declined ()
   (helheim-org-reading-test--with-stubbed-customize
    (cl-letf (((symbol-function 'y-or-n-p) #'ignore))

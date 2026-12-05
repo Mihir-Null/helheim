@@ -80,9 +80,13 @@ Customize, and rescan."
          (format "Index notes in %s with org-node (adds it to \
 `org-mem-watch-dirs', scanned recursively)? "
                  dir))
-        (customize-save-variable
-         'helheim-org-reading-watch-dirs
-         (append helheim-org-reading-watch-dirs (list dir)))
+        ;; A broken `custom-file' must not abort the org-noter session or
+        ;; the highlight this runs in; the option is set either way.
+        (with-demoted-errors
+            "Helheim: could not save `helheim-org-reading-watch-dirs': %S"
+          (customize-save-variable
+           'helheim-org-reading-watch-dirs
+           (append helheim-org-reading-watch-dirs (list dir))))
         ;; The `:set' function of `helheim-org-reading-watch-dirs' has
         ;; updated `org-mem-watch-dirs'; now pick up the files in DIR.
         (when (fboundp 'org-mem-reset)
