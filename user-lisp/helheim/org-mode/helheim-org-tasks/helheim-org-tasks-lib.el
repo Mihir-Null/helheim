@@ -191,30 +191,50 @@ appended to the TRIGGER property of the task at point."
 
 (defvar org-edna-use-inheritance)
 
-(defun helheim-org-tasks-blocker-markers (&optional pom)
-  "Return markers of the entries the BLOCKER property at POM refers to.
-POM defaults to point. Both blocking and already done entries are
-returned."
+(defun helheim-org-tasks--blocker-targets (&optional pom)
+  "Return the entries the BLOCKER property at POM refers to.
+POM defaults to point. Return (MARKERS . MISSING): MARKERS are the
+entries found, blocking or already done; MISSING describes the ids()
+IDs that match no entry and the finders that signal an error."
   (org-with-point-at (or pom (point))
     (org-back-to-heading t)
-    (let ((form (org-entry-get nil "BLOCKER" org-edna-use-inheritance)))
-      (->> (helheim-org-tasks--finder-forms form)
-           (-mapcat (-lambda ((fn . args))
-                      (save-excursion (apply fn args))))
-           (-uniq)))))
+    (let ((form (org-entry-get nil "BLOCKER" org-edna-use-inheritance))
+          markers missing)
+      (pcase-dolist (`(,fn . ,args) (helheim-org-tasks--finder-forms form))
+        (condition-case err
+            (let ((found (save-excursion (apply fn args))))
+              (if (eq fn 'org-edna-finder/ids)
+                  (--each (-zip-pair args found)
+                    (if (cdr it)
+                        (push (cdr it) markers)
+                      (push (format "%s" (car it)) missing)))
+                (setq markers (append (reverse (-non-nil found)) markers))))
+          (error
+           (push (format "%s: %s" (string-remove-prefix
+                                   "org-edna-finder/" (symbol-name fn))
+                         (error-message-string err))
+                 missing))))
+      (cons (-uniq (nreverse markers)) (nreverse missing)))))
 
 ;;;###autoload
 (defun helheim-org-tasks-blockers ()
   "Show the prerequisites of the task at point and jump to the chosen one.
-Lists every entry its BLOCKER property refers to, done or not."
+Lists every entry its BLOCKER property refers to, done or not. IDs that
+match no entry are reported."
   (interactive)
-  (let ((markers (helheim-org-tasks-blocker-markers
-                  (helheim-org-tasks--entry-marker))))
+  (pcase-let* ((`(,markers . ,missing) (helheim-org-tasks--blocker-targets
+                                        (helheim-org-tasks--entry-marker)))
+               (note (when missing
+                       (format "Not found or invalid: %s"
+                               (string-join missing ", ")))))
     (unless markers
-      (user-error "This task has no prerequisites"))
+      (user-error (or note "This task has no prerequisites")))
+    (when note (message "%s" note))
     (helheim-org-tasks--goto
      (helheim-org-tasks--read
-      "Prerequisite: "
+      (format "Prerequisite%s: " (if missing
+                                     (format " (%d not found)" (length missing))
+                                   ""))
       (--map (cons (org-with-point-at it (helheim-org-tasks--format-entry))
                    it)
              markers)))))
