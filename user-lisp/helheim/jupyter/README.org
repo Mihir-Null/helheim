@@ -85,6 +85,9 @@ through Jupyter as well (they then need =:session=):
 
 #+begin_src emacs-lisp
 (with-eval-after-load 'ob-jupyter
+  ;; Define jupyter-python now (ob-jupyter does it only when an Org buffer
+  ;; opens), so that python blocks get its defaults, :kernel included.
+  (org-babel-jupyter-aliases-from-kernelspecs)
   (org-babel-jupyter-override-src-block "python"))
 #+end_src
 

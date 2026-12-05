@@ -12,8 +12,7 @@
 ;;
 ;; Org source blocks are named `jupyter-LANG' (`jupyter-python', ...) and need
 ;; a `:session'.  Plain `python' blocks keep using Org's built-in ob-python;
-;; to route them through Jupyter, call
-;; (org-babel-jupyter-override-src-block "python") in your init.el.
+;; to route them through Jupyter, see the recipe in README.org.
 ;;
 ;;; Code:
 
