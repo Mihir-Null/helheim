@@ -12,9 +12,7 @@
 (require 'org-id)
 (require 'org-edna)
 
-(defvar org-agenda-files)
 (defvar org-agenda-custom-commands)
-(defvar org-columns-default-format)
 (declare-function org-get-at-bol "org-agenda")
 (declare-function org-agenda-goto "org-agenda")
 (declare-function org-get-agenda-file-buffer "org")
@@ -192,8 +190,6 @@ buffer of the window that was selected."
   (org-edna-edit))
 
 ;;; Inspection commands
-
-(defvar org-edna-use-inheritance)
 
 (defun helheim-org-tasks--blocker-targets (&optional pom)
   "Return the entries the BLOCKER property at POM refers to.
