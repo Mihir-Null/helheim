@@ -180,6 +180,7 @@ The comment prefixes are stripped for editing and put back on commit
 (declare-function org-latex-preview--get-preamble "org-latex-preview")
 (defvar org-latex-preview-process-default)
 (defvar org-latex-preview-process-alist)
+(defvar +code-cells-math-preview-mode)
 
 (defconst +code-cells--math-delimiters
   '(("$$" . "$$") ("$" . "$") ("\\[" . "\\]") ("\\(" . "\\)"))
@@ -298,7 +299,9 @@ Interactively, or with no arguments, the whole buffer."
     (org-latex-preview-clear-overlays beg end)
     (when-let* ((entries (+code-cells--math-preview-entries beg end)))
       (org-latex-preview-place org-latex-preview-process-default entries
-                               nil (+code-cells--latex-preamble)))))
+                               nil (+code-cells--latex-preamble)))
+    (when +code-cells-math-preview-mode
+      (+code-cells--math-preview-reopen))))
 
 ;;;###autoload
 (defun +code-cells-clear-math-preview ()
@@ -329,15 +332,12 @@ Interactively, or with no arguments, the whole buffer."
 (defun +code-cells--close-math-overlay (ov)
   "Show the image of OV again, rendering it anew if its text changed."
   (setq +code-cells--open-math-overlay nil)
-  (if (or (not (overlay-buffer ov))
-          (eq (overlay-get ov 'org-preview-state) 'modified))
+  (if (eq (overlay-get ov 'org-preview-state) 'modified)
       ;; Re-scan the whole cell: an edit may have split, joined or removed
       ;; spans.  Unchanged formulas come back from Org's cache.
       (pcase-let ((`(,beg ,end)
                    (save-excursion
-                     (goto-char (if (overlay-buffer ov)
-                                    (overlay-start ov)
-                                  (point)))
+                     (goto-char (overlay-start ov))
                      (+code-cells-bounds))))
         (+code-cells-preview-math beg end))
     (overlay-put ov 'org-view-text nil)
@@ -346,13 +346,28 @@ Interactively, or with no arguments, the whole buffer."
       (overlay-put ov 'org-hidden-face nil))
     (overlay-put ov 'display (overlay-get ov 'org-preview-image))))
 
+(defun +code-cells--math-preview-reopen ()
+  "Show the source of the formula at point again after a render.
+A render deletes the overlays it covers, the open one included, and
+puts new ones in their place."
+  (let ((open +code-cells--open-math-overlay))
+    (when (and open (not (overlay-buffer open)))
+      (setq +code-cells--open-math-overlay nil)))
+  (unless +code-cells--open-math-overlay
+    (when-let* ((here (+code-cells--math-overlay-at (point))))
+      (+code-cells--open-math-overlay here))))
+
 (defun +code-cells--math-preview-post-command ()
   "Show the LaTeX source of the formula at point, and images elsewhere."
-  (let ((here (+code-cells--math-overlay-at (point)))
-        (open +code-cells--open-math-overlay))
-    (unless (eq here open)
+  (let ((open +code-cells--open-math-overlay))
+    ;; An overlay deleted by a render, or with its text, needs no closing.
+    (when (and open (not (overlay-buffer open)))
+      (setq open nil
+            +code-cells--open-math-overlay nil))
+    (unless (eq open (+code-cells--math-overlay-at (point)))
       (when open (+code-cells--close-math-overlay open))
-      (when here (+code-cells--open-math-overlay here)))))
+      ;; Look again: closing may have rendered the cell anew.
+      (+code-cells--math-preview-reopen))))
 
 ;;;###autoload
 (define-minor-mode +code-cells-math-preview-mode

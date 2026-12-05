@@ -237,6 +237,52 @@ another code cell.")
                            (+code-cells--math-preview-entries (point-min) (point-max)))
                    '("$$\nb\n$$")))))
 
+;;; Showing the formula source across renders
+
+(defmacro helheim-code-cells-test--with-stub-render (&rest body)
+  "Run BODY with Org's rendering replaced by synchronous placeholder overlays.
+That is what Org does on a cache hit.  The number of formulas placed is
+counted in `renders'."
+  (declare (indent 0))
+  `(progn
+     (skip-unless (require 'org-latex-preview nil t))
+     (let ((renders 0))
+       (cl-letf (((symbol-function '+code-cells--latex-preamble) #'ignore)
+                 ((symbol-function 'org-latex-preview-clear-overlays)
+                  (lambda (&optional beg end)
+                    (dolist (o (overlays-in (or beg (point-min)) (or end (point-max))))
+                      (when (overlay-get o 'org-overlay-type)
+                        (delete-overlay o)))))
+                 ((symbol-function 'org-latex-preview-place)
+                  (lambda (_type entries &rest _)
+                    (pcase-dolist (`(,b ,e . ,_) entries)
+                      (cl-incf renders)
+                      (let ((ov (make-overlay b e)))
+                        (overlay-put ov 'org-overlay-type 'org-latex-overlay)
+                        (overlay-put ov 'org-preview-image "IMG")
+                        (unless (overlay-get ov 'org-view-text)
+                          (overlay-put ov 'display "IMG")))))))
+         ,@body))))
+
+(ert-deftest helheim-code-cells-test-math-source-survives-save ()
+  "After a render on save, the formula at point shows its source, and
+later commands do not render again."
+  (helheim-code-cells-test--with-stub-render
+    (helheim-code-cells-test--with-notebook
+      (+code-cells-math-preview-mode)
+      (helheim-code-cells-test--goto "\\alpha")
+      (+code-cells--math-preview-post-command)
+      (run-hooks 'after-save-hook)
+      (setq renders 0)
+      (dotimes (_ 3) (+code-cells--math-preview-post-command))
+      (should (= renders 0))
+      (should-not (overlay-get (+code-cells--math-overlay-at (point)) 'display))
+      (goto-char (point-min))
+      (+code-cells--math-preview-post-command)
+      (should (= renders 0))
+      (helheim-code-cells-test--goto "\\alpha")
+      (should (overlay-get (+code-cells--math-overlay-at (point)) 'display)))))
+
 ;;; Rendering (needs Org 10 and LaTeX)
 
 (ert-deftest helheim-code-cells-test-math-render ()
