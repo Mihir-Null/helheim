@@ -27,16 +27,21 @@
   "Directories with reading notes that `org-mem' should also scan.
 When it creates the first notes file in a directory that
 `org-mem-watch-dirs' does not cover, Helheim offers to add the
-directory here and saves this option with Customize. Every entry is appended to
-`org-mem-watch-dirs'. Remove an entry to stop indexing it."
+directory here and saves this option with Customize. Every entry is
+appended to `org-mem-watch-dirs'. Remove an entry to stop indexing it.
+If you set `org-mem-watch-dirs' yourself after org-mem has loaded, the
+entries are appended again the next time this option is set, or after
+a restart."
   :group 'helheim
   :type '(repeat directory)
   :set (lambda (symbol value)
          (set-default symbol value)
-         (with-eval-after-load 'org-mem
-           (setq org-mem-watch-dirs
-                 (helheim-org-reading-merge-watch-dirs
-                  org-mem-watch-dirs (default-value symbol))))))
+         (if (featurep 'org-mem)
+             (when (and (helheim-org-reading-sync-watch-dirs)
+                        (fboundp 'org-mem-reset))
+               (org-mem-reset))
+           (with-eval-after-load 'org-mem
+             (helheim-org-reading-sync-watch-dirs)))))
 
 ;;; Keybindings
 

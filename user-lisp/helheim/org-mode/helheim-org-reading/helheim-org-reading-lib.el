@@ -53,6 +53,23 @@ org-mem does not follow, is not inside the directory holding the link."
       (unless (helheim-org-reading-dir-covered-p dir result)
         (setq result (append result (list dir)))))))
 
+(defvar helheim-org-reading--merged-dirs nil
+  "Entries that `helheim-org-reading-sync-watch-dirs' appended last.")
+
+;;;###autoload
+(defun helheim-org-reading-sync-watch-dirs ()
+  "Make `org-mem-watch-dirs' hold the entries of `helheim-org-reading-watch-dirs'.
+Remove the entries this function appended before, then append every
+entry that `org-mem-watch-dirs' does not cover. Return non-nil if
+`org-mem-watch-dirs' changed."
+  (let* ((old org-mem-watch-dirs)
+         (base (seq-difference old helheim-org-reading--merged-dirs))
+         (new (helheim-org-reading-merge-watch-dirs
+               base (default-value 'helheim-org-reading-watch-dirs))))
+    (setq helheim-org-reading--merged-dirs (nthcdr (length base) new)
+          org-mem-watch-dirs new)
+    (not (equal old new))))
+
 (defun helheim-org-reading--org-mem-in-use-p ()
   "Return non-nil if org-mem indexes notes in this Emacs session.
 That is, if org-mem or `helheim-org-node', which loads it, is loaded."
@@ -88,9 +105,7 @@ Customize, and rescan."
            'helheim-org-reading-watch-dirs
            (append helheim-org-reading-watch-dirs (list dir))))
         ;; The `:set' function of `helheim-org-reading-watch-dirs' has
-        ;; updated `org-mem-watch-dirs'; now pick up the files in DIR.
-        (when (fboundp 'org-mem-reset)
-          (org-mem-reset))
+        ;; updated `org-mem-watch-dirs' and started a rescan.
         (message "Helheim: added %s to `org-mem-watch-dirs'" dir))))))
 
 ;;; Notes files as org-node nodes

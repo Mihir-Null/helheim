@@ -13,6 +13,7 @@
 (require 'helheim-org-reading-lib)
 
 (defvar helheim-org-reading-watch-dirs nil)
+(defvar helheim-org-reading--merged-dirs)
 (defvar org-mem-watch-dirs nil)
 (defvar org-mem-exclude '("/node_modules/" "/backup"))
 (defvar org-noter-get-buffer-file-name-hook)
@@ -33,15 +34,14 @@
   "Run BODY with `customize-save-variable' setting the value only.
 Also isolate `org-id-locations-file' from the user's."
   `(let ((helheim-org-reading-watch-dirs nil)
+         (helheim-org-reading--merged-dirs nil)
          (org-mem-watch-dirs nil)
          (org-id-locations-file (make-temp-file "hor-ids"))
          (org-id-track-globally nil))
      (cl-letf (((symbol-function 'customize-save-variable)
                 (lambda (symbol value &rest _)
                   (set symbol value)
-                  (setq org-mem-watch-dirs
-                        (helheim-org-reading-merge-watch-dirs
-                         org-mem-watch-dirs value))))
+                  (helheim-org-reading-sync-watch-dirs)))
                ((symbol-function 'y-or-n-p) (lambda (&rest _) t))
                ((symbol-function 'message) #'ignore))
        ,@body)))
@@ -91,6 +91,21 @@ Also isolate `org-id-locations-file' from the user's."
   (let ((watched (list "/notes/")))
     (helheim-org-reading-merge-watch-dirs watched '("/papers/"))
     (should (equal watched '("/notes/")))))
+
+(ert-deftest helheim-org-reading-test-sync-watch-dirs ()
+  (let ((helheim-org-reading-watch-dirs '("/papers/" "/notes/sub/"))
+        (helheim-org-reading--merged-dirs nil)
+        (org-mem-watch-dirs '("/notes/")))
+    (should (helheim-org-reading-sync-watch-dirs))
+    (should (equal org-mem-watch-dirs '("/notes/" "/papers/")))
+    ;; Idempotent.
+    (should-not (helheim-org-reading-sync-watch-dirs))
+    (should (equal org-mem-watch-dirs '("/notes/" "/papers/")))
+    ;; Removing an entry removes it from `org-mem-watch-dirs' too, but
+    ;; never the user's own entries.
+    (setq helheim-org-reading-watch-dirs '("/notes/"))
+    (should (helheim-org-reading-sync-watch-dirs))
+    (should (equal org-mem-watch-dirs '("/notes/")))))
 
 (ert-deftest helheim-org-reading-test-register-dir ()
   (helheim-org-reading-test--with-stubbed-customize
