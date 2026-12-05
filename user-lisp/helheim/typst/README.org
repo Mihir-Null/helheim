@@ -108,6 +108,8 @@ Org half of helheim-latex: require one of the two, not both (Helheim warns if
 both are loaded).
 
 - =$x$= is inline math and =$ x $= is display math, as in Typst.
+- Equations that fail to compile are underlined, and listed by Flymake,
+  which is turned on in Org buffers that contain a =$= when they are opened.
 - Definitions an equation uses (=#let=, =#import=) go in
   =#+begin_export typst= blocks before it.
 - =C-c '= on a Typst source or export block edits it in ~typst-ts-mode~.

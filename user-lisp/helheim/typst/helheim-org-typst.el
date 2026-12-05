@@ -30,11 +30,19 @@ buffers. Require only one of them."
   "Turn on `typst-overlay-mode' in this Org buffer if it can start.
 Without the `typst' program or the Typst grammar (built the first time
 a Typst file is opened) the mode signals an error, which would stop the
-rest of `org-mode-hook'; skip it and say what is missing."
-  (+typst-overlay-maybe))
+rest of `org-mode-hook'; skip it and say what is missing.
+
+Flymake, which lists the equations that fail to compile, is turned on
+only when the buffer holds a `$', so agenda files and plain notes stay
+without it."
+  (when (and (+typst-overlay-maybe)
+             (save-excursion
+               (goto-char (point-min))
+               (search-forward "$" nil t)))
+    (flymake-mode 1)))
 
 (setup typst-overlay
-  (:hook org-mode-hook (helheim-org-typst-enable flymake-mode)))
+  (:hook org-mode-hook helheim-org-typst-enable))
 
 ;;;; Typst source blocks
 

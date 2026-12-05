@@ -99,10 +99,13 @@ or M-x treesit-install-language-grammar RET typst")))
 (defun +typst-overlay-maybe ()
   "Turn on `typst-overlay-mode' if its requirements are met.
 Otherwise say what is missing. The `user-error' the mode would signal
-instead would skip every function after this one on the mode hook."
+instead would skip every function after this one on the mode hook.
+Return non-nil when the mode is on."
   (if-let* ((missing (+typst-overlay-missing-requirement)))
-      (message "Rendered Typst math is off: %s" missing)
-    (typst-overlay-mode 1)))
+      (progn (message "Rendered Typst math is off: %s" missing)
+             nil)
+    (typst-overlay-mode 1)
+    (bound-and-true-p typst-overlay-mode)))
 
 ;;; Automatic subscripts
 
