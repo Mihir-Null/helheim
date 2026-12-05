@@ -28,6 +28,13 @@
   (:require t)
   ;; Don't show tab number in modeline.
   (doom-modeline-remove-segment 'workspace-name 'all)
+  ;; Hel puts its state tag into the default `mode-line-format', which
+  ;; doom-modeline replaces, and doom's `modals' segment doesn't know Hel.
+  (doom-modeline-def-segment hel-state
+    "Hel state tag, e.g. \" NORMAL\"."
+    (when (bound-and-true-p hel-local-mode)
+      (hel-state-mode-line-tag)))
+  (doom-modeline-add-segment 'hel-state 'modals :before 'all)
   (doom-modeline-mode))
 
 (when-let* ((font (face-font 'fixed-pitch)))
