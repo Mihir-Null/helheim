@@ -4,10 +4,19 @@
 ;; Run from the repository root:
 ;;
 ;;   emacs -Q --batch -L user-lisp/helheim/typst -L PATH/TO/dash \
+;;     -L PATH/TO/typst-ts-mode \
 ;;     -l test/helheim-typst-test.el -f ert-run-tests-batch-and-exit
 ;;
-;; The math-context tests need the Typst tree-sitter grammar; they are
-;; skipped when it is not installed.
+;; The math and subscript tests need the Typst tree-sitter grammar, and
+;; are skipped, with a note saying so, when it is not installed. To build
+;; it into ~/.emacs.d/tree-sitter, where `emacs -Q' finds it:
+;;
+;;   emacs -Q --batch --eval '(progn (require (quote treesit))
+;;     (add-to-list (quote treesit-language-source-alist)
+;;                  (quote (typst "https://github.com/uben0/tree-sitter-typst")))
+;;     (treesit-install-language-grammar (quote typst)))'
+;;
+;; The snippet and download tests need typst-ts-mode on the load path.
 ;;
 ;;; Code:
 
@@ -33,47 +42,56 @@ A `|' in TEXT marks point and is removed."
   (and (treesit-available-p)
        (treesit-language-available-p 'typst)))
 
+(defun helheim-typst-test--require-grammar ()
+  "Skip the current test, saying why, without the Typst grammar."
+  (unless (helheim-typst-test--grammar-p)
+    (ert-skip "the Typst tree-sitter grammar is not installed")))
+
+(unless (helheim-typst-test--grammar-p)
+  (message "helheim-typst-test: no Typst tree-sitter grammar, so the math \
+and subscript tests are skipped; see the Commentary to build it"))
+
 ;;; Math context
 
 (ert-deftest helheim-typst-in-math-inline ()
-  (skip-unless (helheim-typst-test--grammar-p))
+  (helheim-typst-test--require-grammar)
   (helheim-typst-test--with-buffer "Some $x|_1 + y$ text"
     (should (+typst-in-math-p))))
 
 (ert-deftest helheim-typst-in-math-display ()
-  (skip-unless (helheim-typst-test--grammar-p))
+  (helheim-typst-test--require-grammar)
   (helheim-typst-test--with-buffer "$ sum_(i=0)^n |a_i $"
     (should (+typst-in-math-p))))
 
 (ert-deftest helheim-typst-in-math-before-closing-dollar ()
-  (skip-unless (helheim-typst-test--grammar-p))
+  (helheim-typst-test--require-grammar)
   (helheim-typst-test--with-buffer "Some $x|$ text"
     (should (+typst-in-math-p))))
 
 (ert-deftest helheim-typst-not-in-math-prose ()
-  (skip-unless (helheim-typst-test--grammar-p))
+  (helheim-typst-test--require-grammar)
   (helheim-typst-test--with-buffer "Some te|xt $x$"
     (should-not (+typst-in-math-p))))
 
 (ert-deftest helheim-typst-not-in-math-on-delimiters ()
-  (skip-unless (helheim-typst-test--grammar-p))
+  (helheim-typst-test--require-grammar)
   (helheim-typst-test--with-buffer "Some |$x$ text"
     (should-not (+typst-in-math-p)))
   (helheim-typst-test--with-buffer "Some $x$| text"
     (should-not (+typst-in-math-p))))
 
 (ert-deftest helheim-typst-not-in-math-nested-string ()
-  (skip-unless (helheim-typst-test--grammar-p))
+  (helheim-typst-test--require-grammar)
   (helheim-typst-test--with-buffer "$x \"i|f\" y$"
     (should-not (+typst-in-math-p))))
 
 (ert-deftest helheim-typst-not-in-math-nested-code ()
-  (skip-unless (helheim-typst-test--grammar-p))
+  (helheim-typst-test--require-grammar)
   (helheim-typst-test--with-buffer "$#te|xt(\"a\")$"
     (should-not (+typst-in-math-p))))
 
 (ert-deftest helheim-typst-in-math-inside-code ()
-  (skip-unless (helheim-typst-test--grammar-p))
+  (helheim-typst-test--require-grammar)
   (helheim-typst-test--with-buffer "#let y = $z| + 1$"
     (should (+typst-in-math-p))))
 
@@ -109,34 +127,34 @@ point before it, and on success delete KEY and run the expansion."
     (buffer-string)))
 
 (ert-deftest helheim-typst-script-one ()
-  (skip-unless (helheim-typst-test--grammar-p))
+  (helheim-typst-test--require-grammar)
   (should (equal (helheim-typst-test--typing "$x|$" "1") "$x_1|$"))
   (should (equal (helheim-typst-test--typing "$a + x|$" "jj") "$a + x_j|$")))
 
 (ert-deftest helheim-typst-script-extended ()
-  (skip-unless (helheim-typst-test--grammar-p))
+  (helheim-typst-test--require-grammar)
   (should (equal (helheim-typst-test--typing "$x|$" "1" "2") "$x_(12)|$"))
   (should (equal (helheim-typst-test--typing "$x^2|$" "5") "$x^(25)|$")))
 
 (ert-deftest helheim-typst-script-paren ()
-  (skip-unless (helheim-typst-test--grammar-p))
+  (helheim-typst-test--require-grammar)
   (should (equal (helheim-typst-test--typing "$x|$" "1" "2" "3" "4")
                  "$x_(1234)|$")))
 
 (ert-deftest helheim-typst-script-paren-only-plain-groups ()
-  (skip-unless (helheim-typst-test--grammar-p))
+  (helheim-typst-test--require-grammar)
   (should (equal (helheim-typst-test--typing "$x_(a)|$" "1") "$x_(a1)|$"))
   (should (equal (helheim-typst-test--typing "$sum_(i=1)|$" "0")
                  "$sum_(i=1)0|$"))
   (should (equal (helheim-typst-test--typing "$x^(-1)|$" "2") "$x^(-1)2|$")))
 
 (ert-deftest helheim-typst-script-leaves-identifiers ()
-  (skip-unless (helheim-typst-test--grammar-p))
+  (helheim-typst-test--require-grammar)
   (should (equal (helheim-typst-test--typing "$alpha|$" "2") "$alpha2|$"))
   (should (equal (helheim-typst-test--typing "$vec.x|$" "1") "$vec.x1|$")))
 
 (ert-deftest helheim-typst-script-leaves-prose ()
-  (skip-unless (helheim-typst-test--grammar-p))
+  (helheim-typst-test--require-grammar)
   (should (equal (helheim-typst-test--typing "Point x| here" "1")
                  "Point x1| here")))
 
