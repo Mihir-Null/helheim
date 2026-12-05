@@ -67,7 +67,6 @@
 
 (with-eval-after-load 'helheim-org-node
   (setup citar-org-node
-    (:install citar-org-node :host github :repo "krisbalintona/citar-org-node")
     (with-eval-after-load 'org-keys
       (:keymap helheim-org-insert-map
         (:bind
@@ -77,8 +76,10 @@
         "o"  '("open node's references" . citar-org-node-open-resource))))
   ;; Register org-node as citar's notes backend once both are loaded.
   (setup citar-org-node
+    (:install citar-org-node :host github :repo "krisbalintona/citar-org-node")
     (:after citar org-node)
     (:require t)
+    (:blackout t)
     (citar-org-node-mode)))
 
 ;;;; Embark
