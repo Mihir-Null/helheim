@@ -89,6 +89,18 @@ a selection such as the word left by \"w\" does not count."
       (code-cells-eval (region-beginning) (region-end))
     (apply #'code-cells-eval (+code-cells-bounds count t))))
 
+;;; Notebooks
+
+;;;###autoload
+(defun +code-cells-open-ipynb ()
+  "Open a notebook as a script through Jupytext, or as JSON without it.
+The program is looked up when the file is opened, so a PATH set up
+after startup counts."
+  (if (executable-find (car (cadr code-cells-convert-ipynb-style)))
+      (code-cells-convert-ipynb)
+    (message "Jupytext not found: showing the notebook as JSON")
+    (js-json-mode)))
+
 ;;; Markdown cells
 
 (defconst +code-cells-markdown-header-regexp

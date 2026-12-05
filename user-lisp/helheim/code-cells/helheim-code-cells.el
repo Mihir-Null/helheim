@@ -14,7 +14,7 @@
 ;; `helheim-jupyter'), otherwise the built-in Python shell.
 ;;
 ;; With the `jupytext' program on PATH, .ipynb files open as percent-format
-;; scripts and are written back as notebooks on save.
+;; scripts and are written back as notebooks on save; without it, as JSON.
 ;;
 ;;; Code:
 
@@ -25,10 +25,10 @@
   ;; `prog-mode-hook'.  Upstream's default would turn it on a second time,
   ;; which makes `outline-level' call itself forever.
   (:setopt code-cells-convert-ipynb-hook nil)
-  ;; Upstream's suggested setup: open notebooks as scripts through Jupytext.
-  ;; Only when Jupytext is available; otherwise notebooks open as JSON.
-  (when (executable-find "jupytext")
-    (add-to-list 'auto-mode-alist '("\\.ipynb\\'" . code-cells-convert-ipynb))))
+  ;; code-cells' autoloads open notebooks through Jupytext unconditionally,
+  ;; which fails without it.  Take over that entry: through Jupytext when it
+  ;; is on PATH, otherwise as JSON.  Runs after the autoloads are loaded.
+  (add-to-list 'auto-mode-alist '("\\.ipynb\\'" . +code-cells-open-ipynb)))
 
 ;; Markdown cells are edited through edit-indirect (see
 ;; `+code-cells-edit-markdown-cell'), which helheim-core installs.
