@@ -11,8 +11,8 @@
 ;; `jupyter server' instead.
 ;;
 ;; Org source blocks are named `jupyter-LANG' (`jupyter-python', ...) and need
-;; a `:session'.  Plain `python' blocks keep using Org's built-in ob-python;
-;; to route them through Jupyter, see the recipe in README.org.
+;; a `:session'.  Plain `python' blocks need ob-python, which this module
+;; does not enable; to route them through Jupyter, see README.org.
 ;;
 ;;; Code:
 

@@ -80,8 +80,10 @@ cached). Without one, say before a virtual environment is activated,
 nothing runs and no error is shown; reopen the Org buffer once =jupyter=
 is there. Loading Org also loads emacs-jupyter.
 
-Plain =python= blocks still use Org's built-in ob-python. To run them
-through Jupyter as well (they then need =:session=):
+Plain =python= blocks need Org's ob-python, which this module does not
+enable: add =(python . t)= to ~org-babel-load-languages~ for them (then
+=jupyter-python= blocks also tangle to =.py=). To run them through Jupyter
+instead (they then need =:session=):
 
 #+begin_src emacs-lisp
 (with-eval-after-load 'ob-jupyter
