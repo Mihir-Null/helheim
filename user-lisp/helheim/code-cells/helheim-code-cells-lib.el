@@ -352,10 +352,12 @@ With BEG and END, only of the cells from the one at BEG to END."
           (goto-char (max cell-end (1+ (point))))))
       (nreverse cells))))
 
-(defvar +code-cells--latex-preamble nil
-  "LaTeX preamble for previews, built once from an empty Org buffer.
+(defvar-local +code-cells--latex-preamble nil
+  "LaTeX preamble for previews, built from an empty Org buffer.
 Org builds it from the Org buffer settings, which a source buffer has
-none of, so the global Org settings are what counts.")
+none of, so the global Org settings are what counts.  Like Org's own
+cache, it is built again when the previews are turned on, so that
+changed settings take effect.")
 
 (defun +code-cells--latex-preamble ()
   "Return the LaTeX preamble used for math previews."
@@ -479,6 +481,7 @@ rendered on save.  Rendering uses Org's LaTeX preview settings."
   :lighter nil
   (if +code-cells-math-preview-mode
       (progn
+        (setq +code-cells--latex-preamble nil)
         (add-hook 'post-command-hook #'+code-cells--math-preview-post-command nil t)
         (add-hook 'after-save-hook #'+code-cells-preview-math nil t)
         (+code-cells-preview-math))
