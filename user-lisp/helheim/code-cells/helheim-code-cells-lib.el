@@ -111,13 +111,27 @@ that `+code-cells-uncomment-markdown' reverses this exactly."
              "\n"))
 
 (defvar-local +code-cells--markdown-prefix nil
-  "Comment prefix to restore when the Markdown edit buffer is committed.")
+  "Comment prefix of the parent buffer of a Markdown edit buffer.")
 
-(defun +code-cells--markdown-recomment ()
-  "Comment the edit buffer back out.  Runs before `edit-indirect' commits."
-  (let ((text (buffer-string)))
-    (erase-buffer)
-    (insert (+code-cells-comment-markdown text +code-cells--markdown-prefix))))
+(defun +code-cells--markdown-recomment (beg end)
+  "Comment out BEG..END again, if a Markdown edit buffer just wrote it.
+Runs in the parent buffer from `edit-indirect-after-commit-functions',
+on save as well as on commit, so the edit buffer itself always keeps
+the plain Markdown."
+  (when-let* ((ov (--first (and (= (overlay-start it) beg)
+                                (= (overlay-end it) end))
+                           (--filter (overlay-get it 'edit-indirect-buffer)
+                                     (overlays-in beg end))))
+              (buf (overlay-get ov 'edit-indirect-buffer))
+              (prefix (and (buffer-live-p buf)
+                           (buffer-local-value '+code-cells--markdown-prefix buf))))
+    (let ((text (buffer-substring-no-properties beg end)))
+      (save-excursion
+        ;; Insert before deleting, so that the edit overlay, which does not
+        ;; front-advance, grows over the new text instead of collapsing.
+        (goto-char beg)
+        (insert (+code-cells-comment-markdown text prefix))
+        (delete-region (point) (+ (point) (- end beg)))))))
 
 (defun +code-cells--markdown-edit-setup (prefix)
   "Turn the current edit-indirect buffer into plain Markdown.
@@ -127,11 +141,7 @@ PREFIX is the comment prefix of the parent buffer."
     (insert (+code-cells-uncomment-markdown text prefix)))
   (set-buffer-modified-p nil)
   (if (fboundp 'markdown-mode) (markdown-mode) (text-mode))
-  (setq-local +code-cells--markdown-prefix prefix)
-  ;; Depth 90 runs after the global hooks, so any re-indentation done by
-  ;; them happens on the Markdown text, before it is commented again.
-  (add-hook 'edit-indirect-before-commit-hook
-            #'+code-cells--markdown-recomment 90 t))
+  (setq-local +code-cells--markdown-prefix prefix))
 
 ;;;###autoload
 (defun +code-cells-edit-markdown-cell ()
@@ -153,6 +163,8 @@ The comment prefixes are stripped for editing and put back on commit
                (edit-indirect-guess-mode-function
                 (lambda (&rest _)
                   (+code-cells--markdown-edit-setup prefix))))
+    (add-hook 'edit-indirect-after-commit-functions
+              #'+code-cells--markdown-recomment nil t)
     (edit-indirect-region beg end t)))
 
 ;;; Math preview in Markdown cells

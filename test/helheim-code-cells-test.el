@@ -161,6 +161,31 @@ another code cell.")
       (with-current-buffer parent
         (should (equal (buffer-string) helheim-code-cells-test--notebook))))))
 
+(ert-deftest helheim-code-cells-test-edit-save-then-commit ()
+  "Saving keeps the edit buffer plain; each save or commit comments once."
+  (helheim-code-cells-test--with-notebook
+    (helheim-code-cells-test--goto "Some")
+    (let ((parent (current-buffer))
+          (expected (replace-regexp-in-string
+                     "#  indented\n" "#  indented\n# More.\n"
+                     helheim-code-cells-test--notebook t t)))
+      (+code-cells-edit-markdown-cell)
+      (unwind-protect
+          (progn
+            (goto-char (point-max))
+            (insert "\nMore.")
+            (edit-indirect-save)
+            (should (equal (buffer-string)
+                           "# Title\n\nSome $\\alpha$ math.\n indented\nMore."))
+            (with-current-buffer parent
+              (should (equal (buffer-string) expected)))
+            (edit-indirect-save)
+            (edit-indirect-commit)
+            (with-current-buffer parent
+              (should (equal (buffer-string) expected))))
+        (when (bound-and-true-p edit-indirect--overlay)
+          (edit-indirect-abort))))))
+
 (ert-deftest helheim-code-cells-test-edit-rejects-code-cell ()
   (helheim-code-cells-test--with-notebook
     (helheim-code-cells-test--goto "y = x")
