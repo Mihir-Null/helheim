@@ -6,8 +6,8 @@
 ;;
 ;; Dependencies are stored in native Org properties:
 ;;
-;;   :BLOCKER: ids("20250322T131856")            ; can't be DONE before that task
-;;   :TRIGGER: ids("20250322T131856") todo!(NEXT) ; when DONE, set that task NEXT
+;;   :BLOCKER: ids("20250322T131856") !done?        ; can't be DONE before that task
+;;   :TRIGGER: ids("20250322T131856") todo!("NEXT") ; when DONE, set that task NEXT
 ;;
 ;; Org itself respects BLOCKER: `org-todo' refuses to mark a blocked task
 ;; DONE and the agenda dims blocked tasks (`org-agenda-dim-blocked-tasks').

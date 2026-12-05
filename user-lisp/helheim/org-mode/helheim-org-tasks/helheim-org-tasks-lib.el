@@ -20,33 +20,6 @@
 
 ;;; Edna forms (pure functions)
 
-(defun helheim-org-tasks--add-ids (form ids)
-  "Return the Edna FORM string with IDS added to its first ids() finder.
-FORM may be nil or empty. If FORM has no ids() finder, prepend one:
-finders accumulate targets until the first condition, so a prepended
-finder falls under the same condition as the rest of FORM. IDS already
-present are not duplicated. FORM is read with org-edna's own parser,
-so text inside quoted arguments is never mistaken for a finder."
-  (let ((form (string-trim (or form "")))
-        (pos 0) span old)
-    (while (and (not span) (< pos (length form)))
-      (pcase-let ((`(,sexp ,next) (org-edna-parse-string-form form pos)))
-        (when (eq (car sexp) 'ids)
-          (setq span (cons pos next)
-                old (--map (if (stringp it) it (format "%s" it)) (cdr sexp))))
-        (setq pos next)))
-    ;; Quote every ID: org-edna reads an unquoted ID that is not shaped
-    ;; like a UUID (Org's `ts' IDs, custom IDs) as a symbol, and its
-    ;; ids() finder then fails, which counts as blocked forever.
-    (let ((finder (concat "ids("
-                          (mapconcat #'prin1-to-string (-uniq (append old ids)) " ")
-                          ")")))
-      (if span
-          (string-trim (concat (substring form 0 (car span))
-                               finder " "
-                               (substring form (cdr span))))
-        (string-trim (concat finder " " form))))))
-
 (defun helheim-org-tasks--append-form (form addition)
   "Return Edna FORM string followed by ADDITION, a new finder scope."
   (string-trim (concat (or form "") " " addition)))
@@ -63,6 +36,20 @@ Conditions, actions and control keywords are skipped."
           (push (cons fn (cdr sexp)) finders))
         (setq pos next)))
     (nreverse finders)))
+
+(defun helheim-org-tasks--add-blocker-form (form id)
+  "Return Edna FORM string with the task ID added as a prerequisite.
+The ID gets its own scope, ids(\"ID\") !done?, appended to FORM, so it
+does not join the targets or the condition of an existing scope (an if
+test, a consider(), a non-default condition). The ID is quoted: org-edna
+reads an unquoted ID that is not shaped like a UUID (Org's `ts' IDs,
+custom IDs) as a symbol, and ids() then fails, which counts as blocked
+forever. Return FORM unchanged if an ids() finder in it has ID already."
+  (if (--some (and (eq (car it) 'org-edna-finder/ids)
+                   (member id (--map (format "%s" it) (cdr it))))
+              (helheim-org-tasks--finder-forms form))
+      form
+    (helheim-org-tasks--append-form form (format "ids(%S) !done?" id))))
 
 ;;; Entries
 
@@ -151,8 +138,8 @@ Return the marker."
 (defun helheim-org-tasks-add-blocker (target)
   "Make the task TARGET a prerequisite of the task at point.
 The task at point can not be marked as done until TARGET is done.
-TARGET gets an ID if it has none. Its ID is added to the BLOCKER
-property of the task at point."
+TARGET gets an ID if it has none. An ids(\"ID\") !done? form is
+appended to the BLOCKER property of the task at point."
   (interactive
    (list (helheim-org-tasks--read
           "Blocked by: " (helheim-org-tasks--candidates
@@ -161,16 +148,16 @@ property of the task at point."
         (entry (helheim-org-tasks--entry-marker)))
     (org-with-point-at entry
       (org-entry-put nil "BLOCKER"
-                     (helheim-org-tasks--add-ids (org-entry-get nil "BLOCKER")
-                                                 (list id))))
+                     (helheim-org-tasks--add-blocker-form
+                      (org-entry-get nil "BLOCKER") id)))
     (message "Blocked by: %s"
              (org-with-point-at target (org-get-heading t t t t)))))
 
 ;;;###autoload
 (defun helheim-org-tasks-add-trigger (target state)
   "When the task at point is done, set task TARGET to STATE.
-TARGET gets an ID if it has none. An ids(\"ID\") todo!(STATE) form is
-appended to the TRIGGER property of the task at point."
+TARGET gets an ID if it has none. An ids(\"ID\") todo!(\"STATE\") form
+is appended to the TRIGGER property of the task at point."
   (interactive
    (let* ((target (helheim-org-tasks--read
                    "When done, change task: "
@@ -179,14 +166,17 @@ appended to the TRIGGER property of the task at point."
           (keywords (org-with-point-at target org-todo-keywords-1)))
      (list target
            (completing-read "To state: " keywords nil t nil nil
-                            (car (member "NEXT" keywords))))))
+                            (or (car (member "NEXT" keywords))
+                                (car keywords))))))
+  (when (string-empty-p state)
+    (user-error "No state chosen"))
   (let ((id (org-with-point-at target (org-id-get-create)))
         (entry (helheim-org-tasks--entry-marker)))
     (org-with-point-at entry
       (org-entry-put nil "TRIGGER"
                      (helheim-org-tasks--append-form
                       (org-entry-get nil "TRIGGER")
-                      (format "ids(%S) todo!(%s)" id state))))))
+                      (format "ids(%S) todo!(%S)" id state))))))
 
 ;;;###autoload
 (defun helheim-org-tasks-edit ()
