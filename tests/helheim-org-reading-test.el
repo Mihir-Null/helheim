@@ -15,6 +15,9 @@
 (defvar helheim-org-reading-watch-dirs nil)
 (defvar org-mem-watch-dirs nil)
 (defvar org-noter-get-buffer-file-name-hook)
+
+;; `helheim-org-reading-register-dir' only acts when org-mem is in use.
+(unless (featurep 'org-mem) (provide 'org-mem))
 (defvar org-noter-property-doc-file "NOTER_DOCUMENT")
 (defvar org-noter-headline-title-decoration "")
 
@@ -38,6 +41,7 @@ Also isolate `org-id-locations-file' from the user's."
                   (setq org-mem-watch-dirs
                         (helheim-org-reading-merge-watch-dirs
                          org-mem-watch-dirs value))))
+               ((symbol-function 'y-or-n-p) (lambda (&rest _) t))
                ((symbol-function 'message) #'ignore))
        ,@body)))
 
@@ -71,7 +75,26 @@ Also isolate `org-id-locations-file' from the user's."
    (should (equal org-mem-watch-dirs '("/notes/" "/papers/")))
    ;; A second registration changes nothing.
    (helheim-org-reading-register-dir "/papers")
+   (should (equal helheim-org-reading-watch-dirs '("/papers/")))
+   ;; Nor does one before org-mem has merged the saved directories.
+   (setq org-mem-watch-dirs (list "/notes/"))
+   (helheim-org-reading-register-dir "/papers/sub/")
    (should (equal helheim-org-reading-watch-dirs '("/papers/")))))
+
+(ert-deftest helheim-org-reading-test-register-dir-declined ()
+  (helheim-org-reading-test--with-stubbed-customize
+   (cl-letf (((symbol-function 'y-or-n-p) #'ignore))
+     (helheim-org-reading-register-dir "/papers/")
+     (should-not helheim-org-reading-watch-dirs)
+     (should-not org-mem-watch-dirs))))
+
+(ert-deftest helheim-org-reading-test-register-dir-without-org-mem ()
+  (helheim-org-reading-test--with-stubbed-customize
+   (cl-letf (((symbol-function 'helheim-org-reading--org-mem-in-use-p) #'ignore)
+             ((symbol-function 'y-or-n-p)
+              (lambda (&rest _) (error "Should not ask"))))
+     (helheim-org-reading-register-dir "/papers/")
+     (should-not helheim-org-reading-watch-dirs))))
 
 ;;; File nodes
 

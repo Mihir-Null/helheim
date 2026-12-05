@@ -13,8 +13,8 @@
 ;; is often the source "paper.pdf" was exported from); text files share one
 ;; "marginalia.org" per directory (org-remark's default, which also lets
 ;; `org-remark-global-tracking-mode' load and show the notes again when the
-;; source is reopened). Each gets a file-level ID when created,
-;; and its directory is added to `org-mem-watch-dirs' (through
+;; source is reopened). Each gets a file-level ID when created, and
+;; Helheim offers to add its directory to `org-mem-watch-dirs' (through
 ;; `helheim-org-reading-watch-dirs') so org-node finds it.
 ;;
 ;;; Code:
@@ -25,9 +25,9 @@
 
 (defcustom helheim-org-reading-watch-dirs nil
   "Directories with reading notes that `org-mem' should also scan.
-Helheim adds a directory here, and saves this option with Customize,
-the first time it creates a notes file in a directory that
-`org-mem-watch-dirs' does not cover. Every entry is appended to
+When it creates the first notes file in a directory that
+`org-mem-watch-dirs' does not cover, Helheim offers to add the
+directory here and saves this option with Customize. Every entry is appended to
 `org-mem-watch-dirs'. Remove an entry to stop indexing it."
   :group 'helheim
   :type '(repeat directory)

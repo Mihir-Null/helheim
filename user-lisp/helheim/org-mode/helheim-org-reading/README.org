@@ -36,9 +36,12 @@ file in it (its default). That file is how
 =ch1.org= turns on ~org-remark-mode~ and shows its highlights.
 
 org-node only sees files under ~org-mem-watch-dirs~. The first time a notes
-file is created in a directory those do not cover, Helheim adds the
-directory to ~helheim-org-reading-watch-dirs~, saves that option in your
-~custom-file~, and appends it to ~org-mem-watch-dirs~. To stop indexing a
+file is created in a directory those do not cover, Helheim asks whether to
+index it. If you answer yes, it adds the directory to
+~helheim-org-reading-watch-dirs~, saves that option in your ~custom-file~,
+and appends it to ~org-mem-watch-dirs~. org-mem scans it recursively, so
+think twice about =~/= or a large repository. Without =helheim-org-node=
+(no org-mem), Helheim does not ask and saves nothing. To stop indexing a
 directory, remove it with =M-x customize-option RET
 helheim-org-reading-watch-dirs=.
 

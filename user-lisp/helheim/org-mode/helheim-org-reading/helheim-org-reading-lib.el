@@ -2,8 +2,9 @@
 ;;; Commentary:
 ;;
 ;; Reading notes live beside the document they annotate and are org-node
-;; nodes: every notes file gets a file-level ID. Directories holding such
-;; files are added to `org-mem-watch-dirs' so org-node indexes them.
+;; nodes: every notes file gets a file-level ID. Helheim offers to add
+;; directories holding such files to `org-mem-watch-dirs' so org-node
+;; indexes them.
 ;;
 ;;; Code:
 
@@ -39,22 +40,36 @@ indexed."
       (unless (helheim-org-reading-dir-covered-p dir result)
         (setq result (append result (list dir)))))))
 
+(defun helheim-org-reading--org-mem-in-use-p ()
+  "Return non-nil if org-mem indexes notes in this Emacs session.
+That is, if org-mem or `helheim-org-node', which loads it, is loaded."
+  (or (featurep 'org-mem) (featurep 'helheim-org-node)))
+
 (defun helheim-org-reading-register-dir (dir)
-  "Make org-node index the notes files in DIR.
-Unless `org-mem-watch-dirs' already covers DIR, add DIR to
-`helheim-org-reading-watch-dirs', save that option with Customize, and
-rescan."
-  (let ((dir (abbreviate-file-name (file-name-as-directory dir))))
-    (unless (helheim-org-reading-dir-covered-p
-             dir (bound-and-true-p org-mem-watch-dirs))
-      (customize-save-variable
-       'helheim-org-reading-watch-dirs
-       (append helheim-org-reading-watch-dirs (list dir)))
-      ;; The `:set' function of `helheim-org-reading-watch-dirs' has updated
-      ;; `org-mem-watch-dirs'; now pick up the files in DIR.
-      (when (fboundp 'org-mem-reset)
-        (org-mem-reset))
-      (message "Helheim: added %s to `org-mem-watch-dirs'" dir))))
+  "Offer to make org-node index the notes files in DIR.
+Do nothing unless org-mem is in use, or if `org-mem-watch-dirs' or
+`helheim-org-reading-watch-dirs' already cover DIR. Otherwise ask,
+then add DIR to `helheim-org-reading-watch-dirs', save that option with
+Customize, and rescan."
+  (when (and (helheim-org-reading--org-mem-in-use-p)
+             ;; Loading org-mem also merges the saved directories into
+             ;; `org-mem-watch-dirs'.
+             (require 'org-mem nil t))
+    (let ((dir (abbreviate-file-name (file-name-as-directory dir))))
+      (unless (helheim-org-reading-dir-covered-p
+               dir (append org-mem-watch-dirs helheim-org-reading-watch-dirs))
+        (when (y-or-n-p
+               (format "Index notes in %s with org-node (adds it to \
+`org-mem-watch-dirs', scanned recursively)? "
+                       dir))
+          (customize-save-variable
+           'helheim-org-reading-watch-dirs
+           (append helheim-org-reading-watch-dirs (list dir)))
+          ;; The `:set' function of `helheim-org-reading-watch-dirs' has
+          ;; updated `org-mem-watch-dirs'; now pick up the files in DIR.
+          (when (fboundp 'org-mem-reset)
+            (org-mem-reset))
+          (message "Helheim: added %s to `org-mem-watch-dirs'" dir))))))
 
 ;;; Notes files as org-node nodes
 
