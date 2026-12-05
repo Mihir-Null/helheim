@@ -93,7 +93,7 @@ Mirrors `aas-expand-snippet-maybe': insert KEY, call the condition with
 point before it, and on success delete KEY and run the expansion."
   (insert key)
   (backward-char (length key))
-  (let ((result (+typst--auto-script-condition)))
+  (let ((result (+typst-auto-script-condition)))
     (forward-char (length key))
     (when result
       (delete-char (- (length key)))

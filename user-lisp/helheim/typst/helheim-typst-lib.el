@@ -119,7 +119,7 @@ Return non-nil when the mode is on."
            (<= ?A char ?Z))))
 
 ;;;###autoload
-(defun +typst--auto-script-condition ()
+(defun +typst-auto-script-condition ()
   "Condition for the automatic subscript snippets.
 A port of `+latex--auto-script-condition' to Typst, where a script of
 more than one character is grouped with parentheses, not braces.

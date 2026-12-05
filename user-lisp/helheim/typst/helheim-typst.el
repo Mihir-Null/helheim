@@ -85,7 +85,7 @@
 
       ;; Automatic subscripts: x1 -> x_1, then 2 -> x_(12). The condition
       ;; also tells the expander whether to open, widen or extend.
-      :cond #'+typst--auto-script-condition
+      :cond #'+typst-auto-script-condition
       "0"  #'+typst-insert-script
       "1"  #'+typst-insert-script
       "2"  #'+typst-insert-script
