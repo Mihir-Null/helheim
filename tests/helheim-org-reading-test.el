@@ -15,6 +15,8 @@
 (defvar helheim-org-reading-watch-dirs nil)
 (defvar org-mem-watch-dirs nil)
 (defvar org-noter-get-buffer-file-name-hook)
+(defvar org-noter-property-doc-file "NOTER_DOCUMENT")
+(defvar org-noter-headline-title-decoration "")
 
 (defmacro helheim-org-reading-test--with-temp-dir (var &rest body)
   "Bind VAR to a fresh temporary directory while running BODY."
@@ -101,15 +103,17 @@ Also isolate `org-id-locations-file' from the user's."
 
 (ert-deftest helheim-org-reading-test-noter-notes-file ()
   (should (equal (helheim-org-reading-noter-notes-file "/a/b/paper.pdf")
-                 "/a/b/paper.org"))
+                 "/a/b/paper-notes.org"))
   (should (equal (helheim-org-reading-noter-notes-file "/a/b/v1.2.paper.djvu")
-                 "/a/b/v1.2.paper.org")))
+                 "/a/b/v1.2.paper-notes.org"))
+  (should (equal (helheim-org-reading-noter-notes-name "/a/b/paper.pdf")
+                 "paper-notes.org")))
 
 (ert-deftest helheim-org-reading-test-noter-prepare-notes ()
   (helheim-org-reading-test--with-temp-dir dir
     (helheim-org-reading-test--with-stubbed-customize
      (let* ((pdf (expand-file-name "paper.pdf" dir))
-            (notes (expand-file-name "paper.org" dir))
+            (notes (expand-file-name "paper-notes.org" dir))
             (org-noter-get-buffer-file-name-hook nil))
        ;; Returns nil so org-noter's default function still runs.
        (should-not (helheim-org-reading-noter-prepare-notes nil pdf))
@@ -118,7 +122,10 @@ Also isolate `org-id-locations-file' from the user's."
          (insert-file-contents notes)
          (org-mode)
          (should (helheim-org-reading-file-id))
-         (should (string-match-p "^#\\+title: paper$" (buffer-string))))
+         (should (string-match-p "^#\\+title: paper$" (buffer-string)))
+         ;; The document heading org-noter looks for.
+         (should (string-match-p "^\\* paper\n:PROPERTIES:\n:NOTER_DOCUMENT: paper.pdf\n"
+                                 (buffer-string))))
        (should (equal helheim-org-reading-watch-dirs
                       (list (abbreviate-file-name dir))))
        ;; An existing notes file is left alone.
@@ -131,6 +138,22 @@ Also isolate `org-id-locations-file' from the user's."
        (with-temp-buffer
          (insert-file-contents notes)
          (should (string-match-p "^\\* mine$" (buffer-string))))
+       (when-let* ((buf (get-file-buffer notes))) (kill-buffer buf))))))
+
+;; Regression: "paper.org" is often the Org source of "paper.pdf".
+(ert-deftest helheim-org-reading-test-noter-keeps-org-source ()
+  (helheim-org-reading-test--with-temp-dir dir
+    (helheim-org-reading-test--with-stubbed-customize
+     (let* ((pdf (expand-file-name "paper.pdf" dir))
+            (source (expand-file-name "paper.org" dir))
+            (notes (expand-file-name "paper-notes.org" dir))
+            (org-noter-get-buffer-file-name-hook nil))
+       (with-temp-file source (insert "#+title: My paper\n* Introduction\n"))
+       (helheim-org-reading-noter-prepare-notes nil pdf)
+       (with-temp-buffer
+         (insert-file-contents source)
+         (should (equal (buffer-string) "#+title: My paper\n* Introduction\n")))
+       (should (file-exists-p notes))
        (when-let* ((buf (get-file-buffer notes))) (kill-buffer buf))))))
 
 ;;; org-remark

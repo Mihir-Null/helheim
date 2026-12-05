@@ -83,13 +83,17 @@ unless the buffer already has a file-level ID. Return the ID."
           (org-id-add-location id buffer-file-name))
         id)))
 
-(defun helheim-org-reading-create-notes-file (file title)
+(defun helheim-org-reading-create-notes-file (file title &optional body)
   "Create FILE as an org-node file node titled TITLE, unless it exists.
-Register FILE's directory with `helheim-org-reading-register-dir'.
-Return non-nil if the file was created."
+Insert BODY, a string, after the file-level header. Register FILE's
+directory with `helheim-org-reading-register-dir'. Return non-nil if
+the file was created."
   (unless (file-exists-p file)
     (with-current-buffer (find-file-noselect file)
       (helheim-org-reading-ensure-file-node title)
+      (when body
+        (goto-char (point-max))
+        (insert "\n" body))
       (save-buffer))
     (helheim-org-reading-register-dir (file-name-directory file))
     t))
@@ -97,26 +101,47 @@ Return non-nil if the file was created."
 ;;; org-noter
 
 (defvar org-noter-get-buffer-file-name-hook)
+(defvar org-noter-property-doc-file)
+(defvar org-noter-headline-title-decoration)
+
+;;;###autoload
+(defun helheim-org-reading-noter-notes-name (document)
+  "Return the name of the notes file for DOCUMENT: \"<base>-notes.org\".
+Not \"<base>.org\": that is often the Org source DOCUMENT was exported
+from. Meant for `org-noter-find-additional-notes-functions', so that
+org-noter looks for this name too."
+  (concat (file-name-base document) "-notes.org"))
 
 (defun helheim-org-reading-noter-notes-file (document)
-  "Return the notes file for DOCUMENT: same directory and base name, \".org\"."
-  (concat (file-name-sans-extension (expand-file-name document)) ".org"))
+  "Return the notes file for DOCUMENT, in the same directory."
+  (expand-file-name (helheim-org-reading-noter-notes-name document)
+                    (file-name-directory (expand-file-name document))))
 
 ;;;###autoload
 (defun helheim-org-reading-noter-prepare-notes (&optional _arg document-file-name)
   "Create the notes file beside the document before org-noter looks for it.
 Meant for `org-noter-create-session-from-document-hook', ahead of the
-default function: it returns nil, so the default function then finds the
-file next to the document and adds the document heading to it.
+default function. The new file already has the document's heading, so
+the default function, which this one lets run by returning nil, finds
+it as the file that annotates the document and opens it, even when a
+\"<base>.org\" exists too.
 ARG and DOCUMENT-FILE-NAME are the hook's arguments."
   (when-let* ((document
                (or (run-hook-with-args-until-success
                     'org-noter-get-buffer-file-name-hook major-mode)
                    document-file-name
                    buffer-file-truename)))
-    (helheim-org-reading-create-notes-file
-     (helheim-org-reading-noter-notes-file document)
-     (file-name-base document)))
+    (let ((base (file-name-base document))
+          (decoration (or (bound-and-true-p org-noter-headline-title-decoration)
+                          "")))
+      (helheim-org-reading-create-notes-file
+       (helheim-org-reading-noter-notes-file document)
+       base
+       (format "* %s%s%s\n:PROPERTIES:\n:%s: %s\n:END:\n"
+               decoration base decoration
+               (or (bound-and-true-p org-noter-property-doc-file)
+                   "NOTER_DOCUMENT")
+               (file-name-nondirectory document)))))
   nil)
 
 ;;; org-pdftools

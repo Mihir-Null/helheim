@@ -23,8 +23,12 @@ org-node node (it gets a file-level =ID= and a =#+title= when created):
 
 | Document              | Notes file                  | Created by  |
 |-----------------------+-----------------------------+-------------|
-| =~/papers/attention.pdf= | =~/papers/attention.org=       | org-noter   |
+| =~/papers/attention.pdf= | =~/papers/attention-notes.org= | org-noter   |
 | =~/books/ch1.org=        | =~/books/marginalia.org=       | org-remark  |
+
+org-noter notes are not called =attention.org=: that name usually belongs to
+the Org file =attention.pdf= was exported from, and org-noter would add its
+heading to the end of it.
 
 org-remark keeps one =marginalia.org= per directory, shared by every text
 file in it (its default). That file is how
@@ -43,8 +47,8 @@ org-remark's default =marginalia.org= in ~user-emacs-directory~.
 
 ** org-noter
 
-Open a PDF and press =SPC r n=. The first time, =paper.org= is created next
-to =paper.pdf= with a heading for the document; later sessions reopen it at
+Open a PDF and press =SPC r n=. The first time, =paper-notes.org= is created
+next to =paper.pdf= with a heading for the document; later sessions reopen it at
 the page where you stopped. The session opens in the current frame, document
 and notes side by side (Helheim works with tabs, not frames).
 

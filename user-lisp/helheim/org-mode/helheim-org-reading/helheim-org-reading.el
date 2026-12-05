@@ -9,7 +9,8 @@
 ;;                       (Org, Markdown, Info, EWW, EPUB...).
 ;;
 ;; Notes are org-node nodes that live beside the document they annotate:
-;; "paper.pdf" gets "paper.org" (org-noter); text files share one
+;; "paper.pdf" gets "paper-notes.org" (org-noter; not "paper.org", which
+;; is often the source "paper.pdf" was exported from); text files share one
 ;; "marginalia.org" per directory (org-remark's default, which also lets
 ;; `org-remark-global-tracking-mode' load and show the notes again when the
 ;; source is reopened). Each gets a file-level ID when created,
@@ -69,6 +70,8 @@ the first time it creates a notes file in a directory that
     ;; Reopen the document where you left off.
     org-noter-auto-save-last-location t)
   (:after-load
+    (add-hook 'org-noter-find-additional-notes-functions
+              #'helheim-org-reading-noter-notes-name)
     (add-hook 'org-noter-create-session-from-document-hook
               #'helheim-org-reading-noter-prepare-notes)))
 
