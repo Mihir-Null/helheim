@@ -1,0 +1,94 @@
+* helheim-code-cells — notebooks as plain source files
+
+Notebook-style work in ordinary, version-controllable scripts with
+[[https://github.com/astoff/code-cells.el][code-cells]]: split a file into cells, run them one by one in a REPL or a
+Jupyter kernel, and open =.ipynb= files as scripts.
+
+#+begin_src emacs-lisp
+(require 'helheim-code-cells)
+#+end_src
+
+** Requirements
+
+- [[https://jupytext.readthedocs.io][Jupytext]] (optional) — =pip install jupytext=. Needed to open and save
+  =.ipynb= files. Without it, notebooks open as JSON.
+- Math preview (optional): Org 10 (installed by Helheim) and the programs
+  of ~org-latex-preview-process-default~ — by default =latex= and =dvisvgm=,
+  plus the LaTeX packages =preview= and =ulem=. Graphical Emacs only.
+- Jupyter kernels (optional): add =(require 'helheim-jupyter)=. Without it
+  cells run in the built-in Python shell (=run-python=).
+
+Language servers need no setup: a cell file is an ordinary Python (or
+other) buffer, so Eglot works as usual.
+
+** Cells
+
+A cell starts at a =# %%= comment line (the Jupytext "percent" format, also
+used by VS Code, Spyder and PyCharm). =# %% [markdown]= starts a Markdown
+cell, whose lines are comments:
+
+#+begin_src python
+import numpy as np
+
+# %% [markdown]
+# The mean is $\bar x = \frac{1}{n}\sum_i x_i$.
+
+# %%
+x = np.random.rand(100)
+x.mean()
+#+end_src
+
+~code-cells-mode~ turns on by itself in any programming buffer that has a
+cell boundary near the top, together with ~outline-minor-mode~. Cells are
+outline headings: fold them and jump between them with the usual outline
+keys.
+
+** Notebooks
+
+With Jupytext installed, opening =notebook.ipynb= shows it as a percent
+script; saving writes the notebook back. Outputs stored in the notebook
+are not shown.
+
+** Math preview
+
+Math in Markdown cells — =$…$=, =$$…$$=, =\(…\)=, =\[…\]= — is shown as
+images, rendered by Org's LaTeX preview with the same settings and cache as
+Org notes. Put the cursor on a formula to see its source; it is rendered
+again when the cursor leaves it. New formulas are rendered on save, or with
+=, p=. Toggle with =SPC t l=.
+
+Dollar signs follow Pandoc's rule, so =$5 and $10= stays text.
+
+** Keys
+
+Normal state, in buffers with cells:
+
+| Key            | Does                                       |
+|----------------+--------------------------------------------|
+| =] c= / =[ c=  | select next / previous cell                |
+| =m i c=, =m c= | select cell body (without the =# %%= line) |
+| =m a c=        | select cell with its =# %%= line           |
+| =M-<up/down>=  | move cell up / down                        |
+| =, e=          | eval cell (or the selected lines)          |
+| =, n=          | eval cell and go to the next one           |
+| =, a= / =, b=  | eval cells above / this cell and below     |
+| =, E=          | eval buffer                                |
+| =, d=          | duplicate cell                             |
+| =, ;=          | comment / uncomment cell                   |
+| =, '=          | edit Markdown cell as Markdown             |
+| =, p=          | render math previews                       |
+| =SPC t l=      | toggle math preview                        |
+| =C-c C-c=      | eval cell, in a buffer with a Jupyter REPL |
+
+=, '= opens the Markdown cell in a =markdown-mode= buffer with the comment
+prefixes removed. Commit with =C-c C-c=, or save with =C-x C-s= and keep
+editing; abort with =C-c C-k=. The prefixes are put back in the notebook
+buffer only.
+
+Eval goes to the first match in ~code-cells-eval-region-commands~: a
+Jupyter kernel when the buffer is associated with one (see
+=helheim-jupyter=), otherwise the Python shell.
+
+=, e= evaluates the selection instead of the cell only when the selection
+covers whole lines (=x=, =m i c=) or was made in extend mode (=v=); the
+word a motion such as =w= leaves selected does not count.
