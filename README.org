@@ -81,8 +81,11 @@ what you need.
 - [[file:user-lisp/helheim/org-mode/helheim-org/README.org][Org-mode]]
   - [[file:user-lisp/helheim/org-mode/helheim-org-node/README.org][org-node]] — personal knowledge management (Org-roam alternative)
   - [[file:user-lisp/helheim/org-mode/helheim-daily-notes/README.org][daily-notes]] — Daily scratchpad / Inbox
+  - [[file:user-lisp/helheim/org-mode/helheim-org-reading/README.org][org-reading]] — notes on PDFs and texts: org-noter, =pdf:= links, org-remark
   - [[file:user-lisp/helheim/latex/README.org][latex]] — fast LaTeX-math typing in Org mode
   - [[file:user-lisp/helheim/typst/README.org][typst]] — Typst documents: Tinymist LSP, live preview, rendered math
+
+- [[file:user-lisp/helheim/pdf/README.org][pdf]] — read PDFs with pdf-tools, remembering the page
 
 - Terminal emulators
   - [[file:user-lisp/helheim/07-terminal/ghostel/README.org][ghostel]] — based on =libghostty= same as used in Ghostty
