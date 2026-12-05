@@ -10,6 +10,7 @@
 ;;                   inline, `$ x $' is display. Definitions (`#let',
 ;;                   `#import') go in `#+begin_export typst' blocks.
 ;;   ox-typst      — Org export back-end, under `y' in `org-export-dispatch'.
+;;                   Emacs 30.1 or later only.
 ;;
 ;;; Code:
 
@@ -45,8 +46,10 @@ rest of `org-mode-hook'; skip it and say what is missing."
 
 ;;;; Export
 
+;; ox-typst requires Emacs 30.1 and Org 9.7.
 (setup ox-typst
   (:install t)
+  (:when (version<= "30.1" emacs-version))
   (:after ox)
   (:require t))
 

@@ -111,4 +111,5 @@ both are loaded).
 - Definitions an equation uses (=#let=, =#import=) go in
   =#+begin_export typst= blocks before it.
 - =C-c '= on a Typst source or export block edits it in ~typst-ts-mode~.
-- =C-c C-e y= exports the document to Typst (ox-typst).
+- =C-c C-e y= exports the document to Typst (ox-typst). ox-typst needs Emacs
+  30.1 or later; on Emacs 29 it is not installed and there is no Typst export.
