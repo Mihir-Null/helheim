@@ -132,6 +132,19 @@ point before it, and on success delete KEY and run the expansion."
   (should (equal (helheim-typst-test--typing "Point x| here" "1")
                  "Point x1| here")))
 
+;;; Rendered math
+
+(ert-deftest helheim-typst-overlay-maybe-without-typst ()
+  "A missing `typst' program leaves the mode off instead of signalling."
+  (let ((exec-path nil)
+        (process-environment (cons "PATH=" process-environment))
+        (called nil))
+    (should (+typst-overlay-missing-requirement))
+    (cl-letf (((symbol-function 'typst-overlay-mode)
+               (lambda (&rest _) (setq called t) (user-error "Missing"))))
+      (+typst-overlay-maybe))
+    (should-not called)))
+
 ;;; Eglot
 
 (ert-deftest helheim-typst-eglot-entry-modes ()

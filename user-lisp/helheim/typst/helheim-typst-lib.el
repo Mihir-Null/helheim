@@ -5,6 +5,7 @@
 (require 'treesit)
 
 (defvar eglot-server-programs)
+(declare-function typst-overlay-mode "typst-overlay")
 
 ;;; Math context
 
@@ -62,6 +63,31 @@ by default), so `eglot-format' works."
                  '((typst-ts-mode :language-id "typst")
                    . ("tinymist" :initializationOptions
                       (:formatterMode "typstyle"))))))
+
+;;; Rendered math
+
+;;;###autoload
+(defun +typst-overlay-missing-requirement ()
+  "Return a message naming what `typst-overlay-mode' lacks here, or nil.
+typst-overlay needs SVG support, the `typst' program and the Typst
+grammar, and signals a `user-error' when one is missing."
+  (cond ((not (image-type-available-p 'svg))
+         "this Emacs has no SVG support")
+        ((not (executable-find "typst"))
+         "the `typst' program is not on PATH")
+        ((not (and (treesit-available-p)
+                   (treesit-language-available-p 'typst)))
+         "the Typst grammar is not built yet: open a .typ file, \
+or M-x treesit-install-language-grammar RET typst")))
+
+;;;###autoload
+(defun +typst-overlay-maybe ()
+  "Turn on `typst-overlay-mode' if its requirements are met.
+Otherwise say what is missing. The `user-error' the mode would signal
+instead would skip every function after this one on the mode hook."
+  (if-let* ((missing (+typst-overlay-missing-requirement)))
+      (message "Rendered Typst math is off: %s" missing)
+    (typst-overlay-mode 1)))
 
 ;;; Automatic subscripts
 

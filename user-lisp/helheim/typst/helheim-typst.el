@@ -45,7 +45,10 @@
 
 (setup typst-overlay
   (:install t)
-  (:hook typst-ts-mode-hook typst-overlay-mode)
+  ;; Through a guard: without the `typst' program or the grammar the mode
+  ;; signals an error, which would skip the rest of `typst-ts-mode-hook'
+  ;; (Eglot, line wrapping).
+  (:hook typst-ts-mode-hook +typst-overlay-maybe)
   ;; Equations that fail to compile show up in Flymake, next to the
   ;; diagnostics from Tinymist.
   (:setopt typst-overlay-use-flymake t))
