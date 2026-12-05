@@ -49,8 +49,10 @@
   ;; Org Babel.  Inside the `elpaca' body, so ob-jupyter is on the load path
   ;; when this runs: once Org loads, or right away if it already has.
   (with-eval-after-load 'org
-    ;; `jupyter' must come last in `org-babel-load-languages': ob-jupyter reads
-    ;; `org-src-lang-modes' and `org-babel-tangle-lang-exts' when it loads.
+    ;; `jupyter' goes last in `org-babel-load-languages'.  The `jupyter-LANG'
+    ;; aliases, made from `org-mode-hook', copy LANG's `org-src-lang-modes'
+    ;; and `org-babel-tangle-lang-exts' entries, so other languages should be
+    ;; loaded by then.
     (org-babel-do-load-languages
      'org-babel-load-languages
      (append (assq-delete-all 'jupyter (copy-sequence org-babel-load-languages))
