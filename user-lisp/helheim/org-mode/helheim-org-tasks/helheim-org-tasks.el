@@ -28,8 +28,9 @@
   (with-eval-after-load 'org-keys
     (require 'helheim-org-keys)
     ;; ",n" is `helheim-org-node-map'.  Bind into that map, not into
-    ;; `org-mode-map': helheim-org-keys binds ",n" itself after this form
-    ;; runs, which would replace a ",n d" set on `org-mode-map'.
+    ;; `org-mode-map': helheim-org-keys binds ",n" itself, after this
+    ;; form when this module is loaded first, which would replace a
+    ;; ",n d" set on `org-mode-map'.
     (:keymap helheim-org-node-map
       (:bind
         "d"  '("dependencies" . helheim-org-tasks-dependencies-map)))))
