@@ -14,6 +14,7 @@
 (require 'org-edna)
 
 (defvar org-agenda-custom-commands)
+(defvar org-columns-default-format)   ; org-colview, loaded later by `org-columns'
 (declare-function org-get-at-bol "org-agenda")
 (declare-function org-agenda-goto "org-agenda")
 (declare-function org-get-agenda-file-buffer "org")
