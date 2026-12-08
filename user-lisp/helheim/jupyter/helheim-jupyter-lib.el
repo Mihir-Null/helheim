@@ -5,6 +5,8 @@
 ;;
 ;;; Code:
 
+(require 'transient)
+
 (declare-function org-babel-get-src-block-info "ob-core")
 (declare-function org-babel-where-is-src-block-result "ob-core")
 (declare-function org-babel-result-end "ob-core")
@@ -72,6 +74,35 @@ not a region that could hold an image."
         (if (fboundp 'org-link-preview-region)       ; Org 9.8+
             (org-link-preview-region nil t beg end)
           (org-display-inline-images nil t beg end))))))
+
+;;; Menu
+
+;; The keys repeat those of the "C-c j" map, so the menu also teaches them.
+;;;###autoload (autoload 'helheim-jupyter-menu "helheim-jupyter-lib" nil t)
+(transient-define-prefix helheim-jupyter-menu ()
+  "Menu of Jupyter commands: evaluate, REPL and kernel."
+  [["Evaluate"
+    ("e" "line or region" jupyter-eval-line-or-region)
+    ("f" "defun" jupyter-eval-defun)
+    ("b" "buffer" jupyter-eval-buffer)
+    ("l" "load file" jupyter-load-file)
+    (":" "string" jupyter-eval-string-command)
+    ("c" "clear overlays" jupyter-eval-remove-overlays)]
+   ["REPL"
+    ("j" "pop to REPL" jupyter-repl-pop-to-buffer)
+    ("s" "scratch buffer" jupyter-repl-scratch-buffer)
+    ("?" "inspect at point" jupyter-inspect-at-point)]
+   ["Kernel"
+    ("o" "start kernel" jupyter-run-repl)
+    ("O" "connect to kernel" jupyter-connect-repl)
+    ("RET" "associate buffer" jupyter-repl-associate-buffer)
+    ("i" "interrupt" jupyter-repl-interrupt-kernel)
+    ("r" "restart" jupyter-repl-restart-kernel)
+    ("Q" "shut down" jupyter-repl-shutdown-kernel)]]
+  (interactive)
+  ;; Transient refuses to open a menu that names an undefined command.
+  (require 'jupyter-repl)
+  (transient-setup 'helheim-jupyter-menu))
 
 ;;; .
 (provide 'helheim-jupyter-lib)

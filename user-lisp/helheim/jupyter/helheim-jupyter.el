@@ -42,7 +42,9 @@
                         "i"   '("interrupt kernel" . jupyter-repl-interrupt-kernel)
                         "r"   '("restart kernel" . jupyter-repl-restart-kernel)
                         "Q"   '("shutdown kernel" . jupyter-repl-shutdown-kernel)
-                        "RET" '("associate buffer" . jupyter-repl-associate-buffer))))))
+                        "RET" '("associate buffer" . jupyter-repl-associate-buffer)
+                        ;; "?" is taken by inspect, as in emacs-jupyter.
+                        "m"   '("menu" . helheim-jupyter-menu))))))
   ;; LaTeX output in the REPL fails on Org 10 unless org-latex-preview is
   ;; loaded, see `+jupyter-load-org-latex-preview-a'.
   (advice-add 'jupyter-insert-latex :before #'+jupyter-load-org-latex-preview-a)

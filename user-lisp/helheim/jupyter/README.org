@@ -38,6 +38,7 @@ commands under =SPC j=:
 | =SPC j e=   | eval line or selection   |
 | =SPC j f=   | eval defun               |
 | =SPC j b=   | eval buffer              |
+| =SPC j m=   | menu of these commands   |
 | =SPC j l=   | load file                |
 | =SPC j :=   | eval a string            |
 | =SPC j ?=   | inspect symbol at point  |
