@@ -70,6 +70,7 @@ Normal state, in buffers with cells:
 | =m a c=        | select cell with its =# %%= line           |
 | =M-<up/down>=  | move cell up / down                        |
 | =, e=          | eval cell (or the selected lines)          |
+| =, ?=          | menu of the cell commands, grouped         |
 | =, n=          | eval cell and go to the next one           |
 | =, a= / =, b=  | eval cells above / this cell and below     |
 | =, E=          | eval buffer                                |

@@ -14,6 +14,7 @@
 (require 'dash)
 (require 'code-cells)
 (require 'hel)
+(require 'transient)
 
 (declare-function edit-indirect-region "edit-indirect")
 (declare-function markdown-mode "markdown-mode")
@@ -508,6 +509,41 @@ Markdown cell."
    ((and (+code-cells--markdown-cells)
          (+code-cells-math-preview-available-p))
     (+code-cells-math-preview-mode))))
+
+;;; Menu
+
+(defun +code-cells-jupyter-available-p ()
+  "Non-nil when helheim-jupyter is loaded, for the Kernel group of the menu."
+  (featurep 'helheim-jupyter))
+
+;; The keys repeat the local-leader keys (", e", ", n", ...) of
+;; `code-cells-mode-map', so the menu also teaches them.  "]" and "["
+;; keep the menu open, to step through cells.
+;;;###autoload (autoload 'helheim-code-cells-menu "helheim-code-cells-lib" nil t)
+(transient-define-prefix helheim-code-cells-menu ()
+  "Menu of cell commands: move, evaluate, edit and the Jupyter kernel."
+  [["Move"
+    ("]" "next cell" +code-cells-mark-next-cell :transient t)
+    ("[" "previous cell" +code-cells-mark-previous-cell :transient t)
+    ("<up>" "move cell up" code-cells-move-cell-up :transient t)
+    ("<down>" "move cell down" code-cells-move-cell-down :transient t)]
+   ["Evaluate"
+    ("e" "cell" +code-cells-eval)
+    ("n" "cell and step" code-cells-eval-and-step)
+    ("a" "cells above" code-cells-eval-above)
+    ("b" "cell and below" code-cells-eval-below)
+    ("E" "buffer" code-cells-eval-whole-buffer)]
+   ["Edit"
+    ("d" "duplicate cell" code-cells-duplicate)
+    (";" "comment cell" code-cells-comment-or-uncomment)
+    ("'" "edit markdown cell" +code-cells-edit-markdown-cell)
+    ("p" "preview math" +code-cells-preview-math)
+    ("P" "math preview mode" +code-cells-math-preview-mode)]
+   ["Kernel"
+    :if +code-cells-jupyter-available-p
+    ("j" "start kernel" jupyter-run-repl)
+    ("J" "attach kernel" jupyter-repl-associate-buffer)
+    ("k" "Jupyter menu" helheim-jupyter-menu)]])
 
 ;;; .
 (provide 'helheim-code-cells-lib)

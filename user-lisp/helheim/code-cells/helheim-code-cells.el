@@ -69,7 +69,8 @@
         ", ;"      '("comment cell" . code-cells-comment-or-uncomment)
         ;; Like ", '" in Org: edit the element at point in its own mode.
         ", '"      '("edit markdown cell" . +code-cells-edit-markdown-cell)
-        ", p"      '("preview math" . +code-cells-preview-math))
+        ", p"      '("preview math" . +code-cells-preview-math)
+        ", ?"      '("menu" . helheim-code-cells-menu))
       (:bind
         "C-c t l"  '("math preview" . +code-cells-math-preview-mode)
         ;; jupyter-repl-interaction-mode puts eval line/region on "C-c C-c";
