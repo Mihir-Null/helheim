@@ -98,6 +98,7 @@ In normal state:
 | =, C=          | compile and open the output   |
 | =, w=          | watch: recompile on save      |
 | =, o=          | open the compiled PDF         |
+| =, ?=          | menu of all of these, grouped |
 | =, p=          | live preview on / off         |
 | =, j=          | scroll the preview to point   |
 | =, m=          | set the main file             |

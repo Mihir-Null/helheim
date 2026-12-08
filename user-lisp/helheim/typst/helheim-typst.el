@@ -104,7 +104,12 @@
 ;;;; Keys
 
 ;; Hel keys for `typst-ts-mode' come from Hel Collection
-;; (modes/typst-ts-mode).
+;; (modes/typst-ts-mode). Only the menu, defined here, is bound here.
+(setup typst-ts-mode
+  (:after-load
+    (:keymap typst-ts-mode-map
+      (:bind :state normal
+        ", ?" '("menu" . helheim-typst-menu)))))
 
 ;;; .
 (provide 'helheim-typst)

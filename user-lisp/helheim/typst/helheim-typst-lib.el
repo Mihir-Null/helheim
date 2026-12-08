@@ -3,6 +3,7 @@
 
 (require 'dash)
 (require 'treesit)
+(require 'transient)
 
 (defvar eglot-server-programs)
 (defvar typst-ts-lsp-download-path)
@@ -175,6 +176,36 @@ one function."
        (backward-char)
        (insert s)
        (forward-char)))))
+
+;;; Menu
+
+;; The keys repeat the local-leader keys (", c", ", p", ...) of
+;; hel-collection-typst-ts-mode, so the menu also teaches them.
+;;;###autoload (autoload 'helheim-typst-menu "helheim-typst-lib" nil t)
+(transient-define-prefix helheim-typst-menu ()
+  "Menu of Typst commands: compile, preview and edit."
+  [["Compile"
+    ("c" "compile" typst-ts-compile)
+    ("C" "compile and open" typst-ts-compile-and-preview)
+    ("w" "watch" typst-ts-watch-mode)
+    ("m" "set main file" typst-ts-main-file-ask)
+    ("o" "open output" typst-ts-preview)]
+   ["Preview"
+    ("p" "live preview" typst-preview-mode)
+    ("j" "jump to preview" typst-preview-send-position)
+    ("M" "rendered math" typst-overlay-mode)]
+   ["Edit"
+    ("s" "insert symbol" typst-ts-editing-symbol-picker)
+    ("l" "insert link" typst-ts-mc-insert-link)
+    ("r" "renumber list" typst-ts-editing-item-list-renumber)
+    ("g" "open thing at point" typst-ts-mc-open-at-point)
+    ("'" "edit block in its mode" typst-ts-edit-indirect)]]
+  (interactive)
+  ;; Transient refuses to open a menu that names an undefined command.
+  (require 'typst-ts-mode)
+  (require 'typst-preview nil t)
+  (require 'typst-overlay nil t)
+  (transient-setup 'helheim-typst-menu))
 
 ;;; .
 (provide 'helheim-typst '(lib))
