@@ -1,0 +1,73 @@
+* helheim-org-citations
+
+Bibliography management with [[https://github.com/emacs-citar/citar][Citar]] on top of native [[https://orgmode.org/manual/Citation-handling.html][Org Cite]]. Citations
+are plain Org syntax:
+
+#+begin_example
+As shown in [cite:@knuth1984], ...
+#+end_example
+
+Citar is set as the Org Cite insert, follow and activate processor, so the
+usual Org commands use it.
+
+** Enable
+#+begin_src emacs-lisp
+(require 'helheim-org-citations)
+#+end_src
+
+Set ~org-directory~ and the paths below *before* it: the defaults are computed
+from ~org-directory~ (Org's =~/org= when unset) when the module loads.
+
+** Files
+
+| What                | Variable                       | Default                                        |
+|---------------------+--------------------------------+------------------------------------------------|
+| Bibliography        | ~org-cite-global-bibliography~ | =<org-directory>/references.bib= if it exists  |
+|                     | ~citar-bibliography~           | follows the above                              |
+| PDFs, other files   | ~citar-library-paths~          | =<org-directory>/library/=                     |
+| Notes (no org-node) | ~citar-notes-paths~            | =<org-directory>/references/=                  |
+
+Files in the library are matched by citekey: =library/knuth1984.pdf=. A
+=file= field in the =.bib= entry works too. Only documents count as reference
+files (~citar-library-file-extensions~: pdf, djvu, epub, ps, html). Export a
+=.bib= file from Zotero (Better BibTeX "keep updated") or any other manager
+into the bibliography path.
+The default bibliography is set only if the file exists when the module loads,
+because Citar commands fail on a missing file; restart after creating it.
+
+** Integrations
+
+Enabled automatically when the matching Helheim module is loaded:
+
+- [[file:../helheim-org-node/README.org][helheim-org-node]] :: Reference notes are Org-node nodes, linked to the
+  citekey through their =ROAM_REFS= property ([[https://github.com/krisbalintona/citar-org-node][citar-org-node]]). They show up
+  in node search and backlinks, and =SPC n p n= opens or creates them. A new
+  note is created through an =org-capture= menu with a temporary template; set
+  ~citar-org-node-fallback-org-capture-template-key~ to fix its key.
+- [[file:../../embark/README.org][helheim-embark]] :: Embark actions on citations in Org buffers and on
+  references in the minibuffer (~citar-embark-mode~): open files, notes, links,
+  insert, copy.
+
+Citekeys after =@= complete with Corfu (~citar-capf~). Citar loads on the first
+such completion, not when the first Org buffer opens.
+
+With =helheim-org-reading=, PDFs open in =pdf-tools=. Its Org-noter notes
+(=<citekey>.org= next to the PDF in the library) are not listed as reference
+files, and they are not Citar notes either: they have no =ROAM_REFS=.
+
+** Keybindings
+*** Everywhere
+
+- =SPC n p= (=C-c n p=) :: papers prefix
+  - =p= :: open a reference: its files, notes or links (~citar-open~)
+  - =?= :: menu of these commands, grouped
+  - =f= / =n= / =l= :: open the files / notes / links of a reference
+  - =e= :: open the bibliography entry
+  - =r= :: insert a formatted reference
+  - =o= :: open the references of the node at point (with org-node)
+
+*** Org-mode buffer
+
+- =,ic= :: insert or edit the citation at point (~org-cite-insert~)
+- =gx= on a citation :: open its files, notes or links
+- =,ir= :: add a reference to the =ROAM_REFS= of the node at point (with org-node)
