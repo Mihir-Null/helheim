@@ -160,6 +160,7 @@
         "D"   'org-agenda-deadline
         "n"   'org-agenda-add-note
         ", n" 'org-agenda-add-note
+        "?"   'casual-agenda-tmenu ;; was `org-agenda-show-the-flagging-note'
 
         ;; ;; Filtering
         ;; "f" 'org-agenda-filter-by-tag

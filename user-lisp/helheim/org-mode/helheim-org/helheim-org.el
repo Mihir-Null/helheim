@@ -22,6 +22,8 @@
   (:after-load
     (load "helheim-org-lib" nil t)))
 
+(setup casual (:install t)) ; Agenda menu on "?"
+
 (setup ol
   (:after-load
     ;; Open org links in the same window. Use "C-c &" to back to the link.

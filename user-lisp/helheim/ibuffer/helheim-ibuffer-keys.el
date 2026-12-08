@@ -21,6 +21,7 @@
       "/"   'ibuffer-jump-to-buffer ;; was `ibuffer--filter-map' moved to "f"
       "f"   `("filter" . ,ibuffer--filter-map)
       "K"   'ibuffer-do-kill-lines
+      "?"   'casual-ibuffer-tmenu
 
       "d"   'ibuffer-mark-for-delete
       "M-d" 'ibuffer-mark-for-delete-backwards
