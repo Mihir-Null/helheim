@@ -22,6 +22,8 @@
 
 ;;; Config
 
+(setup casual (:install t)) ; Transient menu on "?"
+
 (setup ibuffer
   (setopt ibuffer-truncate-lines t
           ibuffer-show-empty-filter-groups nil ; Don't show emtpy filter groups

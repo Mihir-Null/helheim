@@ -1,6 +1,9 @@
 * [Unreleased]
 ** Added
 
+- =?= in Ibuffer and Org Agenda opens a [[https://github.com/kickingvegas/casual][Casual]] menu of the mode's
+  commands, as it already does in Dired.
+
 - =SPC u= — open undo tree via [[https://github.com/casouri/vundo][vundo]] package
 
 - [[file:user-lisp/helheim/snippets/README.org][helehim-snippets]] module
