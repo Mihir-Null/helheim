@@ -22,7 +22,8 @@
   "d"  '("show dependents" . helheim-org-tasks-dependents)
   "e"  '("edit blockers and triggers" . helheim-org-tasks-edit)
   "k"  '("board: tasks by state" . helheim-org-tasks-board)
-  "c"  '("column view with dependencies" . helheim-org-tasks-columns))
+  "c"  '("column view with dependencies" . helheim-org-tasks-columns)
+  "?"  '("menu" . helheim-org-tasks-menu))
 
 (setup org
   (with-eval-after-load 'org-keys

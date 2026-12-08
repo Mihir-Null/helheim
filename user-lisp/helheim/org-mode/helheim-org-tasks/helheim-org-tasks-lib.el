@@ -10,6 +10,7 @@
 (require 'dash)
 (require 'org)
 (require 'org-id)
+(require 'transient)
 (require 'org-edna)
 
 (defvar org-agenda-custom-commands)
@@ -325,6 +326,36 @@ its own COLUMNS."
     (if (derived-mode-p 'org-agenda-mode)
         (org-agenda-columns)
       (org-columns t))))
+
+;;; Menu
+
+(defun helheim-org-tasks-agenda-blocked ()
+  "Agenda of blocked tasks (\"C-c n a b\")."
+  (interactive)
+  (org-agenda nil "b"))
+
+(defun helheim-org-tasks-agenda-actionable ()
+  "Agenda of actionable tasks, the ones not blocked (\"C-c n a B\")."
+  (interactive)
+  (org-agenda nil "B"))
+
+;; The keys repeat those of `helheim-org-tasks-dependencies-map', so the
+;; menu also teaches them.
+;;;###autoload (autoload 'helheim-org-tasks-menu "helheim-org-tasks-lib" nil t)
+(transient-define-prefix helheim-org-tasks-menu ()
+  "Menu of task dependency commands: link, inspect and view."
+  [["Link"
+    ("b" "add blocker (prerequisite)" helheim-org-tasks-add-blocker)
+    ("t" "add trigger" helheim-org-tasks-add-trigger)
+    ("e" "edit blockers and triggers" helheim-org-tasks-edit)]
+   ["Inspect"
+    ("p" "show prerequisites" helheim-org-tasks-blockers)
+    ("d" "show dependents" helheim-org-tasks-dependents)]
+   ["View"
+    ("k" "board: tasks by state" helheim-org-tasks-board)
+    ("c" "column view" helheim-org-tasks-columns)
+    ("a" "agenda: blocked" helheim-org-tasks-agenda-blocked)
+    ("A" "agenda: actionable" helheim-org-tasks-agenda-actionable)]])
 
 ;;; .
 (provide 'helheim-org-tasks '(lib))

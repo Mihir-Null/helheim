@@ -46,6 +46,7 @@ Load it after =helheim-org=.
 
 - =,nd= :: dependencies prefix (=,d= in the agenda)
   - =b= :: add a prerequisite: the task at point is blocked by the picked task
+  - =?= :: menu of these commands, grouped, with the blocked/actionable agendas
   - =t= :: add a trigger: when the task at point is done, set the picked task
     to a state (=NEXT= by default)
   - =p= :: list the prerequisites of the task at point and jump to one
