@@ -11,6 +11,7 @@
 (require 'org)
 (require 'org-id)
 (require 'seq)
+(require 'transient)
 
 (defvar org-mem-watch-dirs)
 (defvar org-mem-exclude)
@@ -229,6 +230,30 @@ its title names the directory."
                  (file-name-nondirectory
                   (directory-file-name (file-name-directory notes)))))
         (helheim-org-reading-register-dir (file-name-directory notes))))))
+
+;;; Menu
+
+;; The keys repeat those under "C-c r", so the menu also teaches them.
+;; "]" and "[" keep the menu open, to step through highlights.
+;;;###autoload (autoload 'helheim-org-reading-menu "helheim-org-reading-lib" nil t)
+(transient-define-prefix helheim-org-reading-menu ()
+  "Menu of reading commands: notes sessions and highlights."
+  [["Notes (org-noter)"
+    ("n" "notes session" org-noter)
+    ("k" "kill notes session" org-noter-kill-session)]
+   ["Highlights (org-remark)"
+    ("m" "mark" org-remark-mark)
+    ("o" "open margin note" org-remark-open)
+    ("]" "next" org-remark-view-next :transient t)
+    ("[" "previous" org-remark-view-prev :transient t)
+    ("d" "delete" org-remark-delete)
+    ("t" "show/hide" org-remark-toggle)
+    ("r" "remark mode" org-remark-mode)]]
+  (interactive)
+  ;; Transient refuses to open a menu that names an undefined command.
+  (require 'org-noter)
+  (require 'org-remark)
+  (transient-setup 'helheim-org-reading-menu))
 
 ;;; .
 (provide 'helheim-org-reading-lib)

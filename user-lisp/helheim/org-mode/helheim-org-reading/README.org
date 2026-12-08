@@ -99,6 +99,7 @@ notes (~org-remark-global-tracking-mode~).
 
 | =SPC r n= | start an org-noter session      |
 | =SPC r k= | end the org-noter session       |
+| =SPC r ?= | menu of these commands, grouped |
 | =SPC r m= | org-remark: highlight           |
 | =SPC r o= | org-remark: open margin note    |
 | =SPC r ]= | org-remark: next highlight      |

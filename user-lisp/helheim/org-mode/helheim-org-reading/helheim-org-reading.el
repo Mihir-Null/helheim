@@ -50,7 +50,8 @@ a restart."
 (setup org-noter
   (:global-bind
     "C-c r n"  '("notes session" . org-noter)
-    "C-c r k"  '("kill notes session" . org-noter-kill-session)))
+    "C-c r k"  '("kill notes session" . org-noter-kill-session)
+    "C-c r ?"  '("menu" . helheim-org-reading-menu)))
 
 (setup org-remark
   (:global-bind
