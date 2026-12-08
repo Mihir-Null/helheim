@@ -10,6 +10,8 @@
            flycheck-display-errors-delay 0.25 ;; default 0.9
            flycheck-highlighting-mode 'symbols
            flycheck-keymap-prefix (kbd "C-c !"))
+  ;; Name the prefix for which-key: otherwise it shows as "+C-c !".
+  (which-key-add-key-based-replacements "C-c !" "flycheck")
   ;;
   ;; Pass flycheck diagnostics through Eldoc.
   (setq flycheck-display-errors-function nil)
