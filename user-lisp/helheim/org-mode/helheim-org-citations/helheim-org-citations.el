@@ -29,7 +29,8 @@
   "n"  '("open reference notes" . citar-open-notes)
   "l"  '("open reference links" . citar-open-links)
   "e"  '("open bibliography entry" . citar-open-entry)
-  "r"  '("insert formatted reference" . citar-insert-reference))
+  "r"  '("insert formatted reference" . citar-insert-reference)
+  "?"  '("menu" . helheim-org-citations-menu))
 
 (setup citar
   ;; <leader>

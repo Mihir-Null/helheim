@@ -60,6 +60,7 @@ files, and they are not Citar notes either: they have no =ROAM_REFS=.
 
 - =SPC n p= (=C-c n p=) :: papers prefix
   - =p= :: open a reference: its files, notes or links (~citar-open~)
+  - =?= :: menu of these commands, grouped
   - =f= / =n= / =l= :: open the files / notes / links of a reference
   - =e= :: open the bibliography entry
   - =r= :: insert a formatted reference
