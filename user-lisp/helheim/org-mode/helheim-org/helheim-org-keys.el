@@ -46,10 +46,7 @@
         ", t"   '("rotate todo state" . org-todo)
         ", l"   '("links" . helheim-org-link-map)
         ", i"   '("insert" . helheim-org-insert-map)
-        ", n"   (cons "node"
-                      (define-keymap
-                        "a"  'org-toggle-archive-tag ;; C-c C-x a
-                        "c"  'org-clone-subtree-with-time-shift))
+        ", n"   '("node" . helheim-org-node-map)
         ", p"   'org-paste-special
         ", x"   (cons "other"
                       (define-keymap
@@ -86,6 +83,11 @@
   "s"  '("store link" . org-store-link)
   "a"  '("insert all links" . org-insert-all-links)
   "u"  '("update id locations" . org-id-update-id-locations))
+
+(defvar-keymap helheim-org-node-map
+  :prefix 'helheim-org-node-map
+  "a"  'org-toggle-archive-tag ;; C-c C-x a
+  "c"  'org-clone-subtree-with-time-shift)
 
 (defvar-keymap helheim-org-insert-map
   :prefix 'helheim-org-insert-map
