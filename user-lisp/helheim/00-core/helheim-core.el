@@ -457,11 +457,11 @@ Use `delete-trailing-whitespace' command."
   (:when (treesit-available-p))
   (:setopt treesit-font-lock-level 4
            treesit-enabled-modes t) ;; Emacs 31
-  ;; XXX: Since Emacs 31 a missing grammar is installed when a file needing
-  ;;   it is visited (see `treesit-auto-install-grammar'). Remove when we
-  ;;   drop Emacs 30 support.
-  (when (< emacs-major-version 31)
-    (:after-init helheim-install-missing-treesit-grammars))
+  ;; Also on Emacs 31: its `treesit-auto-install-grammar' only acts in modes
+  ;; that call `treesit-ensure-installed' (the built-in ts modes).
+  ;; Third-party modes such as typst-ts-mode call `treesit-ready-p', which
+  ;; never installs, so their grammars would stay missing.
+  (:after-init helheim-install-missing-treesit-grammars)
   (let ((abi<15 (< (treesit-library-abi-version) 15)))
     (:treesit c
       "https://github.com/tree-sitter/tree-sitter-c"
