@@ -202,15 +202,23 @@ ARG and DOCUMENT-FILE-NAME are the hook's arguments."
 ;;; org-pdftools
 
 (declare-function org-pdftools-store-link "org-pdftools")
+(defvar pdf-annot-activate-created-annotations)
 
 ;;;###autoload
 (defun helheim-org-reading-pdftools-store-link ()
   "Store a \"pdf:\" link, but only in a PDF or PDF search results buffer.
 `org-store-link' calls every link type's store function in every buffer;
 this keeps org-pdftools (and the `epdfinfo' server) from loading anywhere
-else."
+else.
+
+With a region active, org-pdftools marks the quote with a new annotation
+and then reads the PDF window's scroll position from the current buffer.
+`pdf-annot-activate-created-annotations' (on in helheim-pdf) would open
+and select the annotation's edit buffer in between, and that read fails
+there (wrong-type-argument listp t), so it is off while storing."
   (when (derived-mode-p 'pdf-view-mode 'pdf-occur-buffer-mode)
-    (org-pdftools-store-link)))
+    (let ((pdf-annot-activate-created-annotations nil))
+      (org-pdftools-store-link))))
 
 ;;; org-remark
 
