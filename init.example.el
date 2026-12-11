@@ -98,6 +98,10 @@
 ;; Keep the stock keys of some modes (see `hel-collection-modes').
 ;; (setopt helheim-hel-collection-excluded-modes '(magit))
 
+;; Options of Hel itself.  Some are read only once, while Hel loads, so set
+;; them here, before `helheim-core' loads Hel.
+;; (setopt hel-want-zz-scroll-to-center t)
+
 (setopt helheim-package-manager 'elpaca) ;; or 'straight
 (require 'helheim-core)
 

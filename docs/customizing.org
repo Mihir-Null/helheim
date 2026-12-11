@@ -90,10 +90,14 @@ The full rule is a five-row table in [[file:setup-macro.org::*~:setopt~ — Vari
 
 =M-x customize-group RET hel= lists the options of the modal editing layer,
 =M-x customize-group RET hel-leader= those of the =SPC= leader. Set them with
-~setopt~ anywhere in =init.el=:
+~setopt~ *before* ~(require 'helheim-core)~, which loads Hel. Some of them are
+read only once, while Hel loads (their docstring says "must be set before Hel
+is loaded"), and set later they do nothing until the next start. The others
+may be set anywhere in =init.el=.
 
 #+begin_src emacs-lisp
-(setopt hel-want-zz-scroll-to-center t)
+(setopt hel-want-zz-scroll-to-center t) ; read while Hel loads
+(require 'helheim-core)
 #+end_src
 
 * Switching something off
