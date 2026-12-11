@@ -44,8 +44,9 @@ of one project. Plain =M-x ibuffer= is not grouped: press =f R= there and choose
 | =TAB=                         | Fold / unfold the filter group                   |
 | =C-j= / =C-k=, =z j= / =z k=, =}= / ={= | Next / previous filter group                     |
 | =z f=                         | Jump to a filter group by name                   |
-| =?=                           | Casual menu (needs =helheim-dired=, which installs |
-|                             | Casual; without it =?= describes the mode)         |
+| =?=                           | Casual menu (Casual is installed by =helheim-core=; |
+|                             | if it is disabled, =?= describes the mode). In the |
+|                             | menu "add a filter rule" is on =+=, not on =SPC=     |
 
 ** Customization
 All options are in the =helheim-ibuffer= group
