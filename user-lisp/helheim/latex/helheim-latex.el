@@ -268,10 +268,16 @@ shared with the option's standard value."
     (and programs
          (-all? #'executable-find programs))))
 
+(defun helheim-latex-fragtog-h ()
+  "Turn on `org-fragtog-mode' when the package is installed.
+For `org-mode-hook' on Org 9."
+  (when (fboundp 'org-fragtog-mode)
+    (org-fragtog-mode)))
+
 (defun helheim-latex-setup-preview ()
   "Set up LaTeX previews for the Org that is loaded.
 Org 10: use its `org-latex-preview-mode' to toggle fragments. Org 9:
-use `org-fragtog-mode'. The process and the scale are set with
+use `org-fragtog-mode', if that package is installed. The process and the scale are set with
 `helheim-setopt', so a value the user gave to Org's option is kept. The
 TikZ lines are appended to the header the user has, whatever it is."
   (if (helheim-latex--org-10-p)
@@ -297,17 +303,19 @@ TikZ lines are appended to the header the user has, whatever it is."
     (when helheim-latex-preview-tikz
       (setq-default org-format-latex-header
                     (helheim-latex--with-tikz org-format-latex-header)))
-    (add-hook 'org-mode-hook #'org-fragtog-mode))
+    (add-hook 'org-mode-hook #'helheim-latex-fragtog-h))
   (when (and helheim-latex-preview-at-startup
              (helheim-latex--preview-programs-p))
     (helheim-setopt 'org-startup-with-latex-preview t)))
 
 ;; org-fragtog is for Org 9 only, but which Org gets loaded is not known
-;; when packages are queued, so it is always installed.
-(setup org-fragtog
-  (:install t)
-  (:after org)
-  (helheim-latex-setup-preview))
+;; when packages are queued, so it is installed by default. The preview
+;; setup is a form of its own: with `org-fragtog' in
+;; `helheim-disabled-packages' the previews of Org 10 still work.
+(setup org-fragtog (:install t))
+
+(setup org
+  (:after-load (helheim-latex-setup-preview)))
 
 ;;;; Keys
 

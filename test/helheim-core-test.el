@@ -19,6 +19,7 @@
 ;; Defined by evaluating forms read from the core files; see the Commentary.
 (declare-function helheim-elpaca-recipe-override "helheim-elpaca")
 (declare-function helheim-hel-collection-init "helheim-core")
+(declare-function helheim-latex-fragtog-h "helheim-latex")
 
 (defconst helheim-core-test--root
   (expand-file-name ".." (file-name-directory (or load-file-name
@@ -223,6 +224,28 @@ be ignored without a message."
         (insert-file-contents file)
         (should-not (re-search-forward
                      "^(defvar org-directory[ \t\n]+[^) \t\n]" nil t))))))
+
+(ert-deftest helheim-core-latex-previews-do-not-depend-on-org-fragtog ()
+  "org-fragtog is for Org 9 only.  Its `setup' form only installs it, so
+that listing it in `helheim-disabled-packages' leaves the preview setup
+of Org 10 in place; and on Org 9 a missing package is not an error."
+  (should (equal (helheim-core-test--form "latex/helheim-latex.el"
+                                          'setup 'org-fragtog)
+                 '(setup org-fragtog (:install t))))
+  (should (equal (helheim-core-test--form "latex/helheim-latex.el"
+                                          'setup 'org)
+                 '(setup org (:after-load (helheim-latex-setup-preview)))))
+  (let ((hook (helheim-core-test--form "latex/helheim-latex.el"
+                                       'defun 'helheim-latex-fragtog-h))
+        (called nil))
+    (eval hook t)
+    (cl-letf (((symbol-function 'org-fragtog-mode) nil))
+      (funcall 'helheim-latex-fragtog-h)
+      (should-not called))
+    (cl-letf (((symbol-function 'org-fragtog-mode)
+               (lambda (&rest _) (setq called t))))
+      (funcall 'helheim-latex-fragtog-h)
+      (should called))))
 
 (ert-deftest helheim-core-hashed-backup-file-name ()
   "A backup that goes to an absolute directory gets a 40-character hash name."
