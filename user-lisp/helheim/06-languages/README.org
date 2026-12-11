@@ -1,0 +1,91 @@
+* Language modules
+
+Four small modules, one file each in this directory. Each can be loaded on
+its own. [[file:emacs-lisp/README.org][Emacs Lisp]] and [[file:markdown/README.org][Markdown]] are larger and have a README of their own.
+
+#+begin_src emacs-lisp
+(require 'helheim-cpp)
+(require 'helheim-json)
+(require 'helheim-lua)
+(require 'helheim-sh)
+#+end_src
+
+A module starts a language server through ~helheim-lsp~, which uses the LSP
+client you loaded: [[file:../05-lsp/eglot/README.org][helheim-eglot]] or =helheim-lsp-mode=. Without one of them
+nothing is started. The server program itself is yours to install; with
+=helheim-eglot= a missing one is named once in the echo area.
+
+Tree-sitter grammars that a module names are installed with
+=M-x helheim-install-missing-treesit-grammars=.
+
+** helheim-cpp
+
+C, C++ and Objective-C.
+
+- Language server in C, C++ and Objective-C buffers: =clangd=, or =ccls= when
+  =clangd= is not installed (Eglot). =clangd= runs with
+  =--header-insertion-decorators=0=.
+- Tree-sitter modes (~c-ts-mode~, ~c++-ts-mode~) with the BSD indentation
+  style, 4 columns, and =//= line comments.
+- On Emacs 30 the grammar for CMake is registered.
+
+The indentation defaults are set with ~:setopt~, so your own value wins:
+
+#+begin_src emacs-lisp
+(setopt c-ts-mode-indent-style 'k&r)
+#+end_src
+
+** helheim-json
+
+- Installs [[https://github.com/json-emacs/json-mode][json-mode]]; =.json=, =.jshintrc= and =.jslintrc= files open in
+  ~json-ts-mode~ when its grammar is installed, and in ~json-mode~ otherwise.
+- Language server in JSON buffers. With Eglot, validation is switched on for
+  =vscode-json-language-server=, unless you have set
+  ~eglot-workspace-configuration~ yourself.
+- Keys in ~json-mode~ (Normal state):
+
+| Key   | Action                              |
+|-------+-------------------------------------|
+| =, p=   | Copy the path of the value at point |
+| =, d=   | Kill that path                      |
+| =, t=   | Toggle =true= / =false=                 |
+| =, x=   | Replace the value with =null=         |
+| =, += / =, -= | Increment / decrement the number |
+| =, f=   | Reformat the buffer or the region   |
+
+** helheim-lua
+
+- Indentation of 3 columns, the length of =end=, in ~lua-mode~ and
+  ~lua-ts-mode~ (~lua-indent-level~, ~lua-ts-indent-offset~; set your own with
+  ~setopt~).
+- Registers the Lua grammar; scripts with a =lua= or =luajit= interpreter line
+  open in Lua mode.
+- It starts no language server.
+
+** helheim-sh
+
+Shell scripts.
+
+- Language server (=bash-language-server=) in the dialects it understands.
+- =.env= and =.zunit= files, =bspwmrc= and Zsh completion files open in ~sh-mode~.
+- Registers the Bash grammar.
+- =g o= (~consult-imenu~, with =helheim-search=) groups functions and variables.
+
+Options, in the =helheim-sh= group (=M-x customize-group RET helheim-sh=). Both
+are read each time a shell file is opened, so ~setopt~ works before or after
+the ~require~:
+
+| Option                       | Default            | Meaning                                              |
+|------------------------------+--------------------+------------------------------------------------------|
+| ~helheim-sh-lsp-shells~        | ~(bash sh dash ksh)~ | Dialects (values of ~sh-shell~) that get a server; ~t~: all |
+| ~helheim-sh-lsp-ignored-files~ | dotenv files       | Regexp of file names that get no server, or ~nil~       |
+
+The server and ShellCheck report correct Zsh code as errors, so Zsh is not
+in the list. Dotenv files (=.env=, =.env.local=) are lists of settings, often
+secret ones, and get no server either.
+
+#+begin_src emacs-lisp
+;; Also start the server in Zsh scripts, and nowhere under a secrets folder.
+(setopt helheim-sh-lsp-shells '(bash sh dash ksh zsh)
+        helheim-sh-lsp-ignored-files "\\.env\\(?:\\.[^/]*\\)?\\'\\|/secrets/")
+#+end_src
