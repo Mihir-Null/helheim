@@ -12,6 +12,11 @@
 (eval-when-compile (require 'cl-lib))
 (require 'hel-lib)
 
+;; This file loads on the first use of one of its commands.  Until then
+;; these two lines let `customize-group' find the group, and show it under
+;; `helheim'.
+;;;###autoload (custom-add-load 'helheim "fill-paragraph")
+;;;###autoload (custom-add-load 'helheim-fill-paragraph "fill-paragraph")
 (defgroup helheim-fill-paragraph nil
   "Fill a paragraph to a growing width."
   :group 'helheim

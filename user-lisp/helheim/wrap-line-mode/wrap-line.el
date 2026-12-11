@@ -11,6 +11,11 @@
 ;;
 ;;; Customization
 
+;; This file loads on the first use of one of its commands.  Until then
+;; these two lines let `customize-group' find the group, and show it under
+;; `helheim'.
+;;;###autoload (custom-add-load 'helheim "wrap-line")
+;;;###autoload (custom-add-load 'helheim-wrap-line "wrap-line")
 (defgroup helheim-wrap-line nil
   "Visually wrap long lines at the fill column."
   :group 'helheim

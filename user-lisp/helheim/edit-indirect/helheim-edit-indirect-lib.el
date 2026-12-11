@@ -26,6 +26,11 @@
 
 (require 'edit-indirect)
 
+;; This file loads on the first use of one of its commands.  Until then
+;; these two lines let `customize-group' find the group, and show it under
+;; `helheim'.
+;;;###autoload (custom-add-load 'helheim "helheim-edit-indirect-lib")
+;;;###autoload (custom-add-load 'helheim-edit-indirect "helheim-edit-indirect-lib")
 (defgroup helheim-edit-indirect nil
   "Edit a region in a separate buffer."
   :group 'helheim

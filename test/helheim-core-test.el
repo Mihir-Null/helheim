@@ -188,6 +188,36 @@
           (should (equal custom-enabled-themes '(wombat tango))))
       (mapc #'disable-theme custom-enabled-themes))))
 
+;;; Customize groups
+
+(ert-deftest helheim-core-lazy-groups-are-found-from-the-helheim-group ()
+  "Three libraries define their group only when a command loads them.
+Their autoloads tell Customize which file to load, so that the group
+`helheim' lists them without that."
+  (skip-unless (locate-library "edit-indirect"))
+  (let* ((directory (make-temp-file "helheim-core-test-autoloads" t))
+         ;; A new file: `loaddefs-generate' skips sources older than it.
+         (autoloads (expand-file-name "autoloads.el" directory))
+         (groups '(helheim-edit-indirect helheim-fill-paragraph
+                   helheim-wrap-line)))
+    (unwind-protect
+        (let ((inhibit-message t))
+          (loaddefs-generate
+           (mapcar #'helheim-core-test--file
+                   '("edit-indirect" "fill-paragraph" "wrap-line-mode"))
+           autoloads)
+          (load autoloads nil t)
+          (dolist (group groups)
+            (should (get group 'custom-loads)))
+          (custom-load-symbol 'helheim)
+          (dolist (group groups)
+            (should (assq group (get 'helheim 'custom-group))))
+          (dolist (option '(helheim-edit-indirect-dedent
+                            +flex-fill-paragraph-max-extra
+                            +wrap-line-width))
+            (should (custom-variable-p option))))
+      (delete-directory directory t))))
+
 ;;; Startup colors
 
 (defvar helheim-startup-colors-file)
