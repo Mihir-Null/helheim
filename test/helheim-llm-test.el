@@ -51,7 +51,10 @@ says whether Emacs pretends to be a daemon."
   ;; The package's own autoloads are absent in batch; this one is ours.
   (should (commandp 'agent-shell-send-dwim))
   (should (autoloadp (symbol-function 'agent-shell-send-dwim)))
-  (should (locate-library (nth 1 (symbol-function 'agent-shell-send-dwim))))
+  (should (equal (nth 1 (symbol-function 'agent-shell-send-dwim)) "agent-shell"))
+  ;; agent-shell is not part of every profile.
+  (when (locate-library "agent-shell")
+    (should (locate-library (nth 1 (symbol-function 'agent-shell-send-dwim)))))
   (should (null agent-shell-display-action))
   (should (member helheim-agent-shell-display-rule display-buffer-alist)))
 
