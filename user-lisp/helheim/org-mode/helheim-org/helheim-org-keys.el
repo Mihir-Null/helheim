@@ -46,10 +46,7 @@
         ", t"   '("rotate todo state" . org-todo)
         ", l"   '("links" . helheim-org-link-map)
         ", i"   '("insert" . helheim-org-insert-map)
-        ", n"   (cons "node"
-                      (define-keymap
-                        "a"  'org-toggle-archive-tag ;; C-c C-x a
-                        "c"  'org-clone-subtree-with-time-shift))
+        ", n"   '("node" . helheim-org-node-map)
         ", p"   'org-paste-special
         ", x"   (cons "other"
                       (define-keymap
@@ -62,10 +59,11 @@
         "C-c y v"  'org-copy-visible
         ;; Toggle
         "C-c t i"  'org-link-preview
+        ;; "l" for links and "M" for math, like in Markdown buffers.
         "C-c t l"  '("show links targets" . org-toggle-link-display)
         "C-c t f"  '("table formula debugger" . org-table-toggle-formula-debugger)
         "C-c t o"  '("table coordinate overlays" . org-table-toggle-coordinate-overlays)
-        "C-c t l"  '("latex preview" . org-latex-preview))
+        "C-c t M"  '("latex preview" . org-latex-preview))
       (:unbind
         "C-c '"   ;; `org-edit-special' — moved to ,' and z'
         "C-c ,"   ;; `org-priority'     — moved to ,i,
@@ -87,6 +85,11 @@
   "a"  '("insert all links" . org-insert-all-links)
   "u"  '("update id locations" . org-id-update-id-locations))
 
+(defvar-keymap helheim-org-node-map
+  :prefix 'helheim-org-node-map
+  "a"  'org-toggle-archive-tag ;; C-c C-x a
+  "c"  'org-clone-subtree-with-time-shift)
+
 (defvar-keymap helheim-org-insert-map
   :prefix 'helheim-org-insert-map
   ","  'org-priority
@@ -100,8 +103,10 @@
   "T"  '("inactive time stamp" . org-time-stamp-inactive)
   "d"  '("deadline" . org-deadline)
   "s"  '("schedule" . org-schedule)
-  ;; tags
-  "q"  '("set tags" . org-set-tags-command))
+  ;; tags. helheim-org-node rebinds "q" to its own command, which adds
+  ;; tags one by one; "Q" always edits the whole tag list.
+  "q"  '("set tags" . org-set-tags-command)
+  "Q"  '("set tags" . org-set-tags-command))
 
 (setup dired
   (:after-load
@@ -132,7 +137,7 @@
         "C"   'org-agenda-goto-calendar ;; `org-agenda-convert-date'
 
         "SPC" 'org-agenda-show-and-scroll-up ;; or 'org-agenda-show
-        "s"   'org-save-all-org-buffers
+        "S"   'org-save-all-org-buffers ;; was `org-agenda-sunrise-sunset'
 
         ;; Quit / refresh
         "q"   'org-agenda-quit
@@ -160,7 +165,13 @@
         "D"   'org-agenda-deadline
         "n"   'org-agenda-add-note
         ", n" 'org-agenda-add-note
-        "?"   'casual-agenda-tmenu ;; was `org-agenda-show-the-flagging-note'
+        ;; Casual is installed by helheim-core. Without it the key keeps
+        ;; its Org meaning.
+        "?"   `(menu-item "" casual-agenda-tmenu
+                          :filter ,(lambda (command)
+                                     (if (fboundp command)
+                                         command
+                                       'org-agenda-show-the-flagging-note)))
 
         ;; ;; Filtering
         ;; "f" 'org-agenda-filter-by-tag

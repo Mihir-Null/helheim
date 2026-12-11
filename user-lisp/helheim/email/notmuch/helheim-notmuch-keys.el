@@ -8,19 +8,23 @@
   (hel-set-initial-state 'notmuch-tree-mode   'emacs)
   (hel-set-initial-state 'notmuch-show-mode   'emacs)
 
-  (setq notmuch-tagging-keys
-        `(("a" notmuch-archive-tags "Archive")
-          ("u" notmuch-show-mark-read-tags "Mark as read")
-          ("f" ("+flagged") "Flagged")
-          ("d" ,(notmuch-tag-change-list
-                 (-concat +notmuch-delete-tags notmuch-archive-tags))
-           "Delete")
-          ("t" ,(notmuch-tag-change-list
-                 (-concat +notmuch-delete-tags notmuch-archive-tags))
-           "Trash")
-          ("s" ,(notmuch-tag-change-list
-                 (-concat +notmuch-spam-tags notmuch-archive-tags))
-           "Spam")))
+  ;; Only while the option has Notmuch's own value: a list the user set
+  ;; before Notmuch was loaded is theirs.
+  (when (equal notmuch-tagging-keys
+               (eval (car (get 'notmuch-tagging-keys 'standard-value)) t))
+    (setq notmuch-tagging-keys
+          `(("a" notmuch-archive-tags "Archive")
+            ("u" notmuch-show-mark-read-tags "Mark as read")
+            ("f" ("+flagged") "Flagged")
+            ("d" ,(notmuch-tag-change-list
+                   (-concat +notmuch-delete-tags notmuch-archive-tags))
+             "Delete")
+            ("t" ,(notmuch-tag-change-list
+                   (-concat +notmuch-delete-tags notmuch-archive-tags))
+             "Trash")
+            ("s" ,(notmuch-tag-change-list
+                   (-concat +notmuch-spam-tags notmuch-archive-tags))
+             "Spam"))))
 
   ;; For `notmuch-tag-jump'
   (setq notmuch-tag-jump-reverse-key "m")
@@ -262,5 +266,5 @@
       "m"     '("Choose mime of part" . notmuch-show-choose-mime-of-part))))
 
 ;;; .
-(provide 'helheim-notmuch '(keys))
+(provide 'helheim-notmuch-keys)
 ;;; helheim-notmuch-keys.el ends here

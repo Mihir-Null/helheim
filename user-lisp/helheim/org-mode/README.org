@@ -15,3 +15,34 @@ For me, Org-mode with bidirectional links (provided by [[https://www.orgroam.com
 daily notes, and the ability to [[https://orgmode.org/manual/Attachments.html][attach files]] to outline nodes split life into
 "before" and "after": the first knowledge system I've kept for more than three
 years instead of abandoning in weeks.
+
+* Modules
+
+| Module                     | What it adds                                        |
+|----------------------------+-----------------------------------------------------|
+| [[file:helheim-org/README.org][helheim-org]]                | Org itself: keys, attachments, looks, agenda keys   |
+| [[file:helheim-org-node/README.org][helheim-org-node]]           | Nodes and backlinks (org-node), generated agenda files |
+| [[file:helheim-daily-notes/README.org][helheim-daily-notes]]        | One note per day                                    |
+
+* Loading order
+
+#+begin_src emacs-lisp
+;; 1. Where the notes are. The modules read it while they load.
+(setopt org-directory "~/notes/")
+
+;; 2. helheim-org first, then the modules you want.
+(require 'helheim-org)
+(require 'helheim-org-node)
+(require 'helheim-daily-notes)
+
+;; 3. Your own Org settings, so that they win over the modules' defaults.
+(setopt org-todo-keywords '((sequence "TODO" "|" "DONE")))
+#+end_src
+
+- ~org-directory~ must be set *before* the modules: the attachment folder, the
+  daily notes directory and the directories org-node watches are derived from
+  it when the modules load. If it is not set, Org's default =~/org= is used.
+- ~org-modules~ may be set before or after; =helheim-org= adds ~org-attach~ to it
+  by itself.
+- Everything else is best set *after* the ~require~ lines: a module sets its
+  defaults when it is loaded and would overwrite an earlier value.

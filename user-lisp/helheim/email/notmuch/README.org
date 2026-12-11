@@ -190,7 +190,32 @@ cat $XDG_STATE_HOME/msmtp/msmtp.log
 (require 'helheim-notmuch)
 #+end_src
 
+** Customization
+
+The options are in the =helheim-notmuch= customize group.
+
+- ~helheim-notmuch-attachment-directory~ ::
+  Directory offered first when you save an attachment. Default: =~/Downloads/=.
+  If it does not exist, or the option is =nil=, the buffer's own directory is
+  used.
+
+- ~+notmuch-delete-tags~, ~+notmuch-spam-tags~ ::
+  Tag changes of the delete and spam commands. Defaults: =("+trash")= and
+  =("+spam")=. Set them before Notmuch is loaded: the entries of the tag menu
+  (=m=) are built from them at that moment.
+
+- ~notmuch-tagging-keys~ ::
+  The tag menu. The module replaces Notmuch's default list with its own; a list
+  you set yourself before Notmuch is loaded is kept.
+
+- ~sendmail-program~ is set to =msmtp= only when =msmtp= is installed.
+
 ** Usage
+*** Compose
+
+=c= composes a mail; with a prefix argument it asks for the From address.
+=M-x +notmuch-compose= always asks.
+
 *** Open =text/html= mime part in external browser
 
 Use =v= or =,v= in a Notmuch show buffer. If you get a file not found error,

@@ -1,15 +1,34 @@
 ;;; helheim-notmuch.el            -*- lexical-binding: t; no-byte-compile: t -*-
 ;;; Customizing
 
+(defgroup helheim-notmuch nil
+  "Helheim's Notmuch configuration."
+  :group 'helheim
+  :prefix "helheim-notmuch-")
+
 (defcustom +notmuch-delete-tags '("+trash")
-  "Tags applied to mark email for deletion."
+  "Tags applied to mark email for deletion.
+The delete commands read it each time. The \"d\" and \"t\" entries of
+the tag menu (`notmuch-tagging-keys') are built from it when Notmuch
+is loaded, so set it before that."
   :type '(repeat string)
-  :group 'notmuch)
+  :group 'helheim-notmuch)
 
 (defcustom +notmuch-spam-tags '("+spam")
-  "Tags applied to mark email as spam."
+  "Tags applied to mark email as spam.
+The \"s\" entry of the tag menu (`notmuch-tagging-keys') is built from
+it when Notmuch is loaded, so set it before that."
   :type '(repeat string)
-  :group 'notmuch)
+  :group 'helheim-notmuch)
+
+(defcustom helheim-notmuch-attachment-directory "~/Downloads/"
+  "Directory offered first when you save an attachment of a message.
+It becomes the `default-directory' of the buffers that show a message.
+When the directory does not exist, or the value is nil, those buffers
+keep the directory they would have anyway."
+  :type '(choice (const :tag "Leave `default-directory' alone" nil)
+                 directory)
+  :group 'helheim-notmuch)
 
 ;;; Config
 
@@ -35,13 +54,15 @@
            message-kill-buffer-on-exit t
            message-send-mail-function 'message-send-mail-with-sendmail
            send-mail-function 'sendmail-send-it
-           sendmail-program (executable-find "msmtp")
            message-sendmail-f-is-evil nil
            ;; Use the 'From' header to tell msmtp which account to use
            mail-specify-envelope-from t
            mail-envelope-from 'header
            message-sendmail-envelope-from 'header
            notmuch-fcc-dirs nil)
+  ;; Without msmtp keep the sendmail program Emacs found by itself.
+  (when-let* ((msmtp (executable-find "msmtp")))
+    (:setopt sendmail-program msmtp))
   (:setopt notmuch-show-logo nil
            ;; notmuch-hello-sections
            ;; notmuch-hello-thousands-separator
@@ -76,9 +97,8 @@
           notmuch-search-mode-hook
           notmuch-tree-mode-hook
           notmuch-show-mode-hook) helheim-notmuch-setup-revert-function-h)
-  (:hook 'notmuch-show-mode-hook 'helheim-notmuch-show-setup-default-directory-h)
-  (:hook 'notmuch-show-mode-hook (lambda ()
-                                   (setq-local fill-column notmuch-wash-wrap-lines-length)))
+  (:hook notmuch-show-mode-hook (helheim-notmuch-show-setup-default-directory-h
+                                 helheim-notmuch-show-setup-fill-column-h))
   (:after-load
     (advice-add 'notmuch-tree-quit :after #'helheim-notmuch-kill-buffer-a)
     (advice-add 'notmuch-bury-or-kill-this-buffer :after #'helheim-notmuch-kill-buffer-a)
@@ -90,9 +110,18 @@
                                        (notmuch-refresh-this-buffer))))
 
 (defun helheim-notmuch-show-setup-default-directory-h ()
-  "Set the `defult-directory' for notmuch show buffer.
-It is used as the default directory when you save email attachments."
-  (setq default-directory "~/Downloads/"))
+  "Set the `default-directory' for notmuch show buffer.
+It is used as the default directory when you save email attachments.
+See `helheim-notmuch-attachment-directory'."
+  (when (and helheim-notmuch-attachment-directory
+             (file-directory-p helheim-notmuch-attachment-directory))
+    (setq default-directory
+          (file-name-as-directory
+           (expand-file-name helheim-notmuch-attachment-directory)))))
+
+(defun helheim-notmuch-show-setup-fill-column-h ()
+  "Make `fill-column' match the width Notmuch wraps message text to."
+  (setq-local fill-column notmuch-wash-wrap-lines-length))
 
 (defun helheim-notmuch-kill-buffer-a (&rest _)
   "Update previous buffer when quit from current to reflect changes."

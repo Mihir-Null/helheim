@@ -354,5 +354,5 @@ the minibuffer."
         (user-error "Not inside math, and `%c' opens no fragment" char)))))
 
 ;;; .
-(provide 'helheim-latex '(lib))
+(provide 'helheim-latex-lib)
 ;;; helheim-latex-lib.el ends here

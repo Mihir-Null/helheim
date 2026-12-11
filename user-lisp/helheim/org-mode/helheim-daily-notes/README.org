@@ -14,20 +14,38 @@ or folders; just put it in your daily note. You'll find how revealing it is.
 (require 'helheim-daily-notes)
 #+end_src
 
+Set ~org-directory~ before the module is loaded if the notes are not in =~/org=:
+the default directory of the daily notes is derived from it.
+
 ** Hacks
 
-- ~org-default-notes-file~ is set to today's daily note, so ~org-capture~ lands
-  there for templates that do not specify a target file.
+- ~org-default-notes-file~ is set to today's daily note each time ~org-capture~
+  looks up its target, so capture templates that do not name a target file land there,
+  also when Emacs has been running since yesterday. Turn this off with
+  ~helheim-daily-notes-capture-to-daily~.
 
 ** Usage
 
-- =SPC n d= ::
+- =SPC n d= (~helheim-daily-note~) ::
   Open today's daily note. With =M-u=, interactively choose a date and open the
-  daily note for that date.
+  daily note for that date. Days that already have a note are highlighted in
+  the calendar.
 
-- =[[= / =]]= :: Switch to the *next* / *previous* daily note.
+- =]]= / =[[= :: Switch to the *next* / *previous* daily note. With a count, move
+  that many notes; days without a note are not counted.
+
+A daily note is a file named after its date (=2026-12-31.org=) in the daily
+directory or below it. Other Org files there (an =index.org=, a sync-conflict
+copy) are not daily notes: they are skipped and do not get the =]]= / =[[= keys.
 
 ** Customization
 
-- ~helheimg-daily-directory~ ::
-  Directory where daily notes are stored. Must be set with ~setopt~.
+The options are in the =helheim-daily-notes= customize group.
+
+- ~helheim-daily-notes-directory~ ::
+  Directory where daily notes are stored. Default: =daily/= in ~org-directory~.
+  It was called ~helheimg-daily-directory~; the old name still works.
+
+- ~helheim-daily-notes-capture-to-daily~ ::
+  When non-nil (the default), ~org-capture~ uses today's daily note as the
+  default notes file. Set it to =nil= to keep your own ~org-default-notes-file~.

@@ -1,8 +1,12 @@
 ;;; helheim-notmuch-lib.el                            -*- lexical-binding: t -*-
 ;;; Code:
 
+(require 'dash)
 (require 'hel)
 (require 'notmuch)
+
+;; Options of the base module `helheim-notmuch', always loaded first.
+(defvar +notmuch-delete-tags)
 
 ;; v
 (defun helheim-notmuch-toggle-selection ()
@@ -52,7 +56,7 @@
 
 ;; zo
 (defun +notmuch-show-unfold-message ()
-  "Open current message."
+  "Unfold (open) the current message."
   (interactive)
   (notmuch-show-message-visible (notmuch-show-get-message-properties) t)
   ;; (force-window-update)
@@ -60,7 +64,7 @@
 
 ;; zc
 (defun +notmuch-show-fold-message ()
-  "Open current message."
+  "Fold (close) the current message."
   (interactive)
   (notmuch-show-message-visible (notmuch-show-get-message-properties) nil)
   ;; (force-window-update)
@@ -68,6 +72,7 @@
 
 ;; zr
 (defun +notmuch-show-open-all-messages ()
+  "Unfold every message of the thread."
   (interactive)
   (save-excursion
     (goto-char (point-min))
@@ -77,6 +82,7 @@
 
 ;; zm
 (defun +notmuch-show-close-all-messages ()
+  "Fold every message of the thread."
   (interactive)
   (save-excursion
     (goto-char (point-min))
@@ -91,30 +97,30 @@
 
 (defun helheim-notmuch-next-button-or-open-message ()
   (interactive)
-  (setf (point) (min (save-excursion
-                       (forward-button 1 nil nil t)
-                       (point))
-                     (save-excursion
-                       (notmuch-show-next-open-message)
-                       (point)))))
+  (goto-char (min (save-excursion
+                    (forward-button 1 nil nil t)
+                    (point))
+                  (save-excursion
+                    (notmuch-show-next-open-message)
+                    (point)))))
 
 (defun helheim-notmuch-previous-button-or-open-message ()
   (interactive)
-  (setf (point) (max (save-excursion
-                       (backward-button 1 nil nil t)
-                       (point))
-                     (save-excursion
-                       (notmuch-show-previous-open-message)
-                       (point)))))
+  (goto-char (max (save-excursion
+                    (backward-button 1 nil nil t)
+                    (point))
+                  (save-excursion
+                    (notmuch-show-previous-open-message)
+                    (point)))))
 
 ;;;; Delete
 
 (defun +notmuch-search-delete ()
-  "Mark message as deleted."
+  "Mark the thread as deleted and move to the next one."
   (interactive)
   (notmuch-search-tag (notmuch-tag-change-list
                        (-concat +notmuch-delete-tags notmuch-archive-tags)))
-  (notmuch-tree-next-message))
+  (notmuch-search-next-thread))
 
 (defun +notmuch-tree-delete ()
   "Mark message as deleted."
@@ -144,16 +150,19 @@
 ;;;; Flagged
 
 (defun +notmuch-search-flagged ()
+  "Flag the thread and move to the next one."
   (interactive)
   (notmuch-search-tag '("+flagged"))
-  (notmuch-tree-next-message))
+  (notmuch-search-next-thread))
 
 (defun +notmuch-tree-flagged ()
+  "Flag the message and move to the next one."
   (interactive)
   (notmuch-tree-tag '("+flagged"))
   (notmuch-tree-next-message))
 
 (defun +notmuch-show-flagged ()
+  "Flag the message and show the next thread."
   (interactive)
   (notmuch-show-tag '("+flagged"))
   (notmuch-show-next-thread-show))
@@ -162,7 +171,9 @@
 
 ;;;###autoload
 (defun +notmuch-compose ()
-  "Compose new mail"
+  "Compose a new mail, choosing the From address among your addresses.
+It is not bound to a key: \"c\" runs `notmuch-mua-new-mail', which asks
+for the address when called with a prefix argument."
   (interactive)
   (notmuch-mua-mail
    nil nil
@@ -171,5 +182,5 @@
                (completing-read "From: " (notmuch-user-emails)))))))
 
 ;;; .
-(provide 'helheim-notmuch '(lib))
+(provide 'helheim-notmuch-lib)
 ;;; helheim-notmuch-lib.el ends here

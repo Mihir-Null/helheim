@@ -1,9 +1,50 @@
 ;;; helheim-org-node.el           -*- lexical-binding: t; no-byte-compile: t -*-
 ;;; Customization
 
+;; Org's own default, for an init file that does not set it before this
+;; module is loaded.
+(defvar org-directory "~/org")
+
+(defgroup helheim-org-node nil
+  "Helheim's org-node configuration."
+  :group 'helheim
+  :prefix "helheim-org-node-")
+
+(defcustom helheim-org-node-manage-agenda-files t
+  "Whether `org-agenda-files' is generated from the files org-mem knows.
+When non-nil, `org-agenda-files' is replaced after every full scan of
+org-mem with the files that have something for the agenda: an open TODO
+entry, a schedule, a deadline or an active timestamp. Anything else you
+put into `org-agenda-files' is lost; list files that must always be
+there in `helheim-org-node-extra-agenda-files'.
+
+Set it to nil to manage `org-agenda-files' yourself.
+
+Which files and entries count is decided by the functions in
+`helheim-org-mem-agenda-ignored-file-p' and
+`helheim-org-mem-agenda-entry-p'."
+  :group 'helheim-org-node
+  :type 'boolean)
+
+(defcustom helheim-org-node-extra-agenda-files nil
+  "Files and directories that are always added to `org-agenda-files'.
+Use it for agenda files outside the directories org-mem watches, or for
+files that must be in the agenda whatever they contain. It has no
+effect when `helheim-org-node-manage-agenda-files' is nil."
+  :group 'helheim-org-node
+  :type '(repeat (file :tag "File or directory")))
+
+(defcustom helheim-org-node-inactive-todo-states '("MAYBE" "READ")
+  "TODO states that do not make a file an agenda file.
+An entry in one of these states is not a reason to put its file into
+`org-agenda-files'. The done states of `org-todo-keywords' (the ones
+after the \"|\") never are, so they need not be listed here."
+  :group 'helheim-org-node
+  :type '(repeat (string :tag "Keyword")))
+
 (defcustom helheim-org-node-visit-backlink-in-another-window nil
   "When non-nil \"RET\" in backlinks buffer opens target in another window."
-  :group 'helheim
+  :group 'helheim-org-node
   :type 'boolean
   :set (lambda (symbol value)
          (set-default symbol value)
@@ -41,7 +82,7 @@
         ;; notes
         "C-c n b"  '("backlinks buffer" . helheim-org-node-backlinks-buffer)
         "C-c n i"  '("add ID" . org-node-nodeify-entry)
-        "C-c n I"  '("add ID and ignore" . helheimg-org-node-create-ignored-node)
+        "C-c n I"  '("add ID and ignore" . helheim-org-node-create-ignored-node)
         "C-c n w"  '("refile node" . org-node-refile) ;; "C-c C-w" is `org-refile'
         ;; "C-c n I"  'org-node-insert-include ;; TODO. Not yet a good command.
         ))
@@ -50,7 +91,7 @@
       (:bind
         "a"  '("add alias" . org-node-add-alias)
         "i"  '("add ID" . org-node-nodeify-entry) ; "ii" - insert ID
-        "I"  '("add ID and ignore" . helheimg-org-node-create-ignored-node)
+        "I"  '("add ID and ignore" . helheim-org-node-create-ignored-node)
         "q"  '("add tags" . org-node-set-tags-here))) ;; or `org-node-add-tags'
     ;; "C-c l" or ",l"
     (:keymap helheim-org-link-map
@@ -82,7 +123,7 @@
              org-node-filter-fn 'helheim-org-node-filter-p)
     ;; We have this information in ID.
     (remove-hook 'org-node-creation-hook #'org-node-ensure-crtime-property)
-    (add-hook 'org-mem-post-full-scan-functions #'helheim-set-agenda-files)
+    (add-hook 'org-mem-post-full-scan-functions #'helheim-org-node-set-agenda-files)
     (org-mem-updater-mode)
     (org-node-cache-mode)))
 
@@ -97,7 +138,7 @@
 ;;             ;; subdirectory, with filenames such as "2024-11-18.org".
 ;;             ;; This is actually a sequence of files, not sequence of ID-nodes.
 ;;             (org-node-seq-def-on-filepath-sort-by-basename
-;;              "d" "Dailies" helheimg-org-daily-directory))))
+;;              "d" "Dailies" helheim-daily-notes-directory))))
 
 ;;;; Backlinks drawers
 

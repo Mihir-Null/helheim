@@ -1,8 +1,34 @@
 * helheim-org
 ** Enable
 #+begin_src emacs-lisp
+(setopt org-directory "~/notes/") ; before the module, see below
 (require 'helheim-org)
 #+end_src
+
+~org-directory~ is read when the Org modules are loaded (attachment folder,
+daily notes, the directories org-node watches), so set it *before* the
+~require~ lines. Without it Org's default =~/org= is used. Options that this
+module sets itself, such as ~org-todo-keywords~, are set *after* the ~require~.
+
+** Which Org is installed
+
+The module installs Org from its development branch (Org 10), not the Org that
+ships with Emacs: the math preview of =helheim-code-cells= and =helheim-latex=
+use the preview code of Org 10.
+
+The branch moves. To stay on a commit you have tested, pin it with
+~helheim-package-recipes~ before ~helheim-core~ is loaded, then update on
+purpose by changing the commit:
+
+#+begin_src emacs-lisp
+(setopt helheim-package-recipes
+        '((org :ref "854189e6fc61fd027cb040d9769f62324ea4bd69")))
+#+end_src
+
+A recipe change does not touch an Org that is already installed: delete its
+source and build directories (under =var/elpaca/=) and restart Emacs. The same
+option takes a release tag, for example ~:tag "release_9.8.13"~; with Org 9
+the code-cells math preview is not available.
 
 ** Hacks
 
@@ -25,10 +51,40 @@
    ╰─╴20250322T131856/
   #+end_example
 
+- A link to an attachment opens even when no attachment command has been used
+  yet in the session: ~org-attach~ is loaded together with Org.
+
 ** Customization
 
-- ~prettify-symbols-mode~ is enabled in Org-mode buffers. To disable remove
-  the coresponding hook:
+The options are in the =helheim-org= customize group
+(=M-x customize-group RET helheim-org=).
+
+- ~helheim-org-heading-padding~ ::
+  Height of the space between the stars and the heading text. Default: =1.6=;
+  =nil= turns the extra padding off. Set it with ~setopt~.
+
+- ~helheim-org-todo-keyword-symbols~ ::
+  The glyph shown in place of each TODO keyword, an alist of
+  =(KEYWORD . CHARACTER)=. The defaults need a [[https://www.nerdfonts.com/][Nerd Font]]. When you change
+  ~org-todo-keywords~, change this list too; =nil= shows the keywords as text.
+
+  #+begin_src emacs-lisp
+  (setopt org-todo-keywords '((sequence "TODO" "DOING" "|" "DONE"))
+          helheim-org-todo-keyword-symbols '(("TODO" . ?☐)
+                                             ("DOING" . ?▶)
+                                             ("DONE" . ?☑)))
+  #+end_src
+
+- ~helheim-org-block-symbols~ ::
+  The same for block keywords (=#+begin_src= and so on); =nil= shows them as
+  text.
+
+- ~helheim-org-image-width-fraction~ ::
+  Width of inline images that have no width attribute, as a fraction of
+  ~fill-column~. Default: =0.85=. =nil= leaves ~org-image-actual-width~ alone.
+
+- ~prettify-symbols-mode~ is enabled in Org-mode buffers. To switch off one
+  part of it, remove the hook:
 
   #+begin_src emacs-lisp
   (remove-hook 'org-mode-hook 'helheim-org-prettify-todo-keywords)
@@ -52,7 +108,7 @@ Keys that are worth mentioning (for others see =helheim-org-keys= file):
 - =gp= (~consult-org-heading~) ::
 - =gx= (~org-open-at-point~) ::
 
-- =gn= / =gN= or =[l= / =]l= :: Jump over links
+- =gn= / =gN= or =]l= / =[l= :: Jump to the next / previous link
 
 - =SPC t= (=C-c t=) :: common prefix for toggable features
 
@@ -68,26 +124,19 @@ Keys that are worth mentioning (for others see =helheim-org-keys= file):
 
 *** Keys available everywhere
 
-| =SPC n n= | Open or create a node                     |
-| =SPC n b= | Backlinks buffer for current node         |
-| =SPC n r= | Open random node                          |
-| =SPC n /= | Search across all files known to org-node |
+| =SPC n a= | ~org-agenda~     |
+| =SPC n c= | ~org-capture~    |
+| =SPC n S= | ~org-store-link~ |
 
-**** Org-node Maintenance
+The keys of the other Org modules are listed in their own READMEs:
+[[file:../helheim-org-node/README.org][helheim-org-node]] (=SPC n n=, =SPC n b=, =SPC n x= ...),
+and [[file:../helheim-daily-notes/README.org][helheim-daily-notes]] (=SPC n d=).
 
-| =SPC n x x= | Reset org-mem cache                      |
-| =SPC n x t= | List nodes with duplicate titles         |
-| =SPC n x d= | List dead (broken) ID links              |
-| =SPC n x p= | List ~org-mem~ problems                    |
-| =SPC n x l= | Run ~org-lint~ on all known Org files      |
-| =SPC n x f= | List all node files                      |
-| =SPC n x r= | List reflinks                            |
-| =SPC n x a= | Rename asset file and update links to it |
+*** Org-mode buffer: key tables
 
-*** Org-mode buffer
-
-| =g n= / =g N= or =[l= / =]l= | jump over links   |
-| =g x=                  | ~org-open-at-point~ |
+| =g n= / =g N= or =] l= / =[ l= | Next / previous link |
+| =g x=                      | ~org-open-at-point~    |
+| =g p=                      | ~consult-org-heading~  |
 
 -----------------------------
 
@@ -97,62 +146,81 @@ Keys that are worth mentioning (for others see =helheim-org-keys= file):
 | =, #=     | ~org-update-statistics-cookies~                                       |
 | =, p=     | ~org-paste-special~                                                   |
 | =, a=     | Attachment dispatcher                                               |
-| =, e=     | Expoft dispatcher                                                   |
+| =, e=     | Export dispatcher                                                   |
 | =, t=     | Rotate =TODO= state                                                   |
 | =, RET=   | ~org-ctrl-c-ret~                                                      |
 | =SPC y v= | Copy the selection the same as it displayed on the screen.          |
 
-**** Notes (=C-c n=)
-
-| =SPC n b= | Backlinks buffer for node at point                      |
-| =SPC n i= | Add ID to heading — make it a node                     |
-| =SPC n I= | Add ID and =ROAM_EXCLUDE= properties — don't make a node |
-| =SPC n w= | Refile node                                             |
-
 **** Insert (=, i=)
 
-| =, i ,= | ~org-priority~                                            |
-| =, i a= | Add alias to current node                               |
-| =, i e= | ~org-set-effort~                                          |
-| =, i n= | ~org-add-note~                                            |
-| =, i m= | ~yank-media~                                              |
-| =, i i= | Add ID to heading — make it a node                     |
-| =, i I= | Add ID and =ROAM_EXCLUDE= properties — don't make a node |
-| =, i p= | Set nodes property                                      |
-| =, i q= | Add tags to current node                                |
-| =, i Q= | Set tags of current node                                |
+| =, i ,= | ~org-priority~                                              |
+| =, i e= | ~org-set-effort~                                            |
+| =, i l= | Insert link                                               |
+| =, i n= | ~org-add-note~                                              |
+| =, i m= | ~yank-media~                                                |
+| =, i p= | Set a property                                            |
+| =, i q= | Set tags (with =helheim-org-node=: add tags one by one)     |
+| =, i Q= | Set tags: edit the whole tag list (~org-set-tags-command~) |
 
 | =, i t= | Insert a time stamp            |
 | =, i T= | Insert an inactive time stamp. |
 | =, i d= | Insert =DEADLINE=                |
 | =, i s= | Insert =SCHEDULE=                |
 
-**** Links (=, l=)
+**** Links (=, l= or =SPC l=)
 
-| =, l n= | Insert link to node                     |
-| =, l t= | Insert node translusion                 |
-| =, l y= | Insert node translusion as subtree      |
-| =, l s= | Store a link to the current location    |
-| =, l a= | ~org-insert-all-links~                    |
-| =, l u= | Update all ID locations — repare links |
+| =, l l= | Insert link (DWIM, see above)            |
+| =, l i= | Insert the last stored link              |
+| =, l s= | Store a link to the current location     |
+| =, l a= | ~org-insert-all-links~                     |
+| =, l u= | Update all ID locations — repair links |
+
+=SPC l= is the language-server prefix in code buffers. In Org it is this
+links menu, so the "start server" key (=SPC l RET=) is deliberately absent
+here; ~helheim-eglot-start-key-excluded-modes~ lists the modes where it is.
 
 **** Node (=, n=) — subtree
 
 | =, n a= | ~org-toggle-archive-tag~            |
 | =, n c= | ~org-clone-subtree-with-time-shift~ |
 
+**** Other (=, x=)
+
+| =, x <= | Restrict the agenda to this subtree (~org-agenda-set-restriction-lock~) |
+| =, x >= | Remove the restriction                                               |
+
 **** Toggle (=SPC t=)
 
-| =SPC t i= | ~org-link-preview~                     |
+| =SPC t i= | ~org-link-preview~ (inline images)     |
 | =SPC t l= | ~org-toggle-link-display~              |
+| =SPC t M= | ~org-latex-preview~ (LaTeX math)       |
 | =SPC t f= | ~org-table-toggle-formula-debugger~    |
 | =SPC t o= | ~org-table-toggle-coordinate-overlays~ |
 
+=l= is for links and =M= for math, as in Markdown buffers.
+
 *** Agenda buffer
 
-| Helheim | Org       | Command                  |
-|---------+-----------+--------------------------|
-| =j= / =k=   | =down= / =up= |                          |
-| =c=       | =k=         | ~org-agenda-capture~       |
-| =C=       | =c=         | ~org-agenda-goto-calendar~ |
-|         | =C=         | ~org-agenda-convert-date~  |
+The agenda starts in Emacs state.
+
+| Helheim   | Org       | Command                              |
+|-----------+-----------+--------------------------------------|
+| =j= / =k=     | =down= / =up= | Next / previous line                 |
+| =h= / =l=     | =b= / =f=     | Earlier / later                      |
+| =.=         | =.=         | Go to today                          |
+| =c=         | =k=         | ~org-agenda-capture~                   |
+| =C=         | =c=         | ~org-agenda-goto-calendar~             |
+| =t=         | =t=         | Change the TODO state                |
+| =s=         | =C-c C-s=   | ~org-agenda-schedule~                  |
+| =D=         | =C-c C-d=   | ~org-agenda-deadline~                  |
+| =S=         | =C-x C-s=   | Save all Org buffers                 |
+| =T=         | =:=         | Set tags                             |
+| =p= or =, ,=  | =,=         | Set the priority                     |
+| =r=         | =C-c C-w=   | Refile                               |
+| =A=         | =a=         | Archive                              |
+| =n= or =, n=  | =z=         | Add a note                           |
+| =m= / =u= / =B= | =m= / =u= / =B= | Mark / unmark / bulk action          |
+| =I= / =O= / =X= | =I= / =O= / =X= | Clock in / out / cancel              |
+| =g r=       | =r=         | Redo the agenda (also =C-w r=)         |
+| =q= / =x=     | =q= / =x=     | Quit / quit and close agenda buffers |
+| =?=         |           | Casual menu (if Casual is installed) |

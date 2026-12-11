@@ -17,18 +17,93 @@ Install and configure [[https://github.com/meedstrom/org-node][Org-node]] — a 
 - Nodes with an =:IGNORE:= or =:ROAM_EXCLUDE:= property are ignored by org-node
   commands.
 
-- ~org-agenda-files~ list is auto generated from the all files containing =TODO= nodes.
+- The ~org-agenda-files~ list is generated after every scan of the notes: it
+  holds the files that have an open TODO entry, a schedule, a deadline or an
+  active timestamp. See [[*Agenda files][Agenda files]] below for the rules and how to change
+  them or switch this off.
 
 - The backlinks buffer is displayed in another window when the frame contains
   one or two windows, if more — it is displayed in the current window.
 
-** Keybindings
+** Agenda files
 
-The keys defined by this module are included in the general list in the
-helheim-org module's README.
+By default this module owns ~org-agenda-files~: the list is replaced after every
+full scan of org-mem, so files you add to it by hand are lost. A file is in the
+list when:
+
+- it is not ignored: no =archive= in its name or in a directory name below the
+  watched directory (=notes.org_archive=, =archive/2025.org=), and no
+  =#+category: ignore=;
+- and one of its entries has an active timestamp, or is not closed and has a
+  schedule, a deadline or an open TODO state. Done states (the keywords after
+  the =|= in ~org-todo-keywords~, such as =DONE= and =CANCELLED=) and the states in
+  ~helheim-org-node-inactive-todo-states~ are not open.
+
+Options:
+
+- ~helheim-org-node-manage-agenda-files~ ::
+  Default: =t=. Set it to =nil= to manage ~org-agenda-files~ yourself.
+
+- ~helheim-org-node-extra-agenda-files~ ::
+  Files and directories that are always added to the generated list, for
+  example agenda files outside ~org-directory~. Default: =nil=.
+
+- ~helheim-org-node-inactive-todo-states~ ::
+  TODO states that do not make a file an agenda file. Default:
+  =("MAYBE" "READ")=.
+
+- ~helheim-org-mem-agenda-ignored-file-p~, ~helheim-org-mem-agenda-entry-p~ ::
+  The two predicates, for rules the options above cannot express. They are
+  defined when org-node is loaded.
+
+#+begin_src emacs-lisp
+(setopt helheim-org-node-extra-agenda-files '("~/work/tasks.org")
+        helheim-org-node-inactive-todo-states '("MAYBE" "READ" "SOMEDAY"))
+#+end_src
+
+** Keybindings
+*** Keys available everywhere
+
+| =SPC n n= | Open or create a node                     |
+| =SPC n r= | Open random node                          |
+| =SPC n /= | Search across all files known to org-node |
+
+**** Maintenance (=SPC n x=)
+
+| =SPC n x x= | Reset org-mem cache                      |
+| =SPC n x t= | List nodes with duplicate titles         |
+| =SPC n x d= | List dead (broken) ID links              |
+| =SPC n x p= | List ~org-mem~ problems                    |
+| =SPC n x l= | Run ~org-lint~ on all known Org files      |
+| =SPC n x f= | List all node files                      |
+| =SPC n x r= | List reflinks                            |
+| =SPC n x e= | Show an example node (~org-node-list-example~) |
+| =SPC n x a= | Rename asset file and update links to it |
+
+*** Org-mode buffer
+
+| =SPC n b= | Backlinks buffer for the node at point                  |
+| =SPC n i= | Add ID to heading — make it a node                     |
+| =SPC n I= | Add ID and =ROAM_EXCLUDE= properties — don't make a node |
+| =SPC n w= | Refile node                                             |
+
+| =, i a= | Add alias to current node                               |
+| =, i i= | Add ID to heading — make it a node                     |
+| =, i I= | Add ID and =ROAM_EXCLUDE= properties — don't make a node |
+| =, i q= | Add tags to current node (=, i Q= edits the whole list)   |
+
+| =, l n= | Insert link to node                    |
+| =, l t= | Insert node transclusion               |
+| =, l T= | Insert node transclusion as subtree    |
+
+The other Org keys are listed in the [[file:../helheim-org/README.org][helheim-org]] README.
 
 ** Customization
+
+The options are in the =helheim-org-node= customize group.
 
 - ~helheim-org-node-visit-backlink-in-another-window~ ::
   When set, pressing =Enter= in the backlinks buffer opens the target node in
   another window instead of the current one. Default: =nil=.
+
+- The agenda options are described in [[*Agenda files][Agenda files]] above.

@@ -19,12 +19,18 @@
 ;;   lazytab   — amsmath matrix / array entry via orgtbl syntax
 ;;               (provisional in Org; see the note below).
 ;;
-;; Live preview goes through `org-latex-preview' plus `org-fragtog', set up in
-;; the "Live preview" section below: the `xelatex' process (xdv converted to
-;; svg), and `:scale' in `org-format-latex-options'. Both are `:setopt'
-;; defaults, so a setting in init.el always wins.
+;; Live preview is set up in the "Live preview" section below, for the Org
+;; that is loaded: Org 10 has its own auto-toggling `org-latex-preview-mode';
+;; Org 9 needs `org-fragtog'. The process, the scale and the TikZ preamble
+;; are user options of the `helheim-latex' group.
 ;;
 ;;; Code:
+
+(defgroup helheim-latex nil
+  "Fast LaTeX math entry and previews in Org buffers."
+  :group 'helheim
+  :prefix "helheim-latex-")
+
 ;;;; texmathp (via AUCTeX)
 
 ;; Org's `org-cdlatex-mode' calls (org-require-package 'texmathp "Auctex") and
@@ -63,8 +69,14 @@
 
 ;;;; Auto-expanding snippets (curated, math-context-gated)
 
+;; helheim-typst installs aas too. Elpaca keeps one body per package, so the
+;; package is ordered once, by whichever module loads first, and its
+;; configuration is a form of its own.
 (setup aas
-  (:install t)
+  (:when (not (helheim-setup-package-queued-p 'aas)))
+  (:install t))
+
+(setup aas
   (:hook org-mode-hook aas-activate-for-major-mode)
   (:after-load
     ;; Only the multi-character expansions that CDLaTeX does not already
@@ -165,26 +177,137 @@
   (insert "bmat")
   (cdlatex-tab))
 
-;;;; Live preview (classic org-latex-preview + org-fragtog)
+;;;; Live preview
 
+(defcustom helheim-latex-preview-process nil
+  "The process that turns LaTeX fragments into preview images.
+A key of `org-latex-preview-process-alist' (Org 10) or of
+`org-preview-latex-process-alist' (Org 9), such as `dvisvgm' or
+`dvipng'.
+
+nil lets the module choose: on Org 9 `xelatex' (xdv converted to SVG);
+on Org 10 Org's own default, which is `dvisvgm' when that program is
+installed. Org 10 has no `xelatex' process: there the compiler is
+`org-latex-compiler'.
+
+Read when the module sets up previews, after Org is loaded: set it
+before that. A value you give to Org's own option with `setopt' wins."
+  :type '(choice (const :tag "Chosen by the module" nil)
+                 (symbol :tag "Process"))
+  :group 'helheim-latex)
+
+(defcustom helheim-latex-preview-scale 1.1
+  "Scaling factor of the preview images.
+It becomes the :scale of `org-latex-preview-appearance-options' (Org 10)
+or of `org-format-latex-options' (Org 9). nil leaves Org's value alone.
+
+Read when the module sets up previews, after Org is loaded."
+  :type '(choice (const :tag "Org's value" nil) number)
+  :group 'helheim-latex)
+
+(defcustom helheim-latex-preview-tikz t
+  "Whether previews load TikZ and the libraries used for diagrams.
+The lines are added to the header of preview documents only, not to
+`org-latex-packages-alist': an exported document does not get them.
+
+Read when the module sets up previews, after Org is loaded."
+  :type 'boolean
+  :group 'helheim-latex)
+
+(defcustom helheim-latex-preview-at-startup t
+  "Whether LaTeX fragments are previewed when an Org file is opened.
+When non-nil, `org-startup-with-latex-preview' is turned on, but only if
+the programs of the preview process are installed: without them every
+Org file would open with an error."
+  :type 'boolean
+  :group 'helheim-latex)
+
+(defconst helheim-latex--tikz-preamble
+  (concat
+   ;; The `\pgfsysdriver' override must stay ahead of `\usepackage{tikz}'.
+   ;; Without it TikZ under XeTeX draws with pdf specials that dvisvgm
+   ;; cannot read, and every line and arrowhead is silently dropped from
+   ;; the preview.
+   "\\ifdefined\\XeTeXrevision\\def\\pgfsysdriver{pgfsys-dvisvgm.def}\\fi\n"
+   "\\usepackage{tikz}\n"
+   "\\usetikzlibrary{arrows.meta,positioning,calc,decorations.pathreplacing,"
+   "patterns,matrix,fit,backgrounds}")
+  "LaTeX lines that load TikZ in preview documents.")
+
+(defun helheim-latex--with-tikz (header)
+  "Return the LaTeX HEADER followed by the TikZ lines, added only once."
+  (if (string-search helheim-latex--tikz-preamble header)
+      header
+    (concat header "\n" helheim-latex--tikz-preamble)))
+
+(defvar org-latex-preview-preamble)
+(defvar org-latex-preview-appearance-options)
+(defvar org-format-latex-header)
+(defvar org-format-latex-options)
+
+(defun helheim-latex--with-scale (options)
+  "Return a copy of the plist OPTIONS with `helheim-latex-preview-scale'.
+A copy, because `plist-put' changes the list in place and the list is
+shared with the option's standard value."
+  (plist-put (copy-sequence options) :scale helheim-latex-preview-scale))
+
+(defun helheim-latex--org-10-p ()
+  "Return non-nil if the loaded Org has the preview code of Org 10."
+  (fboundp 'org-latex-preview-mode))
+
+(defun helheim-latex--preview-programs-p ()
+  "Return non-nil if the programs of the current preview process exist."
+  (let* ((new (helheim-latex--org-10-p))
+         (process (symbol-value (if new
+                                    'org-latex-preview-process-default
+                                  'org-preview-latex-default-process)))
+         (alist (symbol-value (if new
+                                  'org-latex-preview-process-alist
+                                'org-preview-latex-process-alist)))
+         (programs (plist-get (alist-get process alist) :programs)))
+    (and programs
+         (-all? #'executable-find programs))))
+
+(defun helheim-latex-setup-preview ()
+  "Set up LaTeX previews for the Org that is loaded.
+Org 10: use its `org-latex-preview-mode' to toggle fragments. Org 9:
+use `org-fragtog-mode'. The process and the scale are set with
+`helheim-setopt', so a value the user gave to Org's option is kept. The
+TikZ lines are appended to the header the user has, whatever it is."
+  (if (helheim-latex--org-10-p)
+      (progn
+        (require 'org-latex-preview)
+        (when helheim-latex-preview-process
+          (helheim-setopt 'org-latex-preview-process-default
+                          helheim-latex-preview-process))
+        (when helheim-latex-preview-scale
+          (helheim-setopt 'org-latex-preview-appearance-options
+                          (helheim-latex--with-scale
+                           org-latex-preview-appearance-options)))
+        (when helheim-latex-preview-tikz
+          (setq-default org-latex-preview-preamble
+                        (helheim-latex--with-tikz org-latex-preview-preamble)))
+        (add-hook 'org-mode-hook #'org-latex-preview-mode))
+    ;; Org 9
+    (helheim-setopt 'org-preview-latex-default-process
+                    (or helheim-latex-preview-process 'xelatex))
+    (when helheim-latex-preview-scale
+      (helheim-setopt 'org-format-latex-options
+                      (helheim-latex--with-scale org-format-latex-options)))
+    (when helheim-latex-preview-tikz
+      (setq-default org-format-latex-header
+                    (helheim-latex--with-tikz org-format-latex-header)))
+    (add-hook 'org-mode-hook #'org-fragtog-mode))
+  (when (and helheim-latex-preview-at-startup
+             (helheim-latex--preview-programs-p))
+    (helheim-setopt 'org-startup-with-latex-preview t)))
+
+;; org-fragtog is for Org 9 only, but which Org gets loaded is not known
+;; when packages are queued, so it is always installed.
 (setup org-fragtog
   (:install t)
   (:after org)
-  (:hook org-mode-hook org-fragtog-mode)
-  (:setopt org-startup-with-latex-preview t
-           org-preview-latex-default-process 'xelatex
-           ;; `\pgfsysdriver' override must stay ahead of `\usepackage{tikz}'.
-           ;; Without it TikZ draws with pdf specials that dvisvgm cannot read,
-           ;; and every line and arrowhead is silently dropped from the preview.
-           org-latex-packages-alist
-           '("\\ifdefined\\XeTeXrevision\\def\\pgfsysdriver{pgfsys-dvisvgm.def}\\fi"
-             ("" "tikz" t)
-             "\\usetikzlibrary{arrows.meta,positioning,calc,decorations.pathreplacing,patterns,matrix,fit,backgrounds}")
-           ;; `plist-put' mutates in place, and this variable shares structure
-           ;; with its own `standard-value'. So copy it first to not break the
-           ;; `:setopt' compare with default mechanism.
-           org-format-latex-options (-> (copy-sequence org-format-latex-options)
-                                        (plist-put :scale 1.1))))
+  (helheim-latex-setup-preview))
 
 ;;;; Keys
 

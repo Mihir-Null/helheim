@@ -1,9 +1,23 @@
 ;;; helheim-org.el                -*- lexical-binding: t; no-byte-compile: t -*-
+;;; Customization
+
+(defgroup helheim-org nil
+  "Helheim's Org mode configuration."
+  :group 'helheim
+  :prefix "helheim-org-")
+
 ;;; Config
 
+;; Org's own default, for an init file that does not set it before this
+;; module is loaded.
+(defvar org-directory "~/org")
+
+;; Org is installed from its development branch: helheim-code-cells' math
+;; preview and helheim-latex use the preview code of Org 10. To pin it to
+;; a commit, or to change the recipe in any other way, add an `org' entry
+;; to `helheim-package-recipes' before this file is loaded (see README).
 (setup org
   (:install t)
-  ;; (:install nil)
   (:setopt org-insert-heading-respect-content nil
            org-M-RET-may-split-line '((default . t)
                                       (item . nil))
@@ -20,8 +34,21 @@
            org-cycle-emulate-tab nil) ; don't insert TAB in non-insert state
   (:require helheim-org-keys)
   (:after-load
+    ;; The two lines below work around load-order gaps of Org's development
+    ;; branch. They do no harm on a released Org.
+    ;;
+    ;; Org's folding code (`org-cycle-hide-archived-subtrees', on the
+    ;; default `org-cycle-hook') reads `org-archive-tag', which only
+    ;; org-archive.el defines, and nothing loads that first.
+    (require 'org-archive)
+    ;; org-mode.el puts `org-check-running-clock' on `kill-buffer-hook',
+    ;; but only org-clock.el defines it: killing an Org buffer before
+    ;; org-clock is loaded signals void-function.
+    (autoload 'org-check-running-clock "org-clock")
     (load "helheim-org-lib" nil t)))
 
+; Casual (Agenda menu on "?") is installed by helheim-dired: a second
+; `:install' makes Elpaca signal "Duplicate item ID queued".
 
 (setup ol
   (:after-load
@@ -67,6 +94,7 @@
 
 ;;;; Add padding to headings
 
+;; The functions are in helheim-org-lib.el, which is loaded after Org.
 (defcustom helheim-org-heading-padding 1.6
   "Add extra padding to Org mode headings to make them more spacious.
 This is done by increasing the height of the space character between the stars
@@ -76,8 +104,9 @@ that denotes the heading level and the heading text. See help for
 If nil — extra padding will be disabled.
 
 Must be set with `setopt' function!"
-  :type 'number
-  :group 'helheim
+  :type '(choice (const :tag "No extra padding" nil)
+                 (number :tag "Height of the space after the stars"))
+  :group 'helheim-org
   :set (lambda (symbol value)
          (set-default symbol value)
          (if value
@@ -105,28 +134,54 @@ Must be set with `setopt' function!"
 (defun helheim-org-local-variables-h ()
   (setq prettify-symbols-compose-predicate #'helheim-org-prettify-compose-p))
 
+(defcustom helheim-org-todo-keyword-symbols
+  '(("MAYBE"     . ?󰒅) ; 󰔌
+    ("TODO"      . ?󰄱) ; 󰝣
+    ("NEXT"      . ?󰡖) ; 󱗝
+    ("WAIT"      . ?)
+    ("DONE"      . ?󰄵) ; 󰱒 
+    ("CANCELLED" . ?󰅘)
+    ("READ"      . ?󰃃))
+  "Glyphs that `prettify-symbols-mode' shows in place of TODO keywords.
+An alist of (KEYWORD . CHARACTER). The default glyphs need a Nerd Font;
+keywords that are not in the list are shown as text. Set it to nil to
+show every keyword as text.
+
+Keep it in step with `org-todo-keywords'. A change shows in Org buffers
+opened afterwards."
+  :type '(alist :key-type (string :tag "Keyword")
+                :value-type (character :tag "Glyph"))
+  :group 'helheim-org)
+
+(defcustom helheim-org-block-symbols
+  '(("#+begin_src"     . ?)
+    ("#+end_src"       . ?)
+    ("#+begin_example" . ?)
+    ("#+end_example"   . ?)
+    ("#+begin_quote"   . ?)
+    ("#+end_quote"     . ?))
+  "Glyphs that `prettify-symbols-mode' shows in place of block keywords.
+An alist of (KEYWORD . CHARACTER). Write KEYWORD in lower case: the
+upper-case spelling gets the same glyph. The default glyphs need a Nerd
+Font. Set it to nil to show the keywords as text.
+
+A change shows in Org buffers opened afterwards."
+  :type '(alist :key-type (string :tag "Keyword")
+                :value-type (character :tag "Glyph"))
+  :group 'helheim-org)
+
 (defun helheim-org-prettify-todo-keywords ()
-  "Beautify org mode \"todo\" keywords using `prettify-symbols-mode'."
+  "Beautify org mode \"todo\" keywords using `prettify-symbols-mode'.
+The glyphs come from `helheim-org-todo-keyword-symbols'."
   (cl-callf append prettify-symbols-alist
-    '(("MAYBE"     . ?󰒅) ; 󰔌
-      ("TODO"      . ?󰄱) ; 󰝣
-      ("NEXT"      . ?󰡖) ; 󱗝
-      ("WAIT"      . ?)
-      ("DONE"      . ?󰄵) ; 󰱒 
-      ("CANCELLED" . ?󰅘)
-      ("READ"      . ?󰃃))))
+    (copy-sequence helheim-org-todo-keyword-symbols)))
 
 (defun helheim-org-prettify-blocks ()
-  "Beautify org mode block keywords using `prettify-symbols-mode'."
+  "Beautify org mode block keywords using `prettify-symbols-mode'.
+The glyphs come from `helheim-org-block-symbols'."
   (cl-callf append prettify-symbols-alist
-    (eval-when-compile
-      (mapcan (lambda (x) (list x (cons (upcase (car x)) (cdr x))))
-              '(("#+begin_src"     . ?)
-                ("#+end_src"       . ?)
-                ("#+begin_example" . ?)
-                ("#+end_example"   . ?)
-                ("#+begin_quote"   . ?)
-                ("#+end_quote"     . ?))))))
+    (mapcan (lambda (x) (list x (cons (upcase (car x)) (cdr x))))
+            helheim-org-block-symbols)))
 
 ;;;; ID format
 
@@ -140,7 +195,9 @@ Must be set with `setopt' function!"
 
 ;; FIX: Link to attachment can't be oppend before `org-attach' is loaded,
 ;;   and `org-open-at-point' loads it only for headings, but not for links.
-(add-to-list 'org-modules 'org-attach)
+(with-eval-after-load 'org
+  (add-to-list 'org-modules 'org-attach)
+  (require 'org-attach))
 
 (setup org-attach
   (:after org)
@@ -201,11 +258,41 @@ directory in dired and delete from there.\n")
 
 ;;;; images
 
+(defcustom helheim-org-image-width-fraction 0.85
+  "Default width of inline images, as a fraction of `fill-column'.
+An image link with no width attribute (#+ATTR_ORG: :width ...) is shown
+this wide: 0.85 means 85% of the width of `fill-column' characters. The
+width is worked out in the buffer each time images are displayed, for a
+graphical frame only, and stored in `org-image-actual-width' locally.
+
+Set it to nil to leave `org-image-actual-width' alone, for example to
+show images at their real size, limited by `org-image-max-width'."
+  :type '(choice (const :tag "Leave `org-image-actual-width' alone" nil)
+                 (number :tag "Fraction of `fill-column'"))
+  :group 'helheim-org)
+
+(defun helheim-org-image-width ()
+  "Return the image width in pixels for the current buffer, or nil.
+See `helheim-org-image-width-fraction'."
+  (when (and helheim-org-image-width-fraction
+             (display-graphic-p))
+    (round (* helheim-org-image-width-fraction
+              fill-column
+              (default-font-width)))))
+
+(defun helheim-org--set-image-width (&rest _)
+  "Set `org-image-actual-width' in the current Org buffer.
+Runs before Org displays images, so the font and `fill-column' of the
+buffer are known. At startup neither is: a daemon has no graphical frame
+yet and reports a font one pixel wide."
+  (when-let* (((derived-mode-p 'org-mode))
+              (width (helheim-org-image-width)))
+    (setq-local org-image-actual-width (list width))))
+
 (setup org
   (:setopt org-startup-with-inline-images t
-           org-cycle-inline-images-display t
-           ;; 85% of fill-column width
-           org-image-actual-width (list (round (* 0.85 fill-column (default-font-width))))))
+           org-cycle-inline-images-display t)
+  (advice-add 'org-link-preview-region :before #'helheim-org--set-image-width))
 
 ;;;; org-cliplink
 

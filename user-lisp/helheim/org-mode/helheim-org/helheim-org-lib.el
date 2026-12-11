@@ -7,19 +7,45 @@
 
 ;;; Add padding to headings
 
-(defun helheim-org--add-padding-to-headings ()
-  "Replace the 2nd element in `org-font-lock-extra-keywords' responsible for
-heading fontification."
-  (setf (nth 1 org-font-lock-extra-keywords)
-        `(,(if org-fontify-whole-heading-line
-               "^\\(\\**\\)\\(\\*\\)\\( \\)\\(.*\n?\\)"
-             "^\\(\\**\\)\\(\\*\\)\\( \\)\\(.*\\)")
-          (1 (helheimg-org--level-face 1))
-          (2 (helheimg-org--level-face 2))
-          (3 (helheimg-org--level-face 3))
-          (4 (helheimg-org--level-face 4)))))
+;; Org has no hook for the heading rule alone, so the rule is found in
+;; `org-font-lock-extra-keywords' by its shape and replaced.
 
-(defun helheimg-org--level-face (n)
+(defun helheim-org--heading-keyword-index (keywords)
+  "Return the position in KEYWORDS of Org's rule that fontifies headings.
+It is the rule whose highlighters call `org-get-level-face'. Return nil
+when no rule has this shape."
+  (-find-index (lambda (keyword)
+                 (and (consp keyword)
+                      (--some (equal (car-safe (cdr-safe it))
+                                     '(org-get-level-face 1))
+                              (cdr keyword))))
+               keywords))
+
+(defvar helheim-org--padding-warned nil
+  "Non-nil once the missing heading rule has been reported.")
+
+(defun helheim-org--add-padding-to-headings ()
+  "Replace the heading rule in `org-font-lock-extra-keywords'.
+The new rule puts `helheim-org-heading-padding-face' on the space after
+the stars. When Org's rule cannot be found the keywords are left as
+they are and a warning is shown once."
+  (if-let* ((index (helheim-org--heading-keyword-index
+                    org-font-lock-extra-keywords)))
+      (setf (nth index org-font-lock-extra-keywords)
+            `(,(if org-fontify-whole-heading-line
+                   "^\\(\\**\\)\\(\\*\\)\\( \\)\\(.*\n?\\)"
+                 "^\\(\\**\\)\\(\\*\\)\\( \\)\\(.*\\)")
+              (1 (helheim-org--level-face 1))
+              (2 (helheim-org--level-face 2))
+              (3 (helheim-org--level-face 3))
+              (4 (helheim-org--level-face 4))))
+    (unless helheim-org--padding-warned
+      (setq helheim-org--padding-warned t)
+      (display-warning
+       'helheim-org
+       "Cannot find Org's heading rule: `helheim-org-heading-padding' has no effect"))))
+
+(defun helheim-org--level-face (n)
   "Get the right face for match N in font-lock matching of headlines."
   (let* ((org-l0 (- (match-end 3) (match-beginning 1) 1))
          (org-l (if org-odd-levels-only (1+ (/ org-l0 2)) org-l0))
@@ -57,11 +83,16 @@ Place the attachment folder into year folder: 2025/20251104T161807"
               id)))
 
 (defvar org-attach-commands)
+(defvar org-attach-expert)
 (declare-function org-attach-dir "org-attach" (&optional create-if-not-exists-p no-fs-check))
+(declare-function org-inlinetask-in-task-p "org-inlinetask" ())
+(declare-function org-inlinetask-goto-beginning "org-inlinetask" ())
 
 (defun helheim-org-attach ()
   "The dispatcher for attachment commands.
-Like `org-attach' but tuned for Emacs Helheim."
+Like `org-attach' but tuned for Emacs Helheim.
+A heading with no ID and no DIR property has no attachment folder yet:
+the menu says so, and the first attach command creates the ID."
   (interactive)
   (let (marker)
     (when (eq major-mode 'org-agenda-mode)
@@ -71,7 +102,6 @@ Like `org-attach' but tuned for Emacs Helheim."
         (error "No item in current line")))
     (org-with-point-at marker
       (let ((dir (org-attach-dir nil :no-fs-check)))
-        (cl-assert dir nil "Cannot derive attachment directory from ID")
         (deactivate-mark)
         (if (not (featurep 'org-inlinetask))
             (org-back-to-heading-or-point-min t)
@@ -85,7 +115,7 @@ Like `org-attach' but tuned for Emacs Helheim."
           (save-excursion
             (save-window-excursion
               (unless org-attach-expert
-                (helheimg--org-attach-buffer dir)
+                (helheim-org--attach-buffer dir)
                 (org-fit-window-to-buffer (get-buffer-window "*Org Attach*")))
               (unwind-protect
                   (progn
@@ -107,7 +137,9 @@ Like `org-attach' but tuned for Emacs Helheim."
 	      (command-execute command)
 	    (error "No such attachment command: %c" key)))))))
 
-(defun helheimg--org-attach-buffer (dir)
+(defun helheim-org--attach-buffer (dir)
+  "Show the attachment menu for the folder DIR in the *Org Attach* buffer.
+DIR is nil when the entry has no attachment folder yet."
   (switch-to-buffer-other-window "*Org Attach*")
   (erase-buffer)
   (setq cursor-type nil)
@@ -116,12 +148,17 @@ Like `org-attach' but tuned for Emacs Helheim."
                                    (propertize "C-b" 'face 'help-key-binding)))
   (insert
    (concat "Attachment folder:\n\n"
-           (propertize (abbreviate-file-name dir)
-                       'face 'font-lock-string-face)
+           (if dir
+               (propertize (abbreviate-file-name dir)
+                           'face 'font-lock-string-face)
+             (propertize "None yet" 'face 'warning))
            "\n\n  "
-           (if (file-directory-p dir)
-               (propertize "Exist" 'face 'success)
-             (propertize "Does not exist" 'face 'warning))
+           (cond ((null dir)
+                  "An ID is created on the first attach")
+                 ((file-directory-p dir)
+                  (propertize "Exist" 'face 'success))
+                 (t
+                  (propertize "Does not exist" 'face 'warning)))
            "\n\n"
            "Select an Attachment Command:\n\n"
            (mapconcat (lambda (entry)
@@ -146,6 +183,14 @@ Like `org-attach' but tuned for Emacs Helheim."
 (declare-function org-cliplink-retrieve-title-synchronously "org-cliplink")
 (declare-function org-cliplink-org-mode-link-transformer "org-cliplink")
 
+(defun helheim-org--url-or-nil (string)
+  "Return STRING without surrounding whitespace if it is one web URL.
+Return nil for anything else, such as several lines of text of which
+one happens to start with \"http\"."
+  (let ((string (string-trim string)))
+    (and (string-match-p "\\`https?://[^[:space:]]+\\'" string)
+         string)))
+
 ;; Based on https://xenodium.com/emacs-dwim-do-what-i-mean/
 (hel-define-command helheim-org-insert-link ()
   "Like `org-insert-link' but with some \"do what i mean\" behavior.
@@ -157,16 +202,14 @@ Like `org-attach' but tuned for Emacs Helheim."
   (interactive)
   (let ((deactivate-mark nil)
         (point-at-link? (org-in-regexp org-link-any-re 1))
-        (clipboard-url (if-let* ((kill-ring)
-                                 (kill (current-kill 0))
-                                 ((string-match-p "^http" kill)))
-                           kill))
+        (clipboard-url (if kill-ring
+                           (helheim-org--url-or-nil (current-kill 0))))
         (region-content (if (use-region-p)
                             (buffer-substring-no-properties (region-beginning)
                                                             (region-end)))))
     (cond ((and region-content clipboard-url (not point-at-link?))
            (delete-region (region-beginning) (region-end))
-           (insert (org-make-link-string clipboard-url region-content)))
+           (insert (org-link-make-string clipboard-url region-content)))
           ((and clipboard-url (not point-at-link?))
            (set-mark (point))
            (if hel-multiple-cursors-mode
@@ -242,5 +285,5 @@ pixel perfect."
                            t t))
 
 ;;; .
-(provide 'helheim-org '(lib))
+(provide 'helheim-org-lib)
 ;;; helheim-org-lib.el ends here

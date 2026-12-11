@@ -4,22 +4,62 @@ Typing math in Org notes: CDLaTeX for key-triggered insertion, a small set
 of snippets that expand as you type, smart =$=, matrix entry, and inline
 previews that toggle themselves.
 
+** Enable
+#+begin_src emacs-lisp
+(require 'helheim-org)
+(require 'helheim-latex)
+#+end_src
+
 ** Requirements
 
-- ~xelatex~ (TeX Live) — compiles the fragments.
-- ~dvisvgm~ — turns them into resolution-independent SVGs.
+Previews need a TeX installation (TeX Live) and a converter. Which programs
+depends on the Org that is loaded:
+
+- Org 10 (what =helheim-org= installs): ~latex~ and ~dvisvgm~. Without ~dvisvgm~ Org
+  falls back to ~dvipng~. The compiler is ~org-latex-compiler~; set it to
+  ="xelatex"= to compile fragments with XeLaTeX.
+- Org 9: ~xelatex~ and ~dvisvgm~.
 
 AUCTeX is installed as a dependency: Org's ~org-cdlatex-mode~ needs
 ~texmathp~ from it.
 
 ** Preview
 
-~org-fragtog~ toggles each fragment: with the cursor *on* it you see the
-LaTeX source, with the cursor *away* the rendered SVG. Previews are on
-at file open and cached by fragment hash.
+Each fragment toggles itself: with the cursor *on* it you see the LaTeX
+source, with the cursor *away* the rendered image. On Org 10 this is Org's own
+~org-latex-preview-mode~; on Org 9 it is ~org-fragtog~.
 
-Toggle one manually with =SPC t l=; a prefix argument (=C-u=) previews
+Fragments are previewed when a file is opened, if the programs above are
+installed; without them the file opens with no previews instead of an error.
+
+Toggle one manually with =SPC t M=; a prefix argument (=C-u=) previews
 a wider scope.
+
+Previews load TikZ and a set of its libraries, so diagrams render. These lines
+go into the header of preview documents only: exported documents do not get
+them (add TikZ to ~org-latex-packages-alist~ yourself for exports).
+
+** Customization
+
+The options are in the =helheim-latex= customize group. Set them before Org is
+loaded: the module reads them once, when it sets up previews.
+
+- ~helheim-latex-preview-process~ ::
+  The preview process, such as =dvisvgm= or =dvipng=. Default: =nil=, the module
+  chooses (=xelatex= on Org 9, Org's own default on Org 10).
+
+- ~helheim-latex-preview-scale~ ::
+  Size of the preview images. Default: =1.1=. =nil= keeps Org's value.
+
+- ~helheim-latex-preview-tikz~ ::
+  Load TikZ in previews. Default: =t=.
+
+- ~helheim-latex-preview-at-startup~ ::
+  Preview fragments when a file is opened. Default: =t=.
+
+A value you give to one of Org's own options with ~setopt~
+(~org-latex-preview-process-default~, ~org-startup-with-latex-preview~ ...) wins
+over the module's.
 
 ** Fast typing math
 *** CDLaTeX
@@ -53,7 +93,9 @@ No trigger key. They fire only inside math, so prose is never touched.
 | =ooo=   | ~\infty~          |
 | =...=   | ~\dots~          |
 | =->=    | ~\to~          |
+| \vert{}->  | ~\mapsto~      |
 | =!==    | ~\neq~          |
+| ~==~    | ~\equiv~        |
 | =>==    | ~\geq~          |
 | =<==    | ~\leq~          |
 | =EE=    | ~\exists~          |
@@ -120,7 +162,7 @@ In insert state, =$= inserts or toggles math delimiters:
 There are two ways to insert matrix:
 
 1. Typing =mlm= inserts a matrix template and opens an orgtbl-style grid;
-   fill it and press =SPC SCP= (=C-c C-c=) to convert it to an amsmath matrix.
+   fill it and press =SPC SPC= (=C-c C-c=) to convert it to an amsmath matrix.
 
 2. Type =bmat=, =pmat=, =smat= or =mat= /inside/ math environment and pressing =TAB=.
 
