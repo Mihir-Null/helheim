@@ -1,76 +1,98 @@
 * helheim-eglot
 
-This module configures the Eglot LSP client and the Flymake diagnostics
-framework, both built into Emacs.
+Eglot connects Emacs to language servers installed on your system or in the
+project environment. It supplies completion at point, Xref navigation, Flymake
+diagnostics, ElDoc hover text and signature help. This module uses the versions
+included with GNU Emacs 31 and 32.
 
 ** Enable
 
-Add the following line to your =init.el=:
 #+begin_src emacs-lisp
 (require 'helheim-eglot)
 #+end_src
 
-** Packages
-- eglot
-- flymake
-- [[https://github.com/casouri/eldoc-box][eldoc-box]]
-- [[https://github.com/mohkale/consult-eglot/][consult-eglot]]
-- [[https://github.com/emacs-sideline/sideline][sideline]]
-  - [[https://github.com/emacs-sideline/sideline-flymake][sideline-flymake]]
-  - [[https://github.com/emacs-sideline/sideline-eglot][sideline-eglot]]
-- [[https://github.com/joaotavora/breadcrumb][breadcrumb]]
+Helheim's language hooks call ~helheim-lsp~, which starts Eglot for a file when
+its language server is installed. In programming or text buffers, =SPC l RET=
+starts a connection manually. In a managed buffer the same key reconnects. The
+server shuts down when its last managed buffer closes. Configure server
+commands with =eglot-server-programs=.
 
-** Customization
+In Org, =SPC l= is the links menu, so the start key is left out there
+(~helheim-eglot-start-key-excluded-modes~); use =M-x eglot=.
 
-To show Flymake diagnostics only in the sideline (suppressing them from the
-Eldoc echo area):
-#+begin_src emacs-lisp
-(add-hook 'sideline-mode-hook
-          (lambda ()
-            (remove-hook 'eldoc-documentation-functions 'flymake-eldoc-function t)))
-#+end_src
+** Options
 
-** Keybindings
+=M-x customize-group RET helheim-eglot=, or ~setopt~ anywhere in =init.el=:
 
-| =K= or =M= | Show on hover documentation |
-| =gd=     | Go to definition            |
-| =gD=     | Go to declaration           |
-| =gr=     | Find references             |
-| =gt=     | Go to type definition       |
-| =gi=     | Find all implementations    |
-| =] d=    | Next diagnostic             |
-| =[ d=    | Previous diagnostic         |
+| Option                                 | Default    | Meaning                                                    |
+|----------------------------------------+------------+------------------------------------------------------------|
+| ~helheim-eglot-missing-server~           | ~once~       | A server that is not installed: one message per mode (~once~), nothing (~silent~), or Eglot's warning for every file (~warn~) |
+| ~helheim-eglot-disabled-modes~           | ~nil~        | Major modes in which no server is started automatically    |
+| ~helheim-eglot-start-key-excluded-modes~ | ~(org-mode)~ | Major modes without the =SPC l RET= start key                |
 
------
+~helheim-eglot-ensure~ is the function behind the first two; use it in your own
+mode hooks in place of ~eglot-ensure~.
 
-*** =SPC l= (or =C-c l=) — LSP commands
+The module sets these Eglot options unless you have set them yourself:
+~eglot-autoshutdown~ (t), ~eglot-sync-connect~ (0, never block while connecting),
+~eglot-confirm-server-edits~ (show a diff when the edit touches other files),
+~eglot-code-action-indications~ (ElDoc hint only), ~eglot-extend-to-xref~ (t) and,
+outside =--debug-init=, no events buffer.
 
-| =SPC l RET= | Start (or restart) LSP session in current buffer |
-| =SPC l Q=   | Shut down LSP session                            |
+** Editing
 
------
+| Hel normal key | Action                       |
+|----------------+------------------------------|
+| =K= or =M=     | Open the ElDoc buffer        |
+| =g d=          | Find definition using Xref   |
+| =g r=          | Find references using Xref   |
+| =g D=          | Find declaration             |
+| =g t=          | Find type definition         |
+| =g i=          | Find implementations         |
+| =] d= or =[ d= | Next or previous diagnostic  |
+| =F2=           | Rename the symbol at point   |
 
-| =SPC l r= | Rename symbol                                                 |
-| =SPC l f= | Format region or buffer                                       |
-| =SPC l t= | Type hierarchy                                                |
-| =SPC l c= | Call hierarchy                                                |
-| =SPC l a= | Code actions                                                  |
-| =SPC l o= | Organize imports (~source.organizeImports~ code action)         |
-| =SPC l q= | Quickfix (~quickfix~ code action)                               |
-| =SPC l e= | Extract into separate function (~refactor.extract~ code action) |
-| =SPC l i= | Inline function (~refactor.inline~ code action)                 |
-| =SPC l R= | Refactor (~refactor.rewrite~ code action)                       |
-| =SPC l d= | Show buffer diagnostics                                       |
-| =SPC l D= | Show project-wide diagnostics                                 |
+Use =M-x completion-at-point= for completion, or select a candidate with
+Helheim's completion UI. Eglot activates inlay hints and semantic highlighting
+when the server supports them. =SPC t h= and =SPC t s= toggle them in the
+current buffer.
 
------
+Emacs Lisp files use Flymake's built-in Checkdoc and byte-compiler checks.
+Emacs consults =trusted-content= before running checks that evaluate code.
 
-*** =SPC t= (or =C-c t=) — Toggle features
+** Server commands
 
-| =SPC t h= | Toggle inlay hints                  |
-| =SPC t s= | Toggle semantic tokens highlighting |
+In a managed buffer, =SPC l= opens the LSP menu. The Emacs prefix is =C-c l=.
 
-** Warning
+| Key after the prefix | Action                                          |
+|----------------------+-------------------------------------------------|
+| =RET= or =Q=         | Reconnect or shut down the server               |
+| =r=                  | Rename a symbol                                 |
+| =f= or ~=~           | Format the active region or the buffer          |
+| =a=                  | Choose a code action                            |
+| =o= or =q=           | Organize imports or apply a quick fix           |
+| =e=, =i= or =R=      | Extract, inline or rewrite                      |
+| =t= or =c=           | Show the type or call hierarchy                 |
+| =s=                  | Search workspace symbols using Xref             |
+| =d= or =D=           | Show buffer or project diagnostics with Flymake |
 
-DO NOT try to update Eglot with ~eglot-upgrade-eglot~ function. It will try to do
-it via =package.el= package manager which is disabled in Helheim.
+Before a server is connected the menu holds only =RET=, which starts one.
+
+** Diagnostics
+
+Flymake's commands are under =SPC d= (=C-c d=), the same group and, where a
+command exists in both, the same keys as in the Flycheck module.
+
+| Key        | Action                                   |
+|------------+------------------------------------------|
+| =SPC d d=    | Diagnostics of the buffer                |
+| =SPC d D=    | Diagnostics of the project               |
+| =SPC d n= / =SPC d p= | Next / previous diagnostic (also =] d= / =[ d=) |
+| =SPC d c=    | Check the buffer now                     |
+| =SPC d s=    | Show the running checkers                |
+| =SPC d ?=    | Show the disabled checkers               |
+| =SPC d l=    | Open Flymake's log                       |
+
+Servers advertise which navigation, formatting, and refactoring requests they
+support. In a Flymake diagnostics list, =RET= visits the location and =SPC=
+shows it in another window.

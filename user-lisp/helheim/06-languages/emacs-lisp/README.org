@@ -5,22 +5,48 @@
 #+end_src
 
 ** Packages
-- [[https://github.com/Fanael/highlight-defined][highlight-defined]]
-- [[https://github.com/anuvyklack/hel-paredit][hel-paredit]]
-- [[https://github.com/Wilfred/elisp-refs][elisp-refs]]
-- [[https://github.com/xuchunyang/elisp-demos][elisp-demos]]
+- [[https://github.com/Fanael/highlight-defined][highlight-defined]] — distinct faces for defined functions, macros and variables
+- [[https://github.com/emacsmirror/paredit][paredit]] and [[https://github.com/anuvyklack/hel-paredit][hel-paredit]] — structural editing of S-expressions
+- [[https://github.com/Wilfred/elisp-def][elisp-def]] — go to definition that understands local bindings
+- [[https://github.com/Wilfred/elisp-refs][elisp-refs]] — find references (installed with helpful)
+- [[https://github.com/xuchunyang/elisp-demos][elisp-demos]] — usage examples in help buffers
 
 ** Keybindings
 
-Also see documentation of [[https://github.com/anuvyklack/hel-paredit][hel-paredit]] which provides structural editing for
-S-expressions.
+Also see the documentation of [[https://github.com/anuvyklack/hel-paredit][hel-paredit]], which provides structural editing
+for S-expressions.
 
 | =K= or =M=  | Show documentation for symbol at cursor                        |
+| =g d=     | Go to definition: elisp-def first, then the Xref backends      |
+| =C-w g d= | The same in another window                                     |
 | =, e e=   | Evaluate sexp before cursor                                    |
-| =, e f=   | ~eval-defun~ — Evaluate top-level form around cursor            |
+| =, e f=   | ~eval-defun~ — Evaluate top-level form around cursor             |
 | =, e r=   | Evaluate the selection. With no selection eval full buffer     |
 | =, e b=   | Evaluate the current buffer                                    |
 | =, e B=   | Byte compile the current buffer                                |
-| =, e m=   | Macroexpand the form after point                               |
+| =, e m=   | Macroexpand in place the form after point                      |
+| =, e p=   | Macroexpand the form before point into another buffer          |
 | =, e RET= | Evaluate sexp before point and print value into current buffer |
 
+The eval keys are also under =SPC e= (=C-c e=). =M-:= pretty-prints its result.
+
+In an elisp-refs buffer: =C-j= / =C-k= or =n= / =N= move between matches, =o= visits a
+match in another window.
+
+** Diagnostics
+
+Emacs Lisp files are checked with Flymake's byte-compiler and Checkdoc
+backends. Emacs runs the byte compiler only on files it trusts; see
+~trusted-content~.
+
+| Option                         | Default | Meaning                                                    |
+|--------------------------------+---------+------------------------------------------------------------|
+| ~helheim-elisp-flymake~          | ~auto~    | ~auto~: check when ~helheim-eglot~ is loaded; ~t~: always; ~nil~: never |
+| ~helheim-elisp-flymake-checkdoc~ | ~t~       | Also report Checkdoc's remarks on docstrings               |
+
+Checkdoc is strict about docstrings, which suits libraries more than a personal
+config. To switch it off for one directory, put this in its =.dir-locals.el=:
+
+#+begin_src emacs-lisp
+((emacs-lisp-mode . ((helheim-elisp-flymake-checkdoc . nil))))
+#+end_src

@@ -10,7 +10,8 @@
   (:treesit lua "https://github.com/tree-sitter-grammars/tree-sitter-lua"
     :revision (if (< (treesit-library-abi-version) 15)
                   "v0.3.0"))
-  (add-to-list 'major-mode-remap-defaults '(lua-mode . lua-ts-mode))
+  (when (and (< emacs-major-version 31) (treesit-language-available-p 'lua))
+    (add-to-list 'major-mode-remap-defaults '(lua-mode . lua-ts-mode)))
   (:setopt lua-ts-indent-offset 3
            lua-ts-auto-close-block-comments t))
 

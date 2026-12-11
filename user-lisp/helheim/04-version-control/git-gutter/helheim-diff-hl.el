@@ -1,6 +1,19 @@
 ;;; helheim-diff-hl.el            -*- lexical-binding: t; no-byte-compile: t -*-
 ;;; Config
 
+(defun helheim-diff-hl-clear-repeat-maps ()
+  "Take the commands of `diff-hl-command-map' out of `repeat-mode'.
+diff-hl makes them repeatable while it loads, so setting
+`diff-hl-repeat-exceptions' afterwards is too late.  With `repeat-mode'
+on, n, p, [, ] and S would act on hunks after a hunk command instead of
+being the keys of Hel's normal state."
+  (when (boundp 'diff-hl-command-map)
+    (map-keymap (lambda (_key cmd)
+                  (when (and (symbolp cmd)
+                             (eq (get cmd 'repeat-map) 'diff-hl-command-map))
+                    (put cmd 'repeat-map nil)))
+                diff-hl-command-map)))
+
 (setup diff-hl
   (:install t)
   (:command diff-hl-stage-current-hunk
@@ -11,21 +24,15 @@
           diff-hl-show-hunk-function 'diff-hl-show-hunk-inline
           diff-hl-show-hunk-inline-smart-lines nil)
   (:after-init global-diff-hl-mode)
-  (:hook dired-mode-hook diff-hl-dired-mode)
+  ;; The plain `diff-hl-dired-mode' would run VC over TRAMP in remote Dired
+  ;; buffers.
+  (:hook dired-mode-hook diff-hl-dired-mode-unless-remote)
   (:hook magit-post-refresh-hook diff-hl-magit-post-refresh)
-  ;; (:hook dired-mode-hook diff-hl-dired-mode-unless-remote)
   ;; (:hook vc-dir-mode-hook turn-on-diff-hl-mode)
   ;; (:hook diff-hl-mode-hook diff-hl-flydiff-mode)
   (:hook diff-hl-mode-hook diff-hl-show-hunk-mouse-mode)
   (:after-load
-    ;; Suppress default repeat-map assigment.
-    (setq diff-hl-repeat-exceptions '(diff-hl-revert-hunk
-                                      diff-hl-previous-hunk
-                                      diff-hl-next-hunk
-                                      diff-hl-show-hunk
-                                      diff-hl-show-hunk-previous
-                                      diff-hl-show-hunk-next
-                                      diff-hl-stage-dwim))))
+    (helheim-diff-hl-clear-repeat-maps)))
 
 ;;; Keybindings
 

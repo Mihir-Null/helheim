@@ -1,20 +1,32 @@
 ;;; helheim-cpp.el -*- lexical-binding: t; no-byte-compile: t -*-
 
 (setup c-ts-mode
-  (add-to-list 'major-mode-remap-defaults '(c-mode . c-ts-mode))
-  (add-to-list 'major-mode-remap-defaults '(c++-mode . c++-ts-mode))
-  (:hook ( c-mode-hook c++-mode-hook
+  ;; Emacs 31 registers these through treesit-enabled-modes.
+  (when (< emacs-major-version 31)
+    (when (treesit-language-available-p 'c)
+      (add-to-list 'major-mode-remap-defaults '(c-mode . c-ts-mode)))
+    (when (treesit-language-available-p 'cpp)
+      (add-to-list 'major-mode-remap-defaults '(c++-mode . c++-ts-mode))))
+  (:hook (c-mode-hook c++-mode-hook objc-mode-hook
            c-ts-mode-hook c++-ts-mode-hook)
          helheim-lsp)
-  (:setopt c-ts-mode-indent-offset 4
-           c-ts-mode-indent-style 'helheim-c-ts-indent-style)
-  (:after-load
-    ;; Set line comment style.
-    (c-ts-mode-toggle-comment-style -1)))
+  (if (>= emacs-major-version 31)
+      (:setopt c-ts-indent-offset 4)
+    (:setopt c-ts-mode-indent-offset 4))
+  (:setopt c-ts-mode-indent-style 'bsd)
+  (:hook (c-ts-mode-hook c++-ts-mode-hook)
+         (lambda () (c-ts-mode-toggle-comment-style -1))))
 
 (setup cmake
   (when (< emacs-major-version 31)
     (:treesit cmake "https://github.com/uyha/tree-sitter-cmake")))
+
+(with-eval-after-load 'eglot
+  (setf (alist-get '(c-mode c-ts-mode (c++-mode :language-id "cpp")
+                            (c++-ts-mode :language-id "cpp")
+                            (objc-mode :language-id "objective-c"))
+                   eglot-server-programs nil nil #'equal)
+        (eglot-alternatives '(("clangd" "--header-insertion-decorators=0") "ccls"))))
 
 (setup lsp-mode
   (:after-load

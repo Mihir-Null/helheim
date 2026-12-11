@@ -10,7 +10,9 @@ with LLM agents via ACP ([[https://agentclientprotocol.com][Agent Client Protoco
 
 ** Packages
 - [[https://github.com/xenodium/agent-shell][agent-shell]]
-- [[https://github.com/anuvyklack/hel-agent-shell][hel-agent-shell]]
+
+The Hel keys inside agent-shell buffers come from the =agent-shell= part of
+[[https://github.com/anuvyklack/hel-collection][hel-collection]], which the core loads; see its README for the full list.
 
 ** Usage
 
@@ -21,4 +23,26 @@ with LLM agents via ACP ([[https://agentclientprotocol.com][Agent Client Protoco
 | =SPC a w=   | Create a new git worktree and start an agent shell in it |
 | =SPC a s=   | Send selection or full buffer to ~agent-shell~ session     |
 
-For keys available in ~agent-shell~ see [[https://github.com/anuvyklack/hel-agent-shell][hel-agent-shell]] documentation.
+=SPC a s= works before agent-shell is loaded: the first use loads it.
+
+In an agent-shell buffer (normal state):
+
+| Key         | Description                               |
+|-------------+-------------------------------------------|
+| =, ,= or =z '= | Write the prompt in a separate buffer     |
+| =C-c RET=     | Open Dired in the session's directory     |
+
+** Windows
+
+The first agent-shell buffer opens in another window; later ones reuse a window
+that already shows one. Two things make this happen, and both can be changed
+*after* the ~require~:
+
+#+begin_src emacs-lisp
+(require 'helheim-agent-shell)
+;; agent-shell's own action; the module sets it to nil so the rule below applies.
+(setopt agent-shell-display-action '(display-buffer-same-window))
+;; The module's rule in `display-buffer-alist'.
+(setq display-buffer-alist
+      (delete helheim-agent-shell-display-rule display-buffer-alist))
+#+end_src

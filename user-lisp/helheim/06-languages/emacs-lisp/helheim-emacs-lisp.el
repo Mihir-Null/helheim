@@ -3,6 +3,34 @@
 
 (require 'hel)
 
+;;; Options
+
+(defgroup helheim-emacs-lisp nil
+  "Helheim's setup for Emacs Lisp."
+  :group 'helheim
+  :prefix "helheim-elisp-")
+
+(defcustom helheim-elisp-flymake 'auto
+  "Whether Emacs Lisp files are checked with Flymake.
+`auto'  when the helheim-eglot module is loaded, that is, in the profile
+        that shows diagnostics with Flymake;
+t       always;
+nil     never.
+Only buffers that visit a file are checked.  The checks are the byte
+compiler and, see `helheim-elisp-flymake-checkdoc', Checkdoc."
+  :type '(choice (const :tag "With helheim-eglot" auto)
+                 (const :tag "Always" t)
+                 (const :tag "Never" nil))
+  :group 'helheim-emacs-lisp)
+
+(defcustom helheim-elisp-flymake-checkdoc t
+  "Non-nil means Flymake also reports Checkdoc's remarks on docstrings.
+Set it to nil if they are noise in files that are not libraries, such as
+your init file.  It can be set per directory or file."
+  :type 'boolean
+  :safe #'booleanp
+  :group 'helheim-emacs-lisp)
+
 ;;; Keybindings
 
 (setup elisp-mode
@@ -53,6 +81,34 @@
 ;; (modify-syntax-entry ?_ "w" emacs-lisp-mode-syntax-table)
 
 (add-hook 'emacs-lisp-mode-hook (lambda () (setq-local tab-width 8)))
+
+(defun helheim-elisp-flymake-p ()
+  "Return non-nil if `helheim-elisp-flymake' asks to check this buffer."
+  (and buffer-file-name
+       (pcase helheim-elisp-flymake
+         ('auto (featurep 'helheim-eglot))
+         (value value))
+       t))
+
+(defun helheim-elisp-enable-flymake ()
+  "Check a file-visiting Emacs Lisp buffer with Flymake.
+See `helheim-elisp-flymake' and `helheim-elisp-flymake-checkdoc'."
+  (when (helheim-elisp-flymake-p)
+    ;; Let the byte compiler resolve the same installed libraries as Emacs.
+    (setq-local elisp-flymake-byte-compile-load-path
+                (append elisp-flymake-byte-compile-load-path (remq nil load-path)))
+    ;; The mode hook runs before file and directory variables are in.
+    (add-hook 'hack-local-variables-hook #'helheim-elisp--apply-checkdoc-option
+              nil t)
+    (helheim-elisp--apply-checkdoc-option)
+    (flymake-mode 1)))
+
+(defun helheim-elisp--apply-checkdoc-option ()
+  "Take Checkdoc out of this buffer's Flymake checks if the user said so."
+  (unless helheim-elisp-flymake-checkdoc
+    (remove-hook 'flymake-diagnostic-functions #'elisp-flymake-checkdoc t)))
+
+(add-hook 'emacs-lisp-mode-hook #'helheim-elisp-enable-flymake)
 
 (add-to-list 'display-buffer-alist
              `(,(rx string-start

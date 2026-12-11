@@ -18,16 +18,53 @@ by default because not everyone needs all its snippets.
 
 ** Writing snippets
 
-Put your snippets into the [[file:~/.config/emacs/snippets][snippets]] directory: one file per snippet, in
-a subdirectory named after the major mode. Snippets for a parent mode,
-like ~prog-mode~ or ~text-mode~, work in all modes derived from it. =SPC i n=
-creates a snippet file in the right place. See the [[https://joaotavora.github.io/yasnippet/snippet-development.html][YASnippet manual]] for
-the full syntax.
+Put your snippets into the =snippets= directory next to your =init.el=
+(~helheim-root-directory~): one file per snippet, in a subdirectory named after
+the major mode. Snippets for a parent mode, like ~prog-mode~ or ~text-mode~, work
+in all modes derived from it. =SPC i n= creates a snippet file in the right
+place. See the [[https://joaotavora.github.io/yasnippet/snippet-development.html][YASnippet manual]] for the full syntax.
+
+To keep snippets elsewhere, set ~yas-snippet-dirs~ before loading the module.
 
 ** Keybindings
 
-Type =/= to open the completion menu with snippets.
+Type =/= where a word can start (at the beginning of a line, after a space or
+a tab) to open the completion menu with the snippets of the current mode, and
+go on typing to narrow it. A slash inside a path such as =src/main= does not
+open it.
 
 | =SPC i i= | pick a snippet from the menu |
 | =SPC i n= | create a new snippet         |
 | =SPC i v= | visit the file of a snippet  |
+
+** Options
+
+=M-x customize-group RET helheim-snippets=
+
+- ~helheim-snippets-trigger~ (default =/=) :: The character that opens the snippet
+  menu; ~nil~ for none. It is added to Corfu's ~corfu-auto-trigger~, next to
+  triggers you have set yourself.
+- ~helheim-snippets-completion~ (default ~trigger~) :: Where snippets appear in
+  the completion menu.
+  - ~trigger~ :: only after the trigger character;
+  - ~always~ :: also while you type a word. Emacs asks one completion source at
+    a time and snippets come first, so when a snippet key starts with what
+    you typed, the menu shows snippets only and hides the language server's
+    candidates;
+  - ~nil~ :: never.
+
+#+begin_src emacs-lisp
+(setopt helheim-snippets-trigger ?\;
+        helheim-snippets-completion 'always)
+#+end_src
+
+Both are read when a buffer's major mode starts. To have snippets and
+another source in one list for some mode, merge them yourself with Cape:
+
+#+begin_src emacs-lisp
+(add-hook 'python-base-mode-hook
+          (lambda ()
+            (add-hook 'completion-at-point-functions
+                      (cape-capf-super #'python-completion-at-point #'yasnippet-capf)
+                      -80 t)))
+#+end_src

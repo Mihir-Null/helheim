@@ -1,153 +1,173 @@
-;;; helheim-eglot.el              -*- lexical-binding: t; no-byte-compile: t -*-
-;;; Commentary:
-;;
-;; TODO:
-;; - eglot-booster
-;; - eglot-momentary-inlay-hints
-;;
-;;; Keybindings
+;;; helheim-eglot.el --- Built-in language server client -*- lexical-binding: t; no-byte-compile: t -*-
+
+;;; Options
+
+(defgroup helheim-eglot nil
+  "Helheim's setup of Eglot and Flymake."
+  :group 'helheim
+  :prefix "helheim-eglot-")
+
+(defcustom helheim-eglot-missing-server 'once
+  "What happens when a file's language server program is not installed.
+`once'    say so in the echo area, once per major mode and program;
+`silent'  open the file without a server and say nothing;
+`warn'    let Eglot try to start the program, which fails with a warning
+          for every file."
+  :type '(choice (const :tag "One message per mode" once)
+                 (const :tag "Say nothing" silent)
+                 (const :tag "Eglot's warning for every file" warn))
+  :group 'helheim-eglot)
+
+(defcustom helheim-eglot-disabled-modes nil
+  "Major modes in which `helheim-eglot-ensure' starts no language server.
+A mode also covers the modes derived from it.  \\[eglot] still works
+there."
+  :type '(repeat (symbol :tag "Major mode"))
+  :group 'helheim-eglot)
+
+(defcustom helheim-eglot-start-key-excluded-modes '(org-mode)
+  "Major modes in which \\`C-c l RET' does not offer to start a server.
+The key lives in `text-mode-map', which Org inherits, and Org has its own
+menu on \\`C-c l'.  A mode also covers the modes derived from it."
+  :type '(repeat (symbol :tag "Major mode"))
+  :group 'helheim-eglot)
+
+;;; Start a server only when it is installed
+
+(defvar helheim-eglot--reported nil
+  "Missing servers already reported, as (MAJOR-MODE . PROGRAM) pairs.")
+
+(defun helheim-eglot--missing-program (contact)
+  "Return what makes CONTACT unusable, or nil when Eglot can try it.
+CONTACT is the fourth element of the value of `eglot--guess-contact'.
+The value is the name of a program that is not in variable `exec-path',
+or t when Eglot knows no server for the buffer."
+  (cond ((null contact) t)
+        ((functionp contact) nil)
+        ((and (stringp (car contact))
+              ;; ("host" 1234) is a network address, not a program.
+              (or (null (cdr contact)) (stringp (cadr contact))
+                  (keywordp (cadr contact)))
+              (not (file-name-absolute-p (car contact)))
+              (not (executable-find (car contact) t)))
+         (car contact))))
+
+(defun helheim-eglot--report-missing (missing)
+  "Tell the user once that this buffer gets no server because of MISSING."
+  (let ((key (cons major-mode missing)))
+    (when (and (eq helheim-eglot-missing-server 'once)
+               (not (member key helheim-eglot--reported)))
+      (push key helheim-eglot--reported)
+      (if (stringp missing)
+          (message "No language server for %s: `%s' is not installed%s"
+                   major-mode missing
+                   (substitute-command-keys " (\\[eglot] retries)"))
+        (message "No language server is configured for %s" major-mode)))))
+
+(defun helheim-eglot--maybe-connect ()
+  "Connect this buffer to its language server if the program exists.
+Runs once from `post-command-hook', like the function `eglot-ensure'
+adds, so the project environment is already in place."
+  (remove-hook 'post-command-hook #'helheim-eglot--maybe-connect t)
+  (unless (eglot-managed-p)
+    (let* ((guess (condition-case nil (eglot--guess-contact) (error nil)))
+           (missing (helheim-eglot--missing-program (nth 3 guess))))
+      (if missing
+          (helheim-eglot--report-missing missing)
+        (condition-case-unless-debug err
+            (apply #'eglot--connect guess)
+          (error (display-warning 'eglot (error-message-string err)
+                                  :warning)))))))
+
+(defun helheim-eglot-ensure ()
+  "Start Eglot for this file unless its language server is not installed.
+Use it in major mode hooks in place of `eglot-ensure', which warns for
+every file whose server program is missing.  See
+`helheim-eglot-missing-server' and `helheim-eglot-disabled-modes'."
+  (when (and buffer-file-name
+             (not (apply #'derived-mode-p helheim-eglot-disabled-modes)))
+    (require 'eglot)
+    (if (or (eq helheim-eglot-missing-server 'warn)
+            ;; These two are internal to Eglot; without them fall back
+            ;; to its own function.
+            (not (fboundp 'eglot--guess-contact))
+            (not (fboundp 'eglot--connect)))
+        (eglot-ensure)
+      (add-hook 'post-command-hook #'helheim-eglot--maybe-connect 'append t))))
+
+;;; Config
+
+(defun helheim-eglot--start-key-filter (command)
+  "Return COMMAND unless the mode is in `helheim-eglot-start-key-excluded-modes'."
+  (unless (apply #'derived-mode-p helheim-eglot-start-key-excluded-modes)
+    command))
 
 (setup eglot
-  (:keymap prog-mode-map
-    (:bind "C-c l RET" 'eglot))
+  ;; A named prefix, so which-key shows "LSP" before a server is connected.
+  ;; Eglot's own map below adds the server commands to the same prefix.
+  (:keymap (prog-mode-map text-mode-map)
+    (:bind "C-c l" (cons "LSP"
+                         (define-keymap
+                           "RET" '(menu-item "start server" eglot
+                                             :filter helheim-eglot--start-key-filter)))))
   (:after-load
+    (:setopt eglot-sync-connect 0
+             eglot-autoshutdown t
+             eglot-confirm-server-edits '((t . maybe-diff))
+             eglot-code-action-indications '(eldoc-hint)
+             eglot-extend-to-xref t)
+    (unless init-file-debug
+      (:setopt eglot-events-buffer-config '(:size 0 :format full)))
+    ;; Eglot activates Flymake, Xref, completion at point and ElDoc in
+    ;; managed buffers. Put their keys in the same map as server commands.
     (:keymap eglot-mode-map
       (:bind :state normal
         "<f2>" 'eglot-rename
-        "K"    'eldoc-box-help-at-point
-        "M"    'eldoc-box-help-at-point
+        "K"    'eldoc-doc-buffer
+        "M"    'eldoc-doc-buffer
         "g d"  '("definition" . xref-find-definitions)
         "g r"  '("references" . xref-find-references)
         "g D"  '("declaration" . eglot-find-declaration)
         "g t"  '("type definition" . eglot-find-typeDefinition)
         "g i"  '("implementations" . eglot-find-implementation))
       (:bind
-        ;; Toggle
         "C-c t h" 'eglot-inlay-hints-mode
         "C-c t s" 'eglot-semantic-tokens-mode
-        ;; LSP
         "C-c l" (cons "LSP"
                       (define-keymap
-                        "RET" '("LSP reconnect" . eglot-reconnect)
-                        "Q"   '("LSP shutdown" . eglot-shutdown)
+                        "RET" '("reconnect" . eglot-reconnect)
+                        "Q"   '("shut down" . eglot-shutdown)
                         "r"   '("rename" . eglot-rename)
                         "f"   '("format" . eglot-format)
                         "="   '("format" . eglot-format)
                         "a"   '("code actions" . eglot-code-actions)
                         "o"   '("organize imports" . eglot-code-action-organize-imports)
-                        "q"   '("quickfix" . eglot-code-action-quickfix)
-                        "e"   '("refactor extract" . eglot-code-action-extract)
-                        "i"   '("rewrite inline" . eglot-code-action-inline)
-                        "R"   '("refactor rewrite" eglot-code-action-rewrite)
+                        "q"   '("quick fix" . eglot-code-action-quickfix)
+                        "e"   '("extract" . eglot-code-action-extract)
+                        "i"   '("inline" . eglot-code-action-inline)
+                        "R"   '("rewrite" . eglot-code-action-rewrite)
                         "t"   '("type hierarchy" . eglot-show-type-hierarchy)
-                        "c"   '("call hierarchy" . eglot-show-call-hierarchy)))))))
+                        "c"   '("call hierarchy" . eglot-show-call-hierarchy)
+                        "s"   '("workspace symbols" . xref-find-apropos)))))))
 
 (setup flymake
   (:after-load
     (:keymap flymake-mode-map
       (:bind :state normal
-        "] d"  '("Next diagnostic" . flymake-goto-next-error)
-        "[ d"  '("Prev diagnostic" . flymake-goto-prev-error))
+        "] d" '("next diagnostic" . flymake-goto-next-error)
+        "[ d" '("previous diagnostic" . flymake-goto-prev-error))
+      ;; The "diagnostic" group has the same keys in the Flycheck profile.
       (:bind
-        "C-c l d"  '("diagnostics" . flymake-show-buffer-diagnostics)
-        "C-c l D"  '("project diagnostics" . flymake-show-project-diagnostics)))
-    ;; Flymake buffer
-    (:keymap flymake-diagnostics-buffer-mode-map
-      (:bind
-        "RET"      'flymake-goto-diagnostic
-        "S-RET"    'flymake-show-diagnostic
-        "M-RET"    'flymake-show-diagnostic
-        "o"        'flymake-show-diagnostic
-        "g o"      'flymake-show-diagnostic))))
+        "C-c d d" '("buffer diagnostics" . flymake-show-buffer-diagnostics)
+        "C-c d D" '("project diagnostics" . flymake-show-project-diagnostics)
+        "C-c d n" '("next diagnostic" . flymake-goto-next-error)
+        "C-c d p" '("previous diagnostic" . flymake-goto-prev-error)
+        "C-c d c" '("start checking" . flymake-start)
+        "C-c d s" '("running checkers" . flymake-running-backends)
+        "C-c d ?" '("disabled checkers" . flymake-disabled-backends)
+        "C-c d l" '("Flymake log" . flymake-switch-to-log-buffer)
+        "C-c l d" '("buffer diagnostics" . flymake-show-buffer-diagnostics)
+        "C-c l D" '("project diagnostics" . flymake-show-project-diagnostics)))))
 
-;;; Config
-
-(setup flymake
-  (:install nil)
-  (:hook prog-mode-hook flymake-mode)
-  (setopt flymake-mode-line-lighter nil
-          flymake-show-diagnostics-at-end-of-line nil
-          flymake-wrap-around t))
-
-;; (setup flymake-popon
-;;   (:install t)
-;;   (:hook flymake-mode-hook flymake-popon-mode))
-
-(setup jsonrpc
-  (:install nil))
-
-(setup eglot
-  (:install nil)
-  (require 'helheim-markdown) ;; For on hover documentation formatting.
-  (setopt
-   ;; A setting of nil or 0 means Eglot will not block the UI at all, allowing
-   ;; Emacs to remain fully responsive, although LSP features will only become
-   ;; available once the connection is established in the background.
-   eglot-sync-connect 0
-   ;; Shut down server after killing last managed buffer
-   eglot-autoshutdown t
-   eglot-confirm-server-edits '((t . maybe-diff))
-   ;; Margin indicator may increase line height due to glyph display
-   ;; failures or emoji font height differences.
-   eglot-code-action-indications '(eldoc-hint)
-   eglot-code-action-indicator "" ;; 💡   󰌵 󱠂 󱠃
-   eglot-extend-to-xref t)
-  (:after-load
-    ;; PERF: Disable the eglot-events-buffer, so Emacs doesn't churn GC and
-    ;;   CPU cycles on pretty-printing the events buffer in the background
-    ;;   (once it reaches max size).
-    (unless init-file-debug
-      (cl-callf plist-put eglot-events-buffer-config :size 0)
-      (setq jsonrpc-event-hook nil))))
-
-(setup eldoc-box
-  (:install t)
-  (setopt eldoc-box-self-insert-command-list '(self-insert-command)))
-
-;; Eglot expands the snippets a language server sends by calling
-;; `yas-expand-snippet', and asks the server for snippets only when
-;; YASnippet is installed. `helheim-snippets' configures it for your own
-;; snippets.
-(setup yasnippet
-  (:install t))
-
-(setup consult-eglot
-  (:install t)
-  (:after eglot)
-  (:keymap eglot-mode-map
-    (:bind "<remap> <xref-find-apropos>" 'consult-eglot-symbols)))
-
-(setup sideline
-  (:install t)
-  (:blackout t)
-  (:hook flymake-mode-hook sideline-mode)
-  (setopt sideline-format-right "  %s"
-          sideline-backends-right-skip-current-line nil
-          sideline-display-backend-name t))
-
-(setup sideline-flymake
-  (:install t)
-  (:after sideline)
-  (setopt sideline-flymake-display-mode 'line) ;; 'line or 'point
-  (:hook sideline-backends-right sideline-flymake)
-  ;; (add-to-list 'sideline-backends-right 'sideline-flymake)
-  )
-
-(setup sideline-eglot
-  (:install t)
-  (:after sideline)
-  (setopt sideline-eglot-code-actions-prefix "󰌵 ") ;; 💡   󰌵 󱠂 󱠃
-  (:hook sideline-backends-right sideline-eglot)
-  ;; (add-to-list 'sideline-backends-right 'sideline-eglot)
-  )
-
-(setup breadcrumb
-  (:install t)
-  (:hook (c-mode-hook
-          c++-mode-hook
-          c-ts-mode-hook
-          c++-ts-mode-hook) breadcrumb-local-mode))
-
-;;; .
 (provide 'helheim-eglot)
 ;;; helheim-eglot.el ends here

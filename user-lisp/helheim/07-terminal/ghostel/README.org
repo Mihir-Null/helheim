@@ -1,6 +1,6 @@
 * helheim-ghostel
 
-Install and cofigure [[https://github.com/dakra/ghostel][Ghostel]] — a [[https://github.com/ghostty-org/ghostty][libghostty]]-powered terminal emulator.
+Installs and configures [[https://github.com/dakra/ghostel][Ghostel]] — a [[https://github.com/ghostty-org/ghostty][libghostty]]-powered terminal emulator.
 
 ** Enable
 #+begin_src emacs-lisp
@@ -17,4 +17,13 @@ Install and cofigure [[https://github.com/dakra/ghostel][Ghostel]] — a [[https
   - Start a new terminal or switch to an existing one.
   - With =M-u=, always create a new terminal.
 
-See [[https://github.com/anuvyklack/hel-ghostel][hel-ghostel]] documentation for how Ghostel and Hel are integrates.
+See [[https://github.com/anuvyklack/hel-ghostel][hel-ghostel]] documentation for how Ghostel and Hel are integrated.
+
+=C-x p t= (=SPC p t=) opens a terminal in the root of the current project, and
+"Terminal" is offered after ~project-switch-project~. =C-x p k= also closes the
+project's terminals.
+
+** What the module sets
+
+~ghostel-module-auto-install~ is ~ask~: the first terminal asks before it
+downloads the native module.

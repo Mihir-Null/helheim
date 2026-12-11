@@ -2,7 +2,6 @@
 
 (setup ghostel
   (:install t)
-  (:require t)
   (:setopt ghostel-module-auto-install 'ask)
   (:hook ghostel-mode-hook (lambda ()
                              ;; Do not enable current line highlighting in

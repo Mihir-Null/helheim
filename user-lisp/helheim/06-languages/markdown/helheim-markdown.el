@@ -1,4 +1,24 @@
 ;;; helheim-markdown.el -*- lexical-binding: t; no-byte-compile: t -*-
+
+;; A Markdown buffer is in `markdown-ts-mode' when Emacs has it and both
+;; grammars are installed, and in `markdown-mode' (or `gfm-mode') otherwise.
+;; Which one you get should not change the keys, so both get the same
+;; buffer settings and the same key scheme below.
+
+;;; Common
+
+(defun helheim-markdown-common-h ()
+  "Buffer settings shared by `markdown-mode' and `markdown-ts-mode'."
+  (setq-local tab-width 2
+              visual-fill-column-width (+ fill-column 10))
+  (setf (alist-get ?` hel-surround-alist)
+        '(:insert (lambda ()
+                    ;; If selection is linewise enclose in tripple
+                    ;; backticks, otherwise -- in sinlge one.
+                    (if (hel-linewise-selection-p)
+                        '("```\n" . "\n```")
+                      '("`" . "`"))))))
+
 ;;; markdown-mode
 
 (setup markdown-mode
@@ -31,18 +51,11 @@
   ;;
   (:hook markdown-mode-hook
          (defun helheim-markdown-mode-h ()
-           (setq-local tab-width 2
-                       visual-fill-column-width (+ fill-column 10)
-                       ;; Don't trigger autofill in code blocks (see `auto-fill-mode')
-                       fill-nobreak-predicate (cons #'markdown-code-block-at-point-p
-                                                    fill-nobreak-predicate))
-           (setf (alist-get ?` hel-surround-alist)
-                 '(:insert (lambda ()
-                             ;; If selection is linewise enclose in tripple
-                             ;; backticks, otherwise -- in sinlge one.
-                             (if (hel-linewise-selection-p)
-                                 '("```\n" . "\n```")
-                               '("`" . "`"))))))))
+           (helheim-markdown-common-h)
+           ;; Don't trigger autofill in code blocks (see `auto-fill-mode')
+           (setq-local fill-nobreak-predicate
+                       (cons #'markdown-code-block-at-point-p
+                             fill-nobreak-predicate)))))
 
 (define-advice markdown-match-generic-metadata (:override (&rest  _)
                                                 disable-metadata-fontification)
@@ -67,17 +80,37 @@ See https://github.com/jrblevin/markdown-mode/issues/328."
         "m h"      'markdown-mark-subtree
         "m i h"    'markdown-mark-subtree
         "z '"      'markdown-edit-code-block
-        "z u"      'markdown-outline-up
+        ;; Headings: the same keys as in `markdown-ts-mode' below.
+        "C-j"      'markdown-outline-next
+        "C-k"      'markdown-outline-previous
         "z j"      'markdown-outline-next
         "z k"      'markdown-outline-previous
-        "C-k"      'markdown-outline-previous-same-level
-        "C-j"      'markdown-outline-next-same-level
+        "z u"      'markdown-outline-up
+        "z C-j"    'markdown-outline-next-same-level
+        "z C-k"    'markdown-outline-previous-same-level
         "C-<up>"   'markdown-outline-previous-same-level
         "C-<down>" 'markdown-outline-next-same-level
         ;; "<return>" 'markdown-toggle-markup-hiding
         "M-<up>"   'markdown-move-up
         "M-<down>" 'markdown-move-down
-        "z ,"      'markdown-insert-gfm-code-block)
+        "z ,"      'markdown-insert-gfm-code-block
+        ;; Local leader.  `markdown-ts-mode' asks for a character after
+        ;; ", ," and ", f"; the same characters work here.
+        ", ,"      (cons "insert structure"
+                         (define-keymap
+                           "`" '("code block" . markdown-insert-gfm-code-block)
+                           "q" '("block quote" . markdown-insert-blockquote)
+                           "d" '("divider" . markdown-insert-hr)
+                           "t" '("table" . markdown-insert-table)))
+        ", f"      (cons "emphasis"
+                         (define-keymap
+                           "b" '("bold" . markdown-insert-bold)
+                           "i" '("italic" . markdown-insert-italic)
+                           "s" '("strike through" . markdown-insert-strike-through)
+                           "c" '("code" . markdown-insert-code)))
+        ", r"      '("renumber list" . markdown-cleanup-list-numbers)
+        ", t"      '("insert table" . markdown-insert-table)
+        ", x"      '("toggle checkbox" . markdown-toggle-gfm-checkbox))
       (:bind
         ;; toggle
         "C-c t i"  '("show/hide images" . markdown-toggle-inline-images)
@@ -87,12 +120,26 @@ See https://github.com/jrblevin/markdown-mode/issues/328."
 
 ;;; markdown-ts-mode
 
+(defun helheim-markdown-auto-mode (&optional fallback)
+  "Use tree-sitter Markdown when enabled and both grammars are ready.
+Otherwise use FALLBACK, which defaults to `markdown-mode'."
+  (require 'treesit)
+  (if (and (or (eq treesit-enabled-modes t)
+               (memq 'markdown-ts-mode treesit-enabled-modes))
+           (treesit-ready-p '(markdown markdown-inline) t))
+      (markdown-ts-mode)
+    (funcall (or fallback #'markdown-mode))))
+
+(defun helheim-gfm-auto-mode ()
+  "Keep GitHub Flavored Markdown when tree-sitter Markdown is unavailable."
+  (helheim-markdown-auto-mode #'gfm-mode))
+
 (setup markdown-ts-mode ;; 31+ only
   (:when (and (<= 31 emacs-major-version)
               (treesit-available-p)))
   ;; Tree-sitter
-  (add-to-list 'major-mode-remap-defaults '(markdown-mode . markdown-ts-mode))
-  (add-to-list 'major-mode-remap-defaults '(gfm-mode . markdown-ts-mode))
+  (add-to-list 'major-mode-remap-defaults '(markdown-mode . helheim-markdown-auto-mode))
+  (add-to-list 'major-mode-remap-defaults '(gfm-mode . helheim-gfm-auto-mode))
   (:treesit markdown
     "https://github.com/tree-sitter-grammars/tree-sitter-markdown"
     :revision (if (< (treesit-library-abi-version) 15) "v0.4.1") ;; "v0.5.3"
@@ -106,15 +153,7 @@ See https://github.com/jrblevin/markdown-mode/issues/328."
   (:hook markdown-ts-mode-hook +wrap-line-mode)
   (:hook markdown-ts-mode-hook
          (defun helheim-markdown-ts-mode-h ()
-           (setq-local tab-width 2
-                       visual-fill-column-width (+ fill-column 10))
-           (setf (alist-get ?` hel-surround-alist)
-                 '(:insert (lambda ()
-                             ;; If selection is linewise enclose in tripple
-                             ;; backticks, otherwise -- in sinlge one.
-                             (if (hel-linewise-selection-p)
-                                 '("```\n" . "\n```")
-                               '("`" . "`"))))))))
+           (helheim-markdown-common-h))))
 
 ;;;; keybindings
 
@@ -124,16 +163,21 @@ See https://github.com/jrblevin/markdown-mode/issues/328."
       (:bind :state normal
         "C-j"       'outline-next-heading
         "C-k"       'outline-previous-heading
+        "z j"       'outline-next-heading
+        "z k"       'outline-previous-heading
         "z u"       'outline-up-heading
         "z C-j"     'outline-forward-same-level
         "z C-k"     'outline-backward-same-level
+        "C-<up>"    'outline-backward-same-level
+        "C-<down>"  'outline-forward-same-level
         ;;
         "] c"       'markdown-ts-move-to-next-code-block
         "[ c"       'markdown-ts-move-to-previous-code-block
-        ", ,"       'markdown-ts-insert-structure
-        ", r"       'markdown-ts-renumber-list
-        ", f"       'markdown-ts-emphasize
-        ", t"       'markdown-ts-table-insert-table)
+        ", ,"       '("insert structure" . markdown-ts-insert-structure)
+        ", r"       '("renumber list" . markdown-ts-renumber-list)
+        ", f"       '("emphasis" . markdown-ts-emphasize)
+        ", t"       '("insert table" . markdown-ts-table-insert-table)
+        ", x"       '("toggle checkbox" . markdown-ts-toggle-checkbox))
       (:bind
         "C-c C-c"   'markdown-ts-toggle-checkbox
         "C-c t i"   'markdown-ts-toggle-inline-images

@@ -1,7 +1,11 @@
 * helheim-diff-hl
 
-Install and configure [[https://github.com/dgutov/diff-hl][diff-hl]] package which shows git-diffs indicators in the
-margin.
+Installs and configures the [[https://github.com/dgutov/diff-hl][diff-hl]] package, which marks the lines that differ
+from the last commit. (The directory is called =git-gutter= for historical
+reasons; the feature is ~helheim-diff-hl~.)
+
+The marks are drawn in the fringe. A terminal frame has no fringe, so there
+diff-hl draws them in the margin by itself (~diff-hl-fallback-to-margin~).
 
 ** Enable
 #+begin_src emacs-lisp
@@ -10,12 +14,43 @@ margin.
 
 ** Usage
 
-| =[ v= / =] v= | Go to previous / next hunk |
-| =[ V= / =] V= | Show previous / next hunk |
+| =[ v= / =] v= | Go to previous / next hunk          |
+| =[ V= / =] V= | Show previous / next hunk in a popup |
 
-Related keys are under =SPC v= (=C-c v=) prefix.
+Related keys are under the =SPC v= (=C-c v=) prefix.
 
-| =SPC v v= | Show hunk at point   |
-| =SPC v s= | Stage hunk at point  |
-| =SPC v r= | Revert hunk at point |
-| =SPC v == | Goto hunk            |
+| =SPC v v=         | Show hunk at point            |
+| =SPC v [= / =SPC v ]= | Show previous / next hunk     |
+| =SPC v s=         | Stage hunk at point           |
+| =SPC v r=         | Revert hunk at point          |
+| =SPC v == | Show the hunk in a diff buffer |
+
+In the hunk popup:
+
+| =[= / =]= or =C-k= / =C-j= | Previous / next hunk       |
+| =j= / =k=               | Scroll the popup           |
+| =C-d= / =C-u=           | Scroll the popup by a page |
+| =s=                   | Stage the hunk             |
+| =r=                   | Revert the hunk            |
+| =y=                   | Copy the original text     |
+| =q=                   | Close                      |
+
+** What the module sets
+
+- Dired buffers show the state of files, except in remote directories, where
+  it would run Git over the connection.
+- Staged changes are not marked (~diff-hl-show-staged-changes~ is nil), so the
+  marks show what =SPC v s= can still stage.
+- The hunk commands are taken out of ~repeat-mode~
+  (~helheim-diff-hl-clear-repeat-maps~): with it on, =n=, =p=, =[=, =]= and =S= would act
+  on hunks after a hunk command.
+
+** Options
+
+These are diff-hl's own options; set them after the ~require~:
+
+#+begin_src emacs-lisp
+(setopt diff-hl-show-staged-changes t)       ; also mark staged changes
+(add-hook 'diff-hl-mode-hook #'diff-hl-flydiff-mode) ; update while typing
+(add-hook 'diff-hl-mode-hook #'diff-hl-margin-local-mode) ; margin everywhere
+#+end_src

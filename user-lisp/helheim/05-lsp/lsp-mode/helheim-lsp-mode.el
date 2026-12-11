@@ -31,6 +31,11 @@ reaches `lsp-completion--company-match' without the
     (lsp-signature-stop)
     t))
 
+;; lsp-mode discovers this external Python client when a Python file opens.
+(setup lsp-pyright
+  (:install t)
+  (:setopt lsp-pyright-langserver-command "basedpyright"))
+
 (setup lsp-ui
   (:install t)
   (:setopt lsp-ui-doc-enable t

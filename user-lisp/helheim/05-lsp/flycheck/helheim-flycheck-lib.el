@@ -29,5 +29,5 @@ Intended for `eldoc-documentation-functions'."
                                       (overlay-end ov))))
 
 ;;; .
-(provide 'helheim-flycheck '(lib))
+(provide 'helheim-flycheck-lib)
 ;;; helheim-flycheck-lib.el ends here

@@ -42,3 +42,23 @@ Replace =emacs-vterm-bash.sh= with:
 #+begin_src emacs-lisp
 (require 'helheim-vterm)
 #+end_src
+
+vterm itself is loaded the first time you open a terminal, not at startup.
+
+** Packages
+- [[https://github.com/akermu/emacs-libvterm][vterm]]
+- [[https://github.com/helheim-emacs/hel-vterm][hel-vterm]] — Hel integration, loaded together with vterm
+
+** Usage
+
+| =SPC o T= | Open vterm, or switch to its buffer                             |
+| =SPC o t= | The same, unless ~helheim-ghostel~ is loaded: then it opens Ghostel |
+
+With a prefix argument (=M-u=), always create a new terminal.
+
+=C-x p k= (~project-kill-buffers~) also closes the project's vterm buffers.
+
+** What the module sets
+
+~vterm-max-scrollback~ is 5000 lines instead of 1000, unless you have set it
+yourself.

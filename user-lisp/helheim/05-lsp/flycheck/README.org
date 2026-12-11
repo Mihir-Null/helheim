@@ -6,6 +6,11 @@ Add the following line to your =init.el=:
 (require 'helheim-flycheck)
 #+end_src
 
+Flycheck is the diagnostics engine of the lsp-mode profile: load it together
+with ~helheim-lsp-mode~. The Eglot profile (~helheim-eglot~) uses the built-in
+Flymake and does not need this module. If you load both, Flycheck steps aside
+in the buffers that Eglot manages, so they are not checked twice (see Options).
+
 ** Packages
 
 - [[https://github.com/flycheck/flycheck][flycheck]]
@@ -22,15 +27,33 @@ Add the following line to your =init.el=:
 
 | =[d= / =]d= | previous / next diagnostics        |
 | =SPC d d= | open buffer with diagnostics list  |
+| =SPC d n= / =SPC d p= | next / previous diagnostics |
 | =SPC d c= | Run checkers in current buffer     |
 | =SPC d C= | Remove all diagnostics from buffer |
+| =SPC d s= | Select a checker                   |
 | =SPC d x= | Disable selected checker           |
 | =SPC d ?= | Describe selected checker          |
 | =SPC d y= | Copy diagnostics message           |
+| =SPC d e= | Explain the error at point         |
+| =SPC d h= | Display the error at point         |
+| =SPC d v= | Verify the Flycheck setup          |
+| =SPC d SPC= | Run a checker as a compile command |
+
+=[d=, =]d=, =SPC d d=, =SPC d n=, =SPC d p= and =SPC d c= do the same job in the Flymake
+setup of ~helheim-eglot~. Flycheck's own prefix =C-c != keeps working.
 
 *** Flycheck buffer
 
 | =f= | set filter   |
 | =F= | reset filter |
 
+** Options
 
+| ~helheim-flycheck-disable-in-eglot-buffers~ | ~t~ | Switch Flycheck off in buffers managed by Eglot |
+
+The module sets these Flycheck options unless you have set them yourself:
+~flycheck-check-syntax-automatically~ (on save, after a pause and when the mode
+starts, but not on every new line), ~flycheck-idle-change-delay~ (1.0),
+~flycheck-display-errors-delay~ (0.25), ~flycheck-highlighting-mode~ (~symbols~),
+~flycheck-emacs-lisp-load-path~ (~inherit~) and
+~flycheck-buffer-switch-check-intermediate-buffers~ (t).

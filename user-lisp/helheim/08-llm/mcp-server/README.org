@@ -1,15 +1,43 @@
 * helheim-mcp-server
 
-This module installs [[https://github.com/rhblind/emacs-mcp-server][emacs-mcp-server]] — a pure Elisp MCP server for Emacs.
+This module installs [[https://github.com/rhblind/emacs-mcp-server][emacs-mcp-server]] — a pure Elisp MCP server for Emacs. It
+lets an LLM agent read and change the state of the running Emacs.
 
 ** Enable
 #+begin_src emacs-lisp
 (require 'helheim-mcp-server)
 #+end_src
 
-See [[https://github.com/rhblind/emacs-mcp-server][emacs-mcp-server documentation]] on how to configure you agent (or ask it to
-do it itself).
+See the [[https://github.com/rhblind/emacs-mcp-server][emacs-mcp-server documentation]] on how to configure your agent (or ask
+it to do it itself).
 
-** Hacks
+** What the module does
 
-- Do not ask about killing mcp-server process on exit.
+- *Starts the server* when Emacs is first idle after startup. It listens on a
+  Unix socket, =emacs-mcp-server.sock= in ~mcp-server-socket-directory~ (your
+  Emacs directory by default). =M-x mcp-server-stop= stops it,
+  =M-x mcp-server-start= starts it again.
+- *Asks before dangerous operations.* The package refuses them by default; the
+  module sets ~mcp-server-security-prompt-for-permissions~ to t, so Emacs asks
+  you in the minibuffer each time instead.
+- *Org tools* may touch files under ~org-directory~ only, and save after a
+  change.
+
+** Options
+
+| Option                       | Default | Meaning                                                 |
+|------------------------------+---------+---------------------------------------------------------|
+| ~helheim-mcp-server-autostart~ | ~t~       | ~t~: start in every Emacs; ~daemon~: only in a daemon; ~nil~: never |
+
+Set it anywhere in =init.el=; it is read when Emacs becomes idle after startup.
+
+#+begin_src emacs-lisp
+(setopt helheim-mcp-server-autostart 'daemon)
+;; Refuse dangerous operations again instead of asking:
+(setopt mcp-server-security-prompt-for-permissions nil)
+#+end_src
+
+A second Emacs that starts the server finds the socket taken and, by default,
+warns and uses another name. An MCP client that is configured with the fixed
+socket path keeps talking to the first Emacs. Use the ~daemon~ setting, or see
+~mcp-server-socket-conflict-resolution~ and ~mcp-server-socket-name~.

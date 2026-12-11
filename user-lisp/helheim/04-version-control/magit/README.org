@@ -1,16 +1,35 @@
 * helheim-magit
-** Enabel
+
+Installs [[https://magit.vc][Magit]] and git-modes (major modes for =.gitignore=, =.gitconfig= and
+=.gitattributes=). Hel keys for Magit buffers come from hel-collection.
+
+** Enable
 #+begin_src emacs-lisp
 (require 'helheim-magit)
 #+end_src
 
 ** Usage
 
-Entry points are under =SPC v= prefix:
+Entry points are under the =SPC v= (=C-c v=) prefix:
 
-| =SPC v RET= | ~magit-status~        |
-| =SPC v SPC= | ~magit-dispatch~      |
-| =SPC v f=   | ~magit-file-dispatch~ |
+| =SPC v RET=, =SPC v g=             | ~magit-status~                       |
+| =SPC v SPC=, =SPC v /=, =SPC v ?=, =SPC v h= | ~magit-dispatch~                     |
+| =SPC v f=, =SPC f v=               | ~magit-file-dispatch~                |
+| =SPC p v= (=C-x p v=)              | Magit status of the current project |
+
+"Magit" also replaces "VC-Dir" in the menu of ~project-switch-project~.
+
+** What the module sets
+
+Set your own values after the ~require~, with ~setopt~:
+
+| ~magit-display-buffer-function~ | status in the same window, diffs in another     |
+| ~magit-bury-buffer-function~    | =q= restores the previous window configuration   |
+| ~magit-diff-refine-hunk~        | word-level differences in the selected hunk     |
+| ~magit-refresh-verbose~         | follows ~debug-on-error~                          |
+
+~magit-auto-revert-mode~ is on, and references in the process buffer are
+clickable (~goto-address-mode~).
 
 *** Keys shared by all Magit buffers
 **** Overview

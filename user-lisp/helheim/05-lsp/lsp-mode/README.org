@@ -1,17 +1,36 @@
 * helheim-lsp-mode
+
+The [[https://github.com/emacs-lsp/lsp-mode][lsp-mode]] language server client. It is the alternative to ~helheim-eglot~:
+load one of the two, not both. Helheim's language hooks call ~helheim-lsp~,
+which starts whichever client module is loaded.
+
 ** Enable
 
-Add the following line to your =init.el=:
+Add the following lines to your =init.el=:
 #+begin_src emacs-lisp
 (require 'helheim-lsp-mode)
+(require 'helheim-flycheck) ; diagnostics for lsp-mode
 #+end_src
 
 ** Packages
 
 - [[https://github.com/emacs-lsp/lsp-mode][lsp-mode]]
-  - [[https://github.com/emacs-lsp/lsp-ui][lsp-ui]]
-- [[https://github.com/gagbo/consult-lsp][consult-lsp]]
+  - [[https://github.com/emacs-lsp/lsp-ui][lsp-ui]] — documentation popups, sideline, peek
+  - [[https://github.com/emacs-lsp/lsp-pyright][lsp-pyright]] — Python, set up to run =basedpyright=
+- [[https://github.com/gagbo/consult-lsp][consult-lsp]] — workspace symbols through Consult
 
 ** Keybindings
 
-| =K= or =M= | show documentation at point |
+| =K= or =M=  | Show documentation at point                                   |
+| =SPC l=   | lsp-mode's command menu (=C-c l=), with which-key descriptions  |
+| =SPC d=   | Diagnostics, from ~helheim-flycheck~                            |
+
+The signature popup closes when you leave insert state.
+
+** What the module sets
+
+Unless you have set them yourself: ~lsp-keymap-prefix~ (=C-c l=), ~lsp-log-io~ (nil),
+~lsp-enable-indentation~ (t), ~lsp-enable-imenu~ (t), ~lsp-file-watch-threshold~
+(1000), ~lsp-pyright-langserver-command~ (="basedpyright"=) and the lsp-ui
+features doc, sideline, peek, imenu and flycheck (all on, the doc popup at
+point). Set your own values with ~setopt~ anywhere in =init.el=.

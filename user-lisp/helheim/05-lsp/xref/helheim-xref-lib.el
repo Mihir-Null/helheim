@@ -1,5 +1,5 @@
 ;;; helheim-xref-lib.el                               -*- lexical-binding: t -*-
-;;; Make Xref try all backends untill first one succeed
+;;; Make Xref try all backends until the first one succeeds
 
 (eval-when-compile (require 'cl-macs))
 (require 'helheim-lib)
@@ -7,19 +7,31 @@
 
 (defun helheim-xref--create-fetcher (kind)
   "Create a fetcher function for xref KIND.
-Iterates through all backends in `xref-backend-functions' and returns
-a lambda that captures the xrefs from the first backend that successfully
-finds an identifier at point. Signals a user-error if no backend succeeds.
+Try the backends in `xref-backend-functions' in order and return a
+function that returns the xrefs of the first backend that finds some for
+the identifier at point.
 
-KIND should be a symbol like 'definitions or 'references, which will be
-used to construct the backend method name."
-  (or (cl-dolist (func (+hook-values 'xref-backend-functions))
-        (if-let* ((backend (funcall func))
-                  (identifier (xref-backend-identifier-at-point backend))
-                  (method (intern (format "xref-backend-%s" kind)))
-                  (xrefs (funcall method backend identifier)))
-            (cl-return (lambda () xrefs))))
-      (user-error "Nothing found")))
+A backend that signals an error counts as one that found nothing, and
+the next one is tried: Eglot, for example, signals when its server
+cannot answer the request.  If no backend finds anything, signal a
+`user-error' that includes the last backend error, if there was one.
+
+KIND is a symbol like `definitions' or `references': the backend method
+called is xref-backend-KIND."
+  (let ((method (intern (format "xref-backend-%s" kind)))
+        (last-error nil))
+    (or (cl-dolist (func (+hook-values 'xref-backend-functions))
+          (condition-case err
+              (when-let* ((backend (funcall func))
+                          (identifier (xref-backend-identifier-at-point backend))
+                          (xrefs (funcall method backend identifier)))
+                (cl-return (lambda () xrefs)))
+            ;; Not `quit': C-g stops the search.
+            (error (setq last-error err))))
+        (user-error "No %s found%s" kind
+                    (if last-error
+                        (format " (%s)" (error-message-string last-error))
+                      "")))))
 
 ;;;###autoload
 (defun helheim-xref-find-definitions ()
@@ -38,7 +50,7 @@ looks like this:
 
   (defun eglot-xref-backend ()
     \"Eglot xref backend.\"
-    'eglot)
+    \\='eglot)
 
 Such functions contain no logic of their own, so Xref always picks the
 first backend in the list, and the rest are never tried.  Whoever first
@@ -53,7 +65,7 @@ the first one succeeds in finding definitions."
 ;;;###autoload
 (defun helheim-xref-find-references ()
   "Find the references of the identifier at point.
-Reed help for `helheim-xref-find-definitions' for the differences from
+Read the help of `helheim-xref-find-definitions' for the differences from
 `xref-find-references'."
   (interactive)
   (xref--show-xrefs (helheim-xref--create-fetcher 'references) nil)
@@ -76,5 +88,7 @@ Reed help for `helheim-xref-find-definitions' for the differences from
   (setq disable-point-adjustment t))
 
 ;;; .
-(provide 'helheim-xref '(lib))
+;; Its own feature: with (provide 'helheim-xref '(lib)), autoloading one of
+;; the commands above would make a later (require 'helheim-xref) do nothing.
+(provide 'helheim-xref-lib)
 ;;; helheim-xref-lib.el ends here

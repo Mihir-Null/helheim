@@ -1,9 +1,90 @@
-* helheim-makrdown
+* helheim-markdown
+
+Markdown editing with [[https://github.com/jrblevin/markdown-mode][markdown-mode]] and, on Emacs 31 and later, the built-in
+tree-sitter ~markdown-ts-mode~.
+
 ** Enable
 #+begin_src emacs-lisp
 (require 'helheim-markdown)
 #+end_src
 
+** Which mode a buffer gets
+
+- ~markdown-ts-mode~ when Emacs has it, tree-sitter modes are enabled for it
+  (~treesit-enabled-modes~) and both grammars, =markdown= and =markdown-inline=,
+  are installed. =M-x helheim-install-missing-treesit-grammars= installs them.
+- Otherwise ~markdown-mode~, or ~gfm-mode~ (GitHub Flavored Markdown) for
+  =README.md=.
+
+To always use ~markdown-mode~:
+
+#+begin_src emacs-lisp
+(add-to-list 'major-mode-remap-alist '(markdown-mode . markdown-mode))
+(add-to-list 'major-mode-remap-alist '(gfm-mode . gfm-mode))
+#+end_src
+
+The keys below are the same in both modes unless the table says otherwise.
+
 ** Keybindings
 
-- =ms`= :: If selection is linewise enclose it in tripple =```=, otherwise in sinlge =`=.
+Normal state:
+
+| Key             | Action                                              |
+|-----------------+-----------------------------------------------------|
+| =C-j= / =C-k=       | Next / previous heading                             |
+| =z j= / =z k=       | The same                                            |
+| =z C-j= / =z C-k=   | Next / previous heading of the same level           |
+| =C-<down>= / =C-<up>= | The same                                          |
+| =z u=             | Up to the parent heading                            |
+| =M-<up>= / =M-<down>= | Move the subtree or list item up / down           |
+| =m s `=           | Surround: a line selection gets a fenced code block, any other selection single backticks |
+
+Local leader (=,=):
+
+| Key   | Action                                                         |
+|-------+----------------------------------------------------------------|
+| =, ,=   | Insert a structure: =`= code block, =q= quote, =d= divider, =t= table |
+| =, f=   | Emphasis: =b= bold, =i= italic, =s= strike through, =c= code         |
+| =, r=   | Renumber the ordered list at point                             |
+| =, t=   | Insert a table                                                 |
+| =, x=   | Toggle the checkbox of a task list item                        |
+
+Toggles (=SPC t=):
+
+| Key     | Action                                    |
+|---------+-------------------------------------------|
+| =SPC t i= | Show / hide inline images                 |
+| =SPC t m= | Show / hide markup                        |
+| =SPC t l= | Show / hide link targets (~markdown-mode~)  |
+| =SPC t M= | LaTeX math highlighting (~markdown-mode~)   |
+
+Only in ~markdown-mode~:
+
+| =z '=         | Edit the code block at point in its own buffer |
+| =z ,=         | Insert a fenced code block                     |
+| =m h=, =m i h=  | Select the subtree                             |
+
+Only in ~markdown-ts-mode~:
+
+| =] c= / =[ c=           | Next / previous code block                    |
+| =, , ~=               | Insert a code block fenced with tildes        |
+| =, f= then =SPC=        | Remove the emphasis at point                  |
+| =, t a=, =, t t=        | In a table: align the column, transpose       |
+| =, t <=, =, t >=        | In a table: clone the column to the left / right |
+| =C-c C-c=             | Toggle the checkbox                           |
+| =M-RET=               | Insert a list item                            |
+| =g d=, =g q=            | In a code block: definition, fill, in the block's language |
+
+** What the module sets
+
+For ~markdown-mode~, unless you have set them yourself: lists indent by 2
+(~markdown-list-indent-width~), code blocks are highlighted in their language
+(~markdown-fontify-code-blocks-natively~), ~==highlight==~ syntax is on,
+~markdown-command~ is Pandoc to HTML5, and the HTML preview uses GitHub's style
+sheet with highlight.js and MathJax from a CDN (~markdown-css-paths~,
+~markdown-xhtml-header-content~).
+
+Both modes use ~+wrap-line-mode~ and a ~tab-width~ of 2. To change what a mode
+hook sets, add your own function to ~markdown-mode-hook~ or
+~markdown-ts-mode-hook~ after the ~require~; the shared part is
+~helheim-markdown-common-h~.

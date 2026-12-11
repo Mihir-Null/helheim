@@ -15,11 +15,44 @@ Xref is an Emacs *go-to definition* and *show references* framework.
 ** Hacks
 
 - Hack Xref to try all registered backends in sequence until the first
-  one succeeds.
-- Add [[https://github.com/jacktasia/dumb-jump][Dumb Jump]] as a universal fallback backend.
+  one finds something. A backend that signals an error (Eglot does when its
+  server cannot answer) is skipped like one that finds nothing; if none
+  finds anything, the message includes that error.
+- Add [[https://github.com/jacktasia/dumb-jump][Dumb Jump]] as a universal fallback backend. It replaces the etags
+  backend, which would otherwise ask for a tags table.
 
 ** Usage
 
 | =g d=     | go to definition                  |
 | =C-w g d= | open definition in another window |
 | =g r=     | find references                   |
+
+One result is visited directly. Several are offered in the minibuffer;
+=embark-export= turns them into an =*xref*= buffer, which opens in another
+window.
+
+** Options
+
+The module sets these Xref options unless you have set them yourself:
+
+| ~xref-search-program~                | ~ripgrep~                                |
+| ~xref-prompt-for-identifier~         | ~nil~: act on the identifier at point    |
+| ~xref-auto-jump-to-first-definition~ | ~show~                                   |
+| ~xref-history-storage~               | one history per window                 |
+| ~xref-show-xrefs-function~           | ~xref-show-definitions-completing-read~  |
+| ~xref-show-definitions-function~     | ~xref-show-definitions-completing-read~  |
+
+=helheim-search=, when loaded, sets the last two to ~consult-xref~, which adds
+a live preview. To use something else, set them after both modules:
+
+#+begin_src emacs-lisp
+(with-eval-after-load 'consult
+  (setopt xref-show-xrefs-function #'xref-show-definitions-buffer))
+#+end_src
+
+The backends tried are those in ~xref-backend-functions~, buffer-local ones
+first; to stop using Dumb Jump:
+
+#+begin_src emacs-lisp
+(setopt helheim-disabled-packages '(dumb-jump)) ; before (require 'helheim-core)
+#+end_src
