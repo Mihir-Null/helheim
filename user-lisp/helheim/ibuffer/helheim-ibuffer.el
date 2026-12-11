@@ -22,7 +22,8 @@
 
 ;;; Config
 
-(setup casual (:install t)) ; Transient menu on "?"
+; Casual (Transient menu on "?") is installed by helheim-dired: a second
+; `:install' makes Elpaca signal "Duplicate item ID queued".
 
 (setup ibuffer
   (setopt ibuffer-truncate-lines t
