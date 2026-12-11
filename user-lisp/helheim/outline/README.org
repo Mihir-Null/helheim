@@ -1,8 +1,35 @@
 * helheim-outline
+
+Fold and navigate code by its comment headings, the way Org does with a
+document. In Emacs Lisp a line that starts with =;;;= is a level 1 heading, =;;;;=
+level 2 and so on; the [[https://github.com/jdtsmith/outli][outli]] package turns them into an outline and styles them.
+
 ** Enable
 #+begin_src emacs-lisp
 (require 'helheim-outline)
 #+end_src
 
+=helheim-outline-mode= is an old name of this module and still works.
+
 ** Packages
+- outline (built-in)
 - [[https://github.com/jdtsmith/outli][outli]]
+
+** Keys
+In a buffer where ~outli-mode~ is on:
+
+| =TAB= on a heading | Fold / unfold the heading (cycle its visibility) |
+| =S-TAB=            | Cycle the visibility of the whole buffer         |
+| =g p=              | Jump to a heading (~consult-outline~)              |
+| =g o=, then =h=      | Headings of an Emacs Lisp buffer (~consult-imenu~) |
+
+=g p= and =g o= need the =helheim-search= module.
+
+** Customization
+- ~helheim-outline-modes~ (default ~(emacs-lisp-mode)~) :: The major modes in
+  which ~outli-mode~ is turned on. It is in the =helheim-outline= group.
+  #+begin_src emacs-lisp
+  (setopt helheim-outline-modes '(emacs-lisp-mode python-ts-mode sh-mode))
+  #+end_src
+- ~outli-heading-config~ :: How headings look in each mode: the comment prefix,
+  the character that is repeated, and the style.

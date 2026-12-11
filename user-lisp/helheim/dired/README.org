@@ -4,6 +4,17 @@
 (require 'helheim-dired)
 #+end_src
 
+Defaults you should know about:
+
+- *Deleted files go to the trash.* The module turns on ~delete-by-moving-to-trash~
+  for the whole of Emacs. =X= deletes the flagged files permanently.
+- *Dot-files are hidden* (~dired-omit-mode~). Press =z.= or =)= to show them; the
+  choice then holds for all Dired buffers of the session.
+- *File details are hidden* (~dired-hide-details-mode~). Press =zi= or =(=.
+- Deleting asks one question ("Delete 3 files?") without listing the files.
+
+See [[*Customization][Customization]] to change any of these.
+
 ** Packages
 - dired
 - [[https://github.com/purcell/diredfl][diredfl]]
@@ -61,6 +72,9 @@ are very outdated (as most of the defaults in Emacs) and not that good:
 | =C-o= | Display file in another window and keep focus in Dired. |
 | =O=   | Open all marked files.                                  |
 | =e=   | Open file with "e"xternal program                       |
+| =a=   | Open file or directory and kill this Dired buffer.      |
+| =V=   | View file in View mode (read only, =q= returns to Dired). |
+| =I=   | Insert the directory at point into this Dired buffer.   |
 
 *** Mark / Unmark files
 
@@ -72,7 +86,7 @@ are very outdated (as most of the defaults in Emacs) and not that good:
 | =Backspace=      | unmark backward                     |
 | =U=              | remove all marks                    |
 | =~= or =,mt=       | reverse marked and unmarked files   |
-| =%=              | mark all files                      |
+| =%=              | mark all files of the subtree or directory at point |
 | =,u= or =gv=       | restore marks                       |
 |----------------+-------------------------------------|
 | =, m c=          | change marks                        |
@@ -132,8 +146,11 @@ deletion.
 |-------+---------------------------------------------------------|
 | =D=     | move marked (with =m=, not flagged with =d=) files to trash |
 |-------+---------------------------------------------------------|
-| =, d g= | delete garbage files                                    |
-| =, d r= | delete files matching regexp                            |
+| =, d g= | flag garbage files                                      |
+| =, d r= | flag files matching regexp                              |
+| =, d #= | flag auto-save files                                    |
+| =, d ~= | flag backup files                                       |
+| =, d .= | flag numbered backups (~dired-clean-directory~); also =, d /= |
 |-------+---------------------------------------------------------|
 
 *** Change file attributes
@@ -159,6 +176,8 @@ Following commands operate only on files marked with =*= mark or current file.
 
 *** View
 
+| =gr=       | Refresh: read the directory again.                            |
+| =gR=       | Redraw the lines of the marked files (or the current one).    |
 | =s=        | Toggle sorting by date.                                       |
 | =S=        | Sorting menu                                                  |
 | =K=        | Remove marked lines from Dired buffer without deleting files. |
@@ -187,12 +206,13 @@ warrants a quick binding.
 | =, s TAB=   | Cycle current subdir                   |
 | =, s S-TAB= | Cycle all subdirs                      |
 | =, s i=     | Insert subdir in the same Dired buffer |
-| =, s D=     | Remove sudir                           |
-| =, s d=     | down                                   |
+| =, s %=     | Mark all files of the subdir           |
+| =, s d=     | Remove subdir from the buffer          |
+| =, s l=     | down                                   |
 | =, s u=     | up                                     |
 | =, s j=     | next                                   |
 | =, s k=     | prev                                   |
-| =, s s=     | goto subdir                            |
+| =, s /=     | goto subdir                            |
 
 **** [[https://github.com/Fuco1/dired-hacks/blob/master/dired-subtree.el][dired-subtree]] (from dired-hacks)
 
@@ -233,6 +253,14 @@ warrants a quick binding.
   the same format used by the =helheim-org= module for Org IDs. This whole
   concept is inspired by [[https://protesilaos.com/emacs/denote][Denote]].
 
+**** Thumbnails (~image-dired~)
+
+| =t RET= | Thumbnails of all images in a directory      |
+| =t t=   | Thumbnails of the marked files               |
+| =t a=   | Append thumbnails of the marked files        |
+| =t i=   | Toggle inline thumbnails of the marked files |
+| =t e=   | Open the image in the external viewer        |
+
 **** Git
 
 | =SPC v i= | Initialize Git repository in current directory |
@@ -245,6 +273,62 @@ warrants a quick binding.
 | =;v= | ~epa-dired-do-verify~  |
 | =;s= | ~epa-dired-do-sign~    |
 | =;e= | ~epa-dired-do-encrypt~ |
+
+** Customization
+Options of this module are in the =helheim-dired= group
+(=M-x customize-group RET helheim-dired=). The module gives the options of Dired
+itself new defaults; a value you set with ~setopt~ in =init.el= always wins,
+before or after the ~require~.
+
+*** Listing switches
+- ~helheim-dired-listing-switches~ (default ="-lAhF -v --group-directories-first"=) ::
+  Used when the machine has a GNU =ls=. On macOS and BSD the module looks for
+  =gls= (=brew install coreutils=) and makes it ~insert-directory-program~.
+- ~helheim-dired-portable-listing-switches~ (default ="-lAhFv"=) ::
+  Used when there is no GNU =ls= at all. Emacs then lists directories itself
+  (~ls-lisp~), still with directories first.
+
+Set these before Dired is loaded, or set ~dired-listing-switches~ itself:
+#+begin_src emacs-lisp
+(setopt dired-listing-switches "-lah --group-directories-first")
+#+end_src
+
+A remote host (TRAMP) gets the same switches. If its =ls= does not accept them,
+give that host its own ~dired-listing-switches~ with connection-local variables
+(see =(info "(emacs) Connection Variables")=).
+
+*** Confirmation, trash and hidden files
+#+begin_src emacs-lisp
+;; Show the list of files before deleting them (and before the other
+;; operations that are not in the list).
+(setopt dired-no-confirm '(byte-compile chgrp chmod chown compress copy
+                           hardlink load move symlink touch uncompress))
+;; Delete for real instead of moving to the trash.
+(setopt delete-by-moving-to-trash nil)
+;; Hide only auto-save files, not all dot-files.
+(setopt dired-omit-files "\\`[.]?#")
+;; Start with details shown / with nothing omitted (after the `require').
+(remove-hook 'dired-mode-hook #'dired-hide-details-mode)
+(remove-hook 'dired-mode-hook #'dired-omit-mode)
+#+end_src
+
+Toggling ~dired-hide-details-mode~, ~dired-omit-mode~ or ~dired-filter-group-mode~
+in one Dired buffer changes it for the Dired buffers opened afterwards. To make
+one of them local again, remove the advice after the ~require~:
+#+begin_src emacs-lisp
+(advice-remove 'dired-omit-mode 'dired-omit-mode@helheim)
+#+end_src
+
+*** Other options
+- ~dired-filter-group-saved-groups~ :: The groups that =F= shows (Directories,
+  Archives, Pictures, ...).
+- ~image-dired-external-viewer~ :: Program for =t e=. The default is the first one
+  found of =display= (ImageMagick), =xdg-open=, =wslview= and =open=.
+- ~dired-kill-when-opening-new-dired-buffer~ (=t= here) :: Keep one Dired buffer
+  while you move between directories.
+- ~helheim-id-format~ (from =helheim-core=) :: Format of the ID that =,i= adds.
+  The ID is the creation time of the file, or its modification time where the
+  file system does not record creation times.
 
 ** Tips
 *** How to narrow dired buffer to marked files

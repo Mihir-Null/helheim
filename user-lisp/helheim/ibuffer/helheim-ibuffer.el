@@ -1,27 +1,101 @@
 ;;; helheim-ibuffer.el            -*- lexical-binding: t; no-byte-compile: t -*-
 ;;; Customization
 
+(defgroup helheim-ibuffer nil
+  "Helheim's Ibuffer configuration."
+  :group 'helheim
+  :prefix "helheim-ibuffer-")
+
+(defcustom helheim-ibuffer-group-by-project t
+  "Non-nil means `ibuffer-jump' shows the buffers grouped by project.
+The groups are also saved under the name \"Project\" in
+`ibuffer-saved-filter-groups', so with nil here you can still switch to
+them by hand with `ibuffer-switch-to-saved-filter-groups'."
+  :type 'boolean
+  :group 'helheim-ibuffer)
+
 (defcustom helheim-ibuffer-not-project-buffer-filters
   `((mode . (help-mode helpful-mode debugger-mode backtrace-mode))
     (name . ,(eval-when-compile
                (rx string-start
                    (or "*Ibuffer*" "*Messages*" "*Warnings*" "*scratch*")
                    string-end))))
-  "TODO"
-  :type 'list
-  :group 'helheim)
+  "Ibuffer filters for buffers that never belong to a project group.
+Each element is a filter specification as in `ibuffer-filter-groups',
+for example (mode . help-mode) or (name . \"REGEXP\").  A buffer that
+matches any of them is left out of the project groups and of the
+`project-buffers-viewer' list, even when its directory is in a project."
+  :type '(repeat sexp)
+  :group 'helheim-ibuffer)
 
 (defcustom helheim-ibuffer-format-project-group-name
   (lambda (directory)
-    (format "%s : %s" ;; "%s  %s"
+    (format "%s : %s" ;; "%s  %s"
             (file-name-nondirectory (directory-file-name directory))
             directory))
-  "TODO"
+  "Function that returns the title of a project filter group.
+It is called with the project root directory, as `project-root' returns
+it, and must return a string."
   :type 'function
-  :group 'helheim)
+  :group 'helheim-ibuffer)
+
+(defcustom helheim-ibuffer-extra-filter-groups
+  '(("Notmuch" (mode . (notmuch-hello-mode
+                        notmuch-search-mode
+                        notmuch-tree-mode
+                        notmuch-show-mode
+                        notmuch-message-mode)))
+    ("Files" (or (visiting-file)
+                 (mode . dired-mode))))
+  "Filter groups listed after the project groups.
+Each element is (NAME FILTER...) as in `ibuffer-filter-groups'.  A
+buffer goes to the first group it matches, project groups first, so the
+order matters.  Buffers that match no group are listed last."
+  :type '(repeat (cons :tag "Group"
+                       (string :tag "Name")
+                       (repeat :tag "Filters" sexp)))
+  :group 'helheim-ibuffer)
+
+(defvar helheim-ibuffer-name-column-width)
+
+(defun helheim-ibuffer-formats ()
+  "Return Helheim's value for `ibuffer-formats'.
+The first format has the columns icon, name and file name relative to
+the project; the second one shows full buffer names.  The name column is
+`helheim-ibuffer-name-column-width' characters wide."
+  (let ((width helheim-ibuffer-name-column-width))
+    `(( mark modified read-only locked
+        " " (icon 2 2 :left :elide)
+        ,(propertize " " 'display `(space :align-to 8))
+        (helheim-name ,width ,width :left :elide)
+        "  " ;; 2 spaces
+        ;; (mode 18 18 :left :elide)
+        ;; " "
+        project-relative-filename-or-process)
+      ( mark modified read-only locked
+        " " (icon 2 2 :left :elide)
+        ,(propertize " " 'display `(space :align-to 8))
+        helheim-name))))
+
+(defcustom helheim-ibuffer-name-column-width 26
+  "Width of the buffer name column in Ibuffer, in characters.
+Longer names are cut; press \=` in Ibuffer to see them in full.
+Setting it with `setopt' or Customize also updates `ibuffer-formats',
+unless you gave that option a value of your own."
+  :type 'natnum
+  :set (lambda (symbol value)
+         (let ((old (and (boundp symbol) (helheim-ibuffer-formats))))
+           (set-default-toplevel-value symbol value)
+           (when (and old
+                      (boundp 'ibuffer-formats)
+                      (equal ibuffer-formats old))
+             (setq ibuffer-formats (helheim-ibuffer-formats)))))
+  :group 'helheim-ibuffer)
 
 ;;; Config
 
+;; Casual (Transient menu on "?") is installed by helheim-core.  Without it
+;; "?" keeps its Ibuffer meaning, see helheim-ibuffer-keys.el.
 
 (setup ibuffer
   (setopt ibuffer-truncate-lines t
@@ -45,7 +119,8 @@
                 :before #'helheim-ibuffer-update-project-filter-groups)
     ;; <leader> b b
     (define-advice ibuffer-jump (:after (&optional _other-window) helheim)
-      (ibuffer-switch-to-saved-filter-groups "Project"))
+      (when helheim-ibuffer-group-by-project
+        (ibuffer-switch-to-saved-filter-groups "Project")))
     ;; <leader> p C-b
     (setq project-buffers-viewer 'helheim-ibuffer-project-buffers))
   (:after-load
@@ -57,20 +132,9 @@
     ;;
     (add-to-list 'ibuffer-help-buffer-modes 'helpful-mode)))
 
-;; Ibuffer layout
-(setopt ibuffer-formats
-        `(( mark modified read-only locked
-            " " (icon 2 2 :left :elide)
-            ,(propertize " " 'display `(space :align-to 8))
-            (helheim-name 26 26 :left :elide)
-            "  " ;; 2 spaces
-            ;; (mode 18 18 :left :elide)
-            ;; " "
-            project-relative-filename-or-process)
-          ( mark modified read-only locked
-            " " (icon 2 2 :left :elide)
-            ,(propertize " " 'display `(space :align-to 8))
-            helheim-name)))
+;; Ibuffer layout.  `:setopt' keeps a value that the user set with `setopt'.
+(setup ibuffer
+  (:setopt ibuffer-formats (helheim-ibuffer-formats)))
 
 ;;; .
 (provide 'helheim-ibuffer)

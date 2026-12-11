@@ -11,6 +11,7 @@
         "RET"       'corfu-insert
         "M-SPC"     'corfu-insert-separator
         "C-<m>"     '+corfu-move-to-minibuffer
+        "M-m"       '+corfu-move-to-minibuffer ;; for terminals without "C-<m>"
         ;;
         "C-h"       'corfu-info-documentation
         "C-l"       'corfu-complete
@@ -42,7 +43,7 @@
                                        orderless-regexp
                                        ;; orderless-flex
                                        )
-           orderless-component-separator #'orderless-escapable-split-on-space))
+           orderless-component-separator #'orderless-escapable-split))
 
 (defcustom +corfu-inhibit-auto-functions nil
   "Predicates that suppress Corfu completion popup appearance.
@@ -82,7 +83,9 @@ does not appear."
 
 (setup corfu-history
   (:hook global-corfu-mode-hook corfu-history-mode)
-  (add-to-list 'savehist-additional-variables 'corfu-history))
+  ;; savehist is set up by the core; do not depend on it being loaded.
+  (with-eval-after-load 'savehist
+    (add-to-list 'savehist-additional-variables 'corfu-history)))
 
 (setup corfu-popupinfo
   (:hook global-corfu-mode-hook corfu-popupinfo-mode)

@@ -1,9 +1,9 @@
 * helheim-edit-indirect
 
-This module rebinds =zn= key chord to ~helheim-edit-indirect~ command.
+This module rebinds =zn= key chord to the ~helheim-edit-region-indirect~ command.
 
 It differs from ~hel-narrow-to-region-indirectly~ (original =zn= binding) which
-clones buffer inidrectly with narrowing in that the text properties are not
+clones buffer indirectly with narrowing in that the text properties are not
 shared, so the parent buffer major mode and the edit-indirect buffer major mode
 will not be able to tread on each other's toes by setting up potentially
 conflicting text properties, which happens surprisingly often when the font-lock
@@ -21,3 +21,26 @@ error is signaled.
 #+begin_src emacs-lisp
 (require 'helheim-edit-indirect)
 #+end_src
+
+** Usage
+Select a region and press =zn=. With a prefix argument (=C-u zn=) you are asked
+which major mode the edit buffer should use; otherwise it uses the major mode of
+the current buffer.
+
+| Key  | Command                | Where       |
+|------+------------------------+-------------|
+| =zn= | ~helheim-edit-region-indirect~ | Normal state |
+| =ZZ= | ~edit-indirect-commit~   | Edit buffer |
+| =ZQ= | ~edit-indirect-abort~    | Edit buffer |
+
+** Customization
+All options are in the =helheim-edit-indirect= group
+(=M-x customize-group RET helheim-edit-indirect=).
+
+- ~helheim-edit-indirect-dedent~ (default =t=) :: Remove the indentation common to
+  all lines of the region in the edit buffer, and put it back on commit. It
+  applies when the region starts at the beginning of a line. Set it to =nil= to
+  edit the text exactly as it is in the parent buffer.
+
+Buffers created by other commands, such as ~markdown-edit-code-block~, are not
+affected: those commands handle indentation themselves.

@@ -1,6 +1,9 @@
 ;;; helheim-completion-lib.el -*- lexical-binding: t -*-
 ;;; Code:
 
+(defvar corfu-continue-commands)
+(declare-function consult-completion-in-region "consult")
+
 ;;;###autoload
 (defun +corfu-inhibit-auto-completion-a (&rest _)
   "Honour `+corfu-inhibit-auto-functions'."
@@ -22,5 +25,5 @@
 (add-to-list 'corfu-continue-commands #'+corfu-move-to-minibuffer)
 
 ;;; .
-(provide 'helheim-completion '(lib))
+(provide 'helheim-completion-lib)
 ;;; helheim-completion-lib.el ends here

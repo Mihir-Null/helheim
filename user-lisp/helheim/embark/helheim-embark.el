@@ -1,10 +1,38 @@
 ;;; helheim-embark.el             -*- lexical-binding: t; no-byte-compile: t -*-
-;;; Keybindings
+;;; Customization
 
 (require 'hel)
 
+(defgroup helheim-embark nil
+  "Helheim's Embark configuration."
+  :group 'helheim
+  :prefix "helheim-embark-")
+
+(defcustom helheim-embark-act-keys '("C-<m>" "M-o")
+  "Global keys that open the Embark menu (`embark-act').
+Each element is a key description as `keymap-global-set' takes it.
+
+\"C-<m>\" is the key C-m told apart from RET.  Hel can do that on a
+graphical frame and in a terminal that speaks the Kitty keyboard
+protocol; in other terminals C-m is RET, so keep a key in the list that
+every terminal can send, like \"M-o\".
+
+Set it with `setopt' or Customize: the old keys are then unbound and
+the new ones bound."
+  :type '(repeat key)
+  :set (lambda (symbol keys)
+         (when (boundp symbol)
+           (dolist (key (symbol-value symbol))
+             (when (eq (keymap-lookup global-map key) 'embark-act)
+               (keymap-global-unset key t))))
+         (set-default-toplevel-value symbol keys)
+         (dolist (key keys)
+           (keymap-global-set key 'embark-act)))
+  :group 'helheim-embark)
+
+;;; Keybindings
+
 (hel-keymap-global-set
-  "C-<m>" 'embark-act
   "M-m"   'embark-dwim)
 
 ;; On QWERTY layout c, v, b keys are next to each other.

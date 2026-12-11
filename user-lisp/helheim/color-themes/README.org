@@ -1,0 +1,45 @@
+* Color themes
+
+Two modules with face adjustments on top of well-known themes, and the tool
+they are made with.
+
+** helheim-modus-themes
+Options and face overrides for the built-in [[https://protesilaos.com/emacs/modus-themes][Modus themes]] (~modus-operandi~ and
+~modus-vivendi~).
+#+begin_src emacs-lisp
+(require 'helheim-modus-themes)
+(load-theme 'modus-operandi t)
+#+end_src
+
+** helheim-ef-light
+A light theme with the faces that ~ef-light~ from [[https://protesilaos.com/emacs/ef-themes][ef-themes]] had before version
+2.0, plus some changes. It installs =ef-themes=. The module does not define a
+theme of its own name: *the theme to load is still ~ef-light~.*
+#+begin_src emacs-lisp
+(require 'helheim-ef-light)
+(load-theme 'ef-light t)
+#+end_src
+
+** Any other theme
+No module is needed: =M-x load-theme= (or =: load-theme= in Hel), or in =init.el=:
+#+begin_src emacs-lisp
+(load-theme 'leuven t)
+#+end_src
+Helheim disables the current theme before it enables another one, so themes
+do not mix. Set ~helheim-single-theme~ to =nil= to stack themes as stock Emacs
+does.
+
+** Customization
+- ~helheim-theme-set-faces~ :: Change faces of one theme. The change applies
+  whenever that theme is enabled, and at once if it is enabled now. Each face
+  is given as =(FACE :ATTRIBUTE VALUE ...)=, as for ~set-face-attribute~.
+  #+begin_src emacs-lisp
+  (helheim-theme-set-faces 'modus-operandi
+    '(region :background "#d9eaff")
+    '(font-lock-comment-face :slant italic :foreground "#595959"))
+  #+end_src
+  For a face that a theme module sets too, the form evaluated last wins, so
+  put yours after the ~require~ of that module.
+- The =modus-themes-*= options (~modus-themes-headings~, ~modus-themes-mixed-fonts~,
+  ~modus-operandi-palette-overrides~, ...) are set as defaults only: your own
+  ~setopt~ wins. Set them before the theme is loaded.

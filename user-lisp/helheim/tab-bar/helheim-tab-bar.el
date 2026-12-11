@@ -39,7 +39,10 @@
   (setq tab-bar-move-repeat-map
         (define-keymap
           ">" 'tab-bar-move-tab
-          "<" 'tab-bar-move-tab-backward)))
+          "<" 'tab-bar-move-tab-backward))
+  ;; Emacs puts the `repeat-map' property on the alias `tab-move' only, so
+  ;; without this ">" would not repeat while "<" does.
+  (put 'tab-bar-move-tab 'repeat-map 'tab-bar-move-repeat-map))
 
 ;;; Config
 

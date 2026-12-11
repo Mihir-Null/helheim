@@ -19,7 +19,7 @@
       "v"   'helheim-dired-toggle-selection
       ;; `search-map'
       "C-c s f"   'fd-dired
-      "C-c s n"   'find-name-dired
+      "C-c s n"   'fd-name-dired
       "C-c s g"   'fd-grep-dired
       "C-c s /"   'dired-do-find-regexp
       "C-c s r"   'dired-do-find-regexp-and-replace ; overrides `query-replace'
@@ -30,8 +30,9 @@
       ;; "C-c v f" is bound to `magit-file-dispatch' transient menu which has
       ;; sence only in a file visiting buffer, so use this prefix to preserve
       ;; muscle memory.
-      "C-c v f s" 'magit-dired-stage
-      "C-c v f u" 'magit-dired-unstage
+      "C-c v f"   (cons "file" (define-keymap
+                                 "s" 'magit-dired-stage
+                                 "u" 'magit-dired-unstage))
       ;; moving
       "h"   'dired-up-directory
       "j"   'helheim-dired-next-line
@@ -136,7 +137,8 @@
       ;; "g" commands
       "g v" '("Restore marks" . dired-undo)
       "g a" 'dired-show-file-type
-      "g r" 'dired-do-redisplay
+      "g r" 'revert-buffer      ;; reread the directory, like in Ibuffer
+      "g R" 'dired-do-redisplay ;; redraw the marked files or the current one
       "g u" 'dired-downcase
       "g U" 'dired-upcase
       "g x" 'browse-url-of-dired-file
@@ -255,5 +257,5 @@
         "o"   'image-dired-thumbnail-display-external))))
 
 ;;; .
-(provide 'helheim-dired '(keys))
+(provide 'helheim-dired-keys)
 ;;; helheim-dired-keys.el ends here

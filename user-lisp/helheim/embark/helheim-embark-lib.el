@@ -1,4 +1,12 @@
 ;;; helheim-embark-lib.el -*- lexical-binding: t -*-
+
+;; Without this the `let' in `+embark-hide-which-key-indicator' would make a
+;; lexical variable and the indicator would stay.
+(defvar embark-indicators)
+(declare-function embark--truncate-target "embark")
+(declare-function which-key--show-keymap "which-key")
+(declare-function which-key--hide-popup-ignore-command "which-key")
+
 ;;;; Display Emabark menus with Which-key
 ;; From: https://github.com/oantolin/embark/wiki/Additional-Configuration#use-which-key-like-a-key-menu-prompt
 
@@ -29,11 +37,12 @@ targets."
             :around '+embark-hide-which-key-indicator)
 
 (defun +embark-hide-which-key-indicator (fn &rest args)
-  "Hide the which-key indicator immediately when using the completing-read prompter."
+  "Hide the which-key indicator when the completing-read prompter is used.
+Around advice for `embark-completing-read-prompter': call FN with ARGS."
   (which-key--hide-popup-ignore-command)
   (let ((embark-indicators (remq #'+embark-which-key-indicator embark-indicators)))
     (apply fn args)))
 
 ;;; .
-(provide 'helheim-embark '(lib))
+(provide 'helheim-embark-lib)
 ;;; helheim-embark-lib.el ends here

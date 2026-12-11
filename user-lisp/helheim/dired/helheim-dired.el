@@ -1,6 +1,36 @@
 ;;; helheim-dired.el              -*- lexical-binding: t; no-byte-compile: t -*-
-;;; Code:
+;;; Customization
 
+(defgroup helheim-dired nil
+  "Helheim's Dired configuration."
+  :group 'helheim
+  :prefix "helheim-dired-")
+
+(defcustom helheim-dired-listing-switches "-lAhF -v --group-directories-first"
+  "Switches for `ls' in Dired when a GNU `ls' is available.
+They become the default of `dired-listing-switches', see
+`helheim-dired-setup-listing'.
+
+  -l                   use a long listing format (required by Dired)
+  -A, --almost-all     list dot-files, but not \".\" and \"..\"
+  -h, --human-readable print sizes like 1K 234M 2G
+  -F, --classify       append an indicator (one of /=>@|) to entries
+  -v                   natural sort of (version) numbers within text
+
+Set it before Dired is loaded.  A value that you give
+`dired-listing-switches' itself with `setopt' takes precedence."
+  :type 'string
+  :group 'helheim-dired)
+
+(defcustom helheim-dired-portable-listing-switches "-lAhFv"
+  "Switches for Dired when there is no GNU `ls' on this machine.
+Emacs then lists directories itself with the `ls-lisp' library, which
+understands only short switches like these.  Directories still come
+first, see `ls-lisp-dirs-first'."
+  :type 'string
+  :group 'helheim-dired)
+
+;;; Code:
 
 ;; (setup async
 ;;   (:install t)
@@ -22,7 +52,9 @@
            dired-recursive-copies 'always
            dired-vc-rename-file t
            dired-create-destination-dirs 'ask
-           dired-do-revert-buffer t
+           ;; Refresh local destinations after a copy or rename. A remote
+           ;; destination can be refreshed with `revert-buffer' when needed.
+           dired-do-revert-buffer (lambda (dir) (not (file-remote-p dir)))
            dired-auto-revert-buffer #'dired-directory-changed-p ; #'dired-buffer-stale-p
            dired-no-confirm t
            dired-clean-confirm-killing-deleted-buffers nil
@@ -34,16 +66,9 @@
   (:after-load
     ;; PERF: `dired-listing-switches' is autoloaded, so setup in `:after-load'
     ;;   section to avoid loading Dired at Emacs startup.
-    ;; ---------------------------------------------------------------------
-    ;; -l                   :: use a long listing format
-    ;; -a, --all            :: do not ignore entries starting with "."
-    ;; -A, --almost-all     :: do not list implied "." and ".."
-    ;; -h, --human-readable :: print sizes like 1K 234M 2G
-    ;; -F, --classify       :: append indicator (one of /=>@|) to entries
-    ;; -v                   :: natural sort of (version) numbers within text
-    (:setopt dired-listing-switches "-lAhF -v --group-directories-first")
     (put 'dired-jump 'repeat-map nil)
     (load "helheim-dired-lib" nil t)
+    (helheim-dired-setup-listing)
     (load "helheim-dired-keys" nil t)))
 
 (setup wdired
@@ -129,10 +154,15 @@
   ;; - standard-x-large   512 pixels
   ;; - standard-xx-large
   (:setopt image-dired-thumbnail-storage 'standard)
-  (setopt image-dired-marking-shows-next nil
-          image-dired-external-viewer "display"
-          image-dired-thumb-relief 1
-          image-dired-thumb-margin 5)
+  (:setopt image-dired-marking-shows-next nil
+           ;; ImageMagick's viewer when it is installed, otherwise the
+           ;; program the desktop uses to open files.
+           image-dired-external-viewer (or (seq-find #'executable-find
+                                                     '("display" "xdg-open"
+                                                       "wslview" "open"))
+                                           "display")
+           image-dired-thumb-relief 1
+           image-dired-thumb-margin 5)
   (:hook image-dired-thumbnail-mode-hook
          (lambda ()
            (setq-local revert-buffer-function

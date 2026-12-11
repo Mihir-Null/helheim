@@ -8,11 +8,28 @@
 - [[https://github.com/seagle0128/doom-modeline][doom-modeline]]
 
 ** Customization
+Options of this module are in the =helheim-modeline= group
+(=M-x customize-group RET helheim-modeline=).
 
-- Configure font used in modeline:
+- ~helheim-modeline-font~ (default =fixed-pitch=) :: The font of the mode line and
+  the header line on graphical frames. Set it *before* the ~require~.
   #+begin_src emacs-lisp
-  (let ((spec (font-spec :family "Noto Sans" :size 13.9 :weight 'normal)))
-    (set-face-font 'mode-line spec)
-    (set-face-font 'mode-line-active spec)
-    (set-face-font 'mode-line-inactive spec))
+  ;; Another font:
+  (setopt helheim-modeline-font (font-spec :family "Noto Sans" :size 13.9))
+  ;; Or leave the faces alone, e.g. to style them yourself:
+  (setopt helheim-modeline-font nil)
+  (set-face-attribute 'mode-line nil :inherit 'variable-pitch)
   #+end_src
+  The font is applied again for every new client frame of a daemon and after a
+  theme is enabled. It has no effect in a terminal.
+- ~helheim-modeline-font-faces~ :: The faces that get the font.
+- The =doom-modeline-*= options are set as defaults only: your own ~setopt~ wins.
+  They must be set before the ~require~, because doom-modeline reads most of
+  them when it starts.
+  #+begin_src emacs-lisp
+  (setopt doom-modeline-minor-modes nil
+          doom-modeline-enable-word-count nil)
+  #+end_src
+
+The mode line shows the Hel state (=NORMAL=, =INSERT=, ...) in a segment of its
+own, =hel-state=, placed before doom-modeline's =modals= segment.

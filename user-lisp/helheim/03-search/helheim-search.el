@@ -5,7 +5,10 @@
   (:install t)
   (:setopt consult-line-start-from-top t
            consult-narrow-key "<"
-           consult-fd-args `(,(if (executable-find "fdfind" 'remote) "fdfind" "fd")
+           ;; The first element is a form on purpose: Consult evaluates it
+           ;; on every call, so the binary is looked up where the search
+           ;; runs (a remote host may have "fd" where this one has "fdfind").
+           consult-fd-args '((if (executable-find "fdfind" 'remote) "fdfind" "fd")
                              "--color=never"
                              ;; https://github.com/sharkdp/fd/issues/839
                              "--full-path --absolute-path"

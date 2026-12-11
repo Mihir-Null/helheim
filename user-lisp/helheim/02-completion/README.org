@@ -27,5 +27,10 @@
 | =Enter=      | Insert selected candidate                                                 |
 | =M-Space=    | Insert space without aborting completion                                  |
 | =C-l=        | Insert selected candidate or expands the common prefix of all candidates. |
+| =M-Tab=      | Expand the common prefix of all candidates.                               |
 | =C-i= or =C-h= | Show documentation for current candidate.                                 |
-| =C-m=        | Move completion session to the minibuffer.                                |
+| =C-d=        | Show the source location of current candidate.                            |
+| =C-m= or =M-m= | Move completion session to the minibuffer.                                |
+
+=C-i= and =C-m= differ from =Tab= and =Enter= only on graphical frames and in terminals
+with the Kitty keyboard protocol. In other terminals use =C-h= and =M-m=.

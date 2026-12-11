@@ -1,9 +1,62 @@
 * wrap-line
 
-This module defines ~+wrap-lines-mode~ — a minor-mode, which visually wraps long
+This module defines ~+wrap-line-mode~ — a minor-mode, which visually wraps long
 lines at ~fill-column~ in the buffer without modifying the buffer content.
+
+Wrapped lines are indented to match the line they continue. In code buffers,
+continuation lines outside comments and strings get extra indentation.
+
+While the mode is on, ~auto-fill-mode~ is off. Turning the mode off puts
+~auto-fill-mode~, ~visual-line-mode~, ~visual-fill-column-mode~ and
+~adaptive-wrap-prefix-mode~ back the way they were before.
 
 ** Enable
 
 No need to ~require~ this module manually. The =+wrap-line-mode= is autoloaded, and
 bound to =SPC t w= (or =C-c t w=).
+
+To enable it in every buffer:
+#+begin_src emacs-lisp
+(+global-wrap-line-mode 1)
+#+end_src
+
+Or only in some modes:
+#+begin_src emacs-lisp
+(add-hook 'prog-mode-hook #'+wrap-line-mode)
+#+end_src
+
+** Packages
+- [[https://elpa.gnu.org/packages/adaptive-wrap.html][adaptive-wrap]]
+- [[https://codeberg.org/joostkremers/visual-fill-column][visual-fill-column]]
+
+Both are installed by =helheim-core=.
+
+** Customization
+All options are in the =helheim-wrap-line= group
+(=M-x customize-group RET helheim-wrap-line=).
+
+| Option                        | Default            | Meaning                                                        |
+|-------------------------------+--------------------+----------------------------------------------------------------|
+| ~+wrap-line-extra-indent~       | =double=             | Extra indentation of wrapped code lines: =double=, =single=, a number, or =nil= |
+| ~+wrap-line-width~              | =nil=                | Wrap at this column instead of ~fill-column~                     |
+| ~+wrap-line-indent-variables~   | common code modes  | Which variable holds the indentation step of a major mode      |
+| ~+wrap-line-indent-function~    | ~+wrap-line-default-indent~ | Function that returns the indentation step               |
+| ~+wrap-line-text-modes~         | text, Markdown, …  | Modes without extra indentation                                |
+| ~+wrap-line-visual-modes~       | =(org-mode)=         | Modes where ~adaptive-wrap-prefix-mode~ is not used              |
+| ~+wrap-line-ignored-modes~      | fundamental, so-long | Modes that ~+global-wrap-line-mode~ skips                      |
+
+The mode lists also match modes derived from the listed ones.
+
+Examples:
+#+begin_src emacs-lisp
+;; No extra indentation of continuation lines.
+(setopt +wrap-line-extra-indent nil)
+
+;; Wrap at 100 columns whatever `fill-column' is.
+(setopt +wrap-line-width 100)
+
+;; Tell the mode where a major mode keeps its indentation step.
+(add-to-list '+wrap-line-indent-variables '(zig-mode . zig-indent-offset))
+#+end_src
+
+A major mode that is not in ~+wrap-line-indent-variables~ uses ~standard-indent~.

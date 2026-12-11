@@ -17,3 +17,26 @@ You also need to install the browser extension:
 
 - =SPC SPC= or =C-c C-c= or =ZZ= — finish
 - =SPC t s= — Toggle selection synchronization
+
+** Customization
+The module only sets defaults for the options of the package, so your own
+~setopt~ in =init.el= wins, before or after the ~require~. All of them are in the
+=atomic-chrome= group (=M-x customize-group RET atomic-chrome=).
+
+#+begin_src emacs-lisp
+;; Major mode by site; anything else uses `atomic-chrome-default-major-mode'.
+(setopt atomic-chrome-url-major-mode-alist
+        '(("github.com"        . gfm-mode)
+          ("gitlab.com"        . gfm-mode)
+          ("overleaf.com"      . latex-mode)))
+;; Edit in a window of the current frame instead of a new frame.
+(setopt atomic-chrome-buffer-open-style 'split)
+;; Size and look of the new frame.
+(setopt atomic-chrome-buffer-frame-width  100
+        atomic-chrome-buffer-frame-height 40
+        atomic-chrome-frame-parameters '((fullscreen . nil)))
+#+end_src
+
+The server that the browser extension talks to starts shortly after Emacs has
+started. The default list of sites is the module author's; replace it as shown
+above.

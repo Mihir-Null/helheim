@@ -15,7 +15,7 @@
   (:install t)
   (:after-init vertico-mode)
   (:hook minibuffer-setup-hook vertico-repeat-save)
-  (:setopt vertico-resize 'grow-only ;; Grow and shrink the Vertico minibuffer
+  (:setopt vertico-resize 'grow-only ;; Grow the Vertico minibuffer, never shrink it
            vertico-count 15  ;; How many candidates to show
            vertico-scroll-margin 2
            vertico-cycle nil)

@@ -1,0 +1,32 @@
+* fill-paragraph
+
+One command, ~+flex-fill-paragraph~: fill the paragraph (or the selection) like
+~fill-paragraph~, and when you repeat it, widen the fill column step by step
+until the text changes. Handy for a paragraph that looks better a little wider
+than ~fill-column~. The value of ~fill-column~ itself is never changed.
+
+** Enable
+The command is autoloaded, so there is nothing to ~require~. It has no key by
+default. Bind it yourself, for example in place of ~fill-paragraph~:
+#+begin_src emacs-lisp
+(keymap-global-set "<remap> <fill-paragraph>" #'+flex-fill-paragraph)
+#+end_src
+
+** Usage
+- First call :: Fill to ~fill-column~.
+- Each further call :: Fill to the next wider column at which the paragraph
+  changes. The echo area shows the column used.
+- With =C-u= :: Justify, as ~fill-paragraph~ does.
+
+** Customization
+The options are in the =helheim-fill-paragraph= group.
+
+- ~+flex-fill-paragraph-max-extra~ (default 100) :: How many columns wider one
+  repetition may go. When nothing changes within that range (the paragraph is
+  already on one line), the next call starts again from ~fill-column~.
+- ~+flex-fill-paragraph-verbose~ (default =t=) :: Report the fill column in the
+  echo area.
+
+** Limits
+Each repetition copies the buffer to find the next width, so it is slow in very
+large buffers.

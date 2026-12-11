@@ -21,7 +21,13 @@
       "/"   'ibuffer-jump-to-buffer ;; was `ibuffer--filter-map' moved to "f"
       "f"   `("filter" . ,ibuffer--filter-map)
       "K"   'ibuffer-do-kill-lines
-      "?"   'casual-ibuffer-tmenu
+      ;; Casual is installed by helheim-core.  Without it the key keeps
+      ;; its Ibuffer meaning.
+      "?"   `(menu-item "" casual-ibuffer-tmenu
+                        :filter ,(lambda (command)
+                                   (if (fboundp command)
+                                       command
+                                     'describe-mode)))
 
       "d"   'ibuffer-mark-for-delete
       "M-d" 'ibuffer-mark-for-delete-backwards
@@ -54,5 +60,5 @@
       "] ]" 'ibuffer-forward-filter-group
       "[ [" 'ibuffer-backward-filter-group)))
 
-(provide 'helheim-ibuffer '(keys))
+(provide 'helheim-ibuffer-keys)
 ;;; helheim-ibuffer-keys.el ends here

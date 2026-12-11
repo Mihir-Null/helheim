@@ -19,3 +19,57 @@ This module augments the built-in Ibuffer package.
 <img width="540" alt="Image" src="https://github.com/user-attachments/assets/9a74b442-c1ae-4e64-b1fa-3fc3b323998f" />
 #+END_HTML
 
+
+** Keys
+=SPC b b= (~ibuffer-jump~) opens Ibuffer with the buffers grouped by project and
+point on the current buffer. =SPC p C-b= (~project-list-buffers~) lists the buffers
+of one project. Plain =M-x ibuffer= is not grouped: press =f R= there and choose
+=Project=.
+
+| Key                         | Action                                           |
+|-----------------------------+--------------------------------------------------|
+| =j= / =k=                       | Next / previous line                             |
+| =RET=                         | Visit the buffer                                 |
+| =/=                           | Jump to a buffer by name                         |
+| =g r=                         | Refresh the list                                 |
+| =g R=                         | Redisplay without rereading the buffers          |
+| =`=                           | Switch the layout (shows full buffer names)      |
+| =m= / =u=                       | Mark / unmark                                    |
+| =>= / =<=                       | Next / previous marked buffer                    |
+| =d=, then =x=                   | Flag for deletion, then kill the flagged buffers |
+| =K=                           | Remove the lines from the list (buffers stay)    |
+| =v=                           | View the marked buffers side by side             |
+| =f=                           | Filter prefix (=f m= by mode, =f n= by name, ...)    |
+| =f R=                         | Switch to saved filter groups, e.g. =Project=      |
+| =TAB=                         | Fold / unfold the filter group                   |
+| =C-j= / =C-k=, =z j= / =z k=, =}= / ={= | Next / previous filter group                     |
+| =z f=                         | Jump to a filter group by name                   |
+| =?=                           | Casual menu (needs =helheim-dired=, which installs |
+|                             | Casual; without it =?= describes the mode)         |
+
+** Customization
+All options are in the =helheim-ibuffer= group
+(=M-x customize-group RET helheim-ibuffer=). Set them with ~setopt~, before or
+after the ~require~.
+
+- ~helheim-ibuffer-group-by-project~ (default =t=) :: Whether =SPC b b= groups the
+  buffers by project.
+- ~helheim-ibuffer-extra-filter-groups~ :: The groups listed after the projects,
+  by default =Notmuch= and =Files=. A buffer goes to the first group it matches.
+  #+begin_src emacs-lisp
+  (setopt helheim-ibuffer-extra-filter-groups
+          '(("Org"   (mode . org-mode))
+            ("Shell" (mode . (eshell-mode vterm-mode eat-mode)))
+            ("Files" (or (visiting-file) (mode . dired-mode)))))
+  #+end_src
+- ~helheim-ibuffer-not-project-buffer-filters~ :: Filters for buffers that are
+  kept out of the project groups (Help buffers, =*Messages*=, ...).
+- ~helheim-ibuffer-format-project-group-name~ :: Function that makes a group
+  title from the project root.
+- ~helheim-ibuffer-name-column-width~ (default 26) :: Width of the buffer name
+  column.
+- ~ibuffer-formats~ :: The whole layout. The module default is the value of
+  ~(helheim-ibuffer-formats)~; a value you set with ~setopt~ is kept.
+
+Buffers in remote (TRAMP) directories are not looked up in projects, so they
+are listed in =Files= or at the end.

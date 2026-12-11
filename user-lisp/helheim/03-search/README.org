@@ -1,12 +1,18 @@
-* helheim-searhc
+* helheim-search
+
+Search commands: [[https://github.com/minad/consult][Consult]] for search with live preview in the minibuffer, and
+[[https://github.com/Wilfred/deadgrep][Deadgrep]] for ripgrep results in a buffer.
+
 ** Enable
 #+begin_src emacs-lisp
 (require 'helheim-search)
-#+end_src* Enable
+#+end_src
+
+=helheim-consult= and =helheim-deadgrep= are old names of this module and still
+work.
 
 ** Consult
-[[https://github.com/minad/consult][
-Consult]] package provides a set of search and preview commands.
+The [[https://github.com/minad/consult][Consult]] package provides a set of search and preview commands.
 
 A few keybinding highlights from my day-to-day usage, to provide inspiration
 and a smooth start.
@@ -51,4 +57,20 @@ If you want a preview in other window follows your moves in deadgrep buffer:
 (add-hook 'deadgrep-mode-hook #'next-error-follow-minor-mode)
 #+end_src
 
+** Customization
+The module only sets defaults for the options of the packages, so change them
+with ~setopt~ in your =init.el= (before or after the ~require~, both work):
 
+#+begin_src emacs-lisp
+(setopt consult-narrow-key "C-+"           ; default here: "<"
+        consult-line-start-from-top nil)   ; default here: t
+#+end_src
+
+- ~consult-fd-args~ :: =SPC s f= runs =fdfind= when it exists and =fd= otherwise,
+  with hidden files included and =.git= excluded. The program is looked up on
+  each call, on the host where the search runs.
+- ~consult-async-input-throttle~, ~consult-async-input-debounce~,
+  ~consult-async-refresh-delay~ :: How quickly the asynchronous commands
+  (=SPC /=, =SPC s f=) react to typing.
+- To drop Deadgrep, put ~deadgrep~ in ~helheim-disabled-packages~ before
+  ~(require 'helheim-core)~.

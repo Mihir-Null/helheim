@@ -6,6 +6,15 @@
 (require 'dash)
 (require 'ibuffer)
 (require 'ibuf-ext)
+(require 'project)
+
+;; Options defined in helheim-ibuffer.el, which loads this file.
+(defvar helheim-ibuffer-format-project-group-name)
+(defvar helheim-ibuffer-not-project-buffer-filters)
+(defvar helheim-ibuffer-extra-filter-groups)
+(defvar helheim-file-id-regexp)
+(declare-function nerd-icons-icon-for-buffer "nerd-icons")
+(declare-function nerd-icons-icon-for-mode "nerd-icons")
 
 ;;; Custom columns
 
@@ -61,7 +70,8 @@
                     (if (length> filename 0)
                         (format " %s" filename)
                       "")))
-        (if-let* ((root (-some-> (project-current) (project-root))))
+        (if-let* (((not (file-remote-p default-directory)))
+                  (root (-some-> (project-current) (project-root))))
             (let ((filename (file-relative-name filename root)))
               (if (or (member filename '("./" ".")))
                   ""
@@ -79,34 +89,55 @@
 	     (null (buffer-file-name))))))
 
 (defun helheim-opened-projects ()
-  "Return list with all opened projects."
+  "Return list with all opened projects.
+Buffers with a remote `default-directory' are skipped, because looking
+for their project would open a connection for each of them."
   (->> (buffer-list)
        (-map (lambda (buffer)
                (unless (string-match-p "^ " (buffer-name buffer))
                  (with-current-buffer buffer
-                   (project-current)))))
+                   (unless (file-remote-p default-directory)
+                     (project-current))))))
        (-non-nil)
        (-uniq)))
 
+(defun helheim-ibuffer-project-filter-groups ()
+  "Return the filter groups for the \"Project\" view.
+One group for each open project, then `helheim-ibuffer-extra-filter-groups'."
+  (append (->> (helheim-opened-projects)
+               (-map (lambda (project)
+                       (file-name-as-directory
+                        (expand-file-name (project-root project)))))
+               (-uniq)
+               ;; Longest root first, so that the buffers of a nested project
+               ;; go to its own group and not to the enclosing one.
+               (-sort (-on #'> #'length))
+               (-map (lambda (dir)
+                       `(,(funcall helheim-ibuffer-format-project-group-name dir)
+                         ;; The `directory' filter takes a regexp.
+                         (directory . ,(concat "\\`" (regexp-quote dir)))
+                         (not (or ,@helheim-ibuffer-not-project-buffer-filters))))))
+          helheim-ibuffer-extra-filter-groups))
+
+(defvar-local helheim-ibuffer--project-filter-groups nil
+  "The project filter groups this Ibuffer buffer shows, if any.")
+
 (defun helheim-ibuffer-update-project-filter-groups (&rest _)
-  "Update \"Project\" filter groups."
-  (setf (alist-get "Project" ibuffer-saved-filter-groups nil nil #'equal)
-        (nconc (->> (helheim-opened-projects)
-                    (-map #'project-root)
-                    ;; Sort projects roots by length (longest first) to group
-                    ;; files for nested projects correctly.
-                    (-sort #'string>)
-                    (-map (lambda (dir)
-                            `(,(funcall helheim-ibuffer-format-project-group-name dir)
-                              (directory . ,(expand-file-name dir))
-                              (not (or ,@helheim-ibuffer-not-project-buffer-filters))))))
-               '(("Notmuch" (mode . (notmuch-hello-mode
-                                     notmuch-search-mode
-                                     notmuch-tree-mode
-                                     notmuch-show-mode
-                                     notmuch-message-mode)))
-                 ("Files" (or (visiting-file)
-                              (mode . dired-mode)))))))
+  "Update the \"Project\" filter groups.
+The saved groups in `ibuffer-saved-filter-groups' are replaced, and so
+are the groups of the current Ibuffer buffer when it shows them, so that
+projects opened later appear on the next update."
+  (let ((old (alist-get "Project" ibuffer-saved-filter-groups nil nil #'equal))
+        (new (helheim-ibuffer-project-filter-groups)))
+    (setf (alist-get "Project" ibuffer-saved-filter-groups nil nil #'equal)
+          new)
+    (when (and (derived-mode-p 'ibuffer-mode)
+               ibuffer-filter-groups
+               (or (eq ibuffer-filter-groups old)
+                   (eq ibuffer-filter-groups
+                       helheim-ibuffer--project-filter-groups)))
+      (setq ibuffer-filter-groups new
+            helheim-ibuffer--project-filter-groups new))))
 
 ;;;###autoload
 (defun helheim-ibuffer-project-buffers (project &optional files-only)
@@ -138,7 +169,7 @@ If FILES-ONLY is non-nil, only show the file-visiting buffers."
             (lambda (buffer qualifier)
               (condition-case nil
                   (with-current-buffer buffer
-                    (if-let* ((dir (if-let ((filename (ibuffer-buffer-file-name)))
+                    (if-let* ((dir (if-let* ((filename (ibuffer-buffer-file-name)))
                                        (file-name-directory filename)
                                      default-directory)))
                         (string-match qualifier (expand-file-name dir))))
@@ -183,5 +214,5 @@ BUFFER defaults to the current buffer."
       name)))
 
 ;;; .
-(provide 'helheim-ibuffer '(lib))
+(provide 'helheim-ibuffer-lib)
 ;;; helheim-ibuffer-lib.el ends here
