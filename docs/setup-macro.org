@@ -65,7 +65,7 @@ form does. Set them in ~init.el~ *before* ~(require 'helheim-core)~.
 *** Switching a package off
 
 #+begin_src emacs-lisp
-(setopt helheim-disabled-packages '(which-key-posframe treemacs))
+(setopt helheim-disabled-packages '(which-key-posframe casual))
 (require 'helheim-core)
 #+end_src
 

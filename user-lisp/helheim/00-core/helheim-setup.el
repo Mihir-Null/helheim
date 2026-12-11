@@ -45,7 +45,7 @@ forking the module.
 The list is consulted when the form is evaluated, so set it in init.el
 BEFORE the module (or `helheim-core') is loaded:
 
-    (setopt helheim-disabled-packages \\='(which-key-posframe treemacs))
+    (setopt helheim-disabled-packages \\='(which-key-posframe casual))
     (require \\='helheim-core)
 
 Every block with that NAME is skipped. Keys that other blocks bind to

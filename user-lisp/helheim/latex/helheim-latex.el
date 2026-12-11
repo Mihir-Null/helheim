@@ -69,9 +69,9 @@
 
 ;;;; Auto-expanding snippets (curated, math-context-gated)
 
-;; helheim-typst installs aas too. Elpaca keeps one body per package, so the
-;; package is ordered once, by whichever module loads first, and its
-;; configuration is a form of its own.
+;; Another module may install aas too. Elpaca keeps one body per package,
+;; so the package is ordered once, by whichever module loads first, and
+;; its configuration is a form of its own.
 (setup aas
   (:when (not (helheim-setup-package-queued-p 'aas)))
   (:install t))

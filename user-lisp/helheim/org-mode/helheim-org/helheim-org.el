@@ -13,8 +13,8 @@
 (defvar org-directory)
 (helheim-ensure-option-value 'org-directory "~/org")
 
-;; Org is installed from its development branch: helheim-code-cells' math
-;; preview and helheim-latex use the preview code of Org 10. To pin it to
+;; Org is installed from its development branch: helheim-latex, and other
+;; modules that preview math, use the preview code of Org 10. To pin it to
 ;; a commit, or to change the recipe in any other way, add an `org' entry
 ;; to `helheim-package-recipes' before this file is loaded (see README).
 (setup org

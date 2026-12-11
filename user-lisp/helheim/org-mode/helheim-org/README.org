@@ -14,8 +14,8 @@ can be set before or after the ~require~: the module sets its defaults with
 ** Which Org is installed
 
 The module installs Org from its development branch (Org 10), not the Org that
-ships with Emacs: the math preview of =helheim-code-cells= and =helheim-latex=
-use the preview code of Org 10.
+ships with Emacs: =helheim-latex=, and other modules that preview math, use
+the preview code of Org 10.
 
 The branch moves. To stay on a commit you have tested, pin it with
 ~helheim-package-recipes~ before ~helheim-core~ is loaded, then update on
@@ -29,7 +29,7 @@ purpose by changing the commit:
 A recipe change does not touch an Org that is already installed: delete its
 source and build directories (under =var/elpaca/=) and restart Emacs. The same
 option takes a release tag, for example ~:tag "release_9.8.13"~; with Org 9
-the code-cells math preview is not available.
+those math previews are not available.
 
 ** Hacks
 
