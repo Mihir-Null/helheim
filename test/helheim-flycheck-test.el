@@ -24,6 +24,11 @@
            (defun +flycheck-setup-eldoc-h () "Stand-in." nil))
         t))
 
+;; With Flycheck installed, test against the real thing.  `emacs -Q' has no
+;; package autoloads, so load it here.
+(when (locate-library "flycheck")
+  (require 'flycheck))
+
 (let ((helheim-package-manager nil)) ; Dependencies are already on the test load path.
   (require 'helheim-flycheck))
 
@@ -36,7 +41,9 @@
   (cl-flet ((run-as (managed)
               (cl-letf (((symbol-function 'eglot-managed-p) (lambda () managed)))
                 (run-hooks 'eglot-managed-mode-hook))))
-    (let ((global-flycheck-mode t))
+    ;; The real `flycheck-mode-on-safe' refuses a temporary buffer.
+    (cl-letf (((symbol-function 'flycheck-may-enable-mode) (lambda () t))
+              (global-flycheck-mode t))
       (with-temp-buffer
         (let ((helheim-flycheck-disable-in-eglot-buffers t))
           (flycheck-mode 1)
