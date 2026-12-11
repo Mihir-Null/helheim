@@ -289,7 +289,7 @@ Not options but set the same way: ~helheim-emacs-ui-elements~ and
 | ~helheim-ibuffer-group-by-project~          | ~t~                               | ~helheim-ibuffer~        | =SPC b b= groups buffers by project             |
 | ~helheim-ibuffer-extra-filter-groups~       | Notmuch, Files                  | ~helheim-ibuffer~        | groups after the project groups               |
 | ~helheim-ibuffer-name-column-width~         | ~26~                              | ~helheim-ibuffer~        | width of the name column                      |
-| ~helheim-embark-act-keys~                   | ~("C-<m>" "M-o")~                 | ~helheim-embark~         | global keys of ~embark-act~; live with ~setopt~   |
+| ~helheim-embark-act-keys~                   | ~("C-<m>" "M-'")~                 | ~helheim-embark~         | global keys of ~embark-act~; live with ~setopt~   |
 | ~helheim-modeline-font~                     | ~fixed-pitch~                     | ~helheim-modeline~       | mode-line font; nil leaves the faces alone    |
 | ~helheim-modeline-font-faces~               | mode-line and header-line faces | ~helheim-modeline~       | faces that get it                             |
 | ~helheim-outline-modes~                     | ~(emacs-lisp-mode)~               | ~helheim-outline~        | modes with ~outli-mode~                         |

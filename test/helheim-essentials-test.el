@@ -20,6 +20,8 @@
 (defvar helheim-ibuffer-name-column-width)
 (defvar consult-fd-args)
 (defvar server-after-make-frame-hook)
+(declare-function hel-paredit-mode "hel-paredit")
+(declare-function hel-normal-state "hel-core")
 (defvar transient-common-command-prefix)
 (defvar transient--prefix)
 (declare-function transient-setup "transient")
@@ -640,6 +642,25 @@ The options that `helheim-dired-setup-listing' sets are restored."
     (should (seq-some (lambda (key) (not (string-search "<" key))) keys))
     (dolist (key keys)
       (should (eq (keymap-lookup global-map key) 'embark-act)))
+    ;; The terminal key also reaches Embark where Hel's structural editing
+    ;; modes are on: they bind \`M-o', the first choice for this key.
+    ;; hel-org binds its keys in `org-mode-map' when it is loaded; Hel
+    ;; picks them up when the buffer enters a state.
+    (when (locate-library "hel-org")
+      (require 'org-archive) ; Org's development branch needs it first.
+      (require 'hel-org))
+    (when (locate-library "hel-paredit")
+      (require 'hel-paredit))
+    (dolist (mode '(org-mode emacs-lisp-mode))
+      (with-temp-buffer
+        (funcall mode)
+        (hel-local-mode)
+        (when (and (eq mode 'emacs-lisp-mode) (featurep 'hel-paredit))
+          (hel-paredit-mode)
+          (hel-normal-state 1))
+        (ert-info ((format "Mode: %s" mode))
+          (should (eq hel-state 'normal))
+          (should (eq (key-binding (kbd (car (last keys)))) 'embark-act)))))
     (should (widget-apply (widget-convert (get 'helheim-embark-act-keys
                                                'custom-type))
                           :match keys))

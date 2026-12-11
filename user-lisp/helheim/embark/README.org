@@ -20,12 +20,12 @@ categories can be found in the [[https://github.com/minad/marginalia/#adding-cus
 
 ** Usage
 
-| =C-m= or =M-o= | Open the Embark menu (~embark-act~): in buffers and in the minibuffer |
+| =C-m= or =M-'= | Open the Embark menu (~embark-act~): in buffers and in the minibuffer |
 | =M-m=        | Run the default action on the thing at point (~embark-dwim~)         |
 
 =C-m= is distinct from =Enter= on graphical frames and in terminals with the Kitty
 keyboard protocol (Kitty, WezTerm, Ghostty, foot, ...). In any other terminal
-=C-m= /is/ =Enter=: use =M-o= there.
+=C-m= /is/ =Enter=: use =M-'= there.
 
 Example:
 
@@ -56,12 +56,15 @@ Example:
   details and examples, read this great article: [[https://karthinks.com/software/fifteen-ways-to-use-embark/][Fifteen ways to use Embark]].
 
 ** Customization
-- ~helheim-embark-act-keys~ (default ~("C-<m>" "M-o")~) :: The global keys for
+- ~helheim-embark-act-keys~ (default ~("C-<m>" "M-'")~) :: The global keys for
   ~embark-act~. It is in the =helheim-embark= group
   (=M-x customize-group RET helheim-embark=).
   #+begin_src emacs-lisp
-  (setopt helheim-embark-act-keys '("C-<m>" "C-;"))
+  (setopt helheim-embark-act-keys '("C-<m>" "C-."))
   #+end_src
+  The keys are global: choose one that Hel and your major modes leave alone.
+  =M-o=, for example, moves up one element in Org and Lisp buffers, and =C-;=
+  is a Hel key.
 - ~embark-indicators~ :: The module shows the Embark menu with which-key. Set
   this option with ~setopt~ to get Embark's own indicator back:
   #+begin_src emacs-lisp

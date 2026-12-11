@@ -8,14 +8,18 @@
   :group 'helheim
   :prefix "helheim-embark-")
 
-(defcustom helheim-embark-act-keys '("C-<m>" "M-o")
+(defcustom helheim-embark-act-keys '("C-<m>" "M-'")
   "Global keys that open the Embark menu (`embark-act').
 Each element is a key description as `keymap-global-set' takes it.
 
 \"C-<m>\" is the key C-m told apart from RET.  Hel can do that on a
 graphical frame and in a terminal that speaks the Kitty keyboard
 protocol; in other terminals C-m is RET, so keep a key in the list that
-every terminal can send, like \"M-o\".
+every terminal can send, like \"M-\\='\".
+
+The keys are global, so a key that Hel or a major mode binds does not
+reach Embark there: \"M-o\", for example, moves up one element in Org
+and Lisp buffers.
 
 Set it with `setopt' or Customize: the old keys are then unbound and
 the new ones bound."

@@ -83,7 +83,7 @@ Things that behave differently after an update:
   =SPC s n= runs ~fd-name-dired~.
 - Ibuffer: ~helheim-ibuffer-group-by-project~,
   ~helheim-ibuffer-extra-filter-groups~, ~helheim-ibuffer-name-column-width~.
-- Embark: ~embark-act~ is also on =M-o=, which every terminal can send. The keys
+- Embark: ~embark-act~ is also on =M-'=, which every terminal can send. The keys
   are the option ~helheim-embark-act-keys~.
 - Completion: =M-m= in the Corfu popup moves the session to the minibuffer.
 - Modeline: the font is the option ~helheim-modeline-font~ (nil leaves the faces
