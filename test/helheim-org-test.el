@@ -16,6 +16,13 @@
 (defvar helheim-package-manager)
 (defvar helheim-id-format "%Y%m%dT%H%M%S") ; defined by helheim-core
 (defvar org-agenda-mode-map)
+(defvar org-agenda-files)
+(defvar org-agenda-window-setup)
+(defvar org-agenda-sticky)
+(defvar transient--prefix)
+(declare-function transient-setup "transient")
+(declare-function transient--emergency-exit "transient")
+(declare-function org-agenda-list "org-agenda")
 (defvar org-attach-commands)
 (defvar org-attach-expert)
 (defvar org-font-lock-extra-keywords)
@@ -41,6 +48,30 @@
   (require 'helheim-org))
 (require 'org)
 (require 'org-agenda)
+
+(ert-deftest helheim-org-test-casual-agenda-menu-opens ()
+  "\\`?' in the agenda opens Casual's menu.
+Transient refuses a menu with an undefined suffix, and Org's development
+branch does not autoload `org-info-find-node', one of them."
+  (skip-unless (and (locate-library "casual-agenda")
+                    (locate-library "transient")))
+  (require 'transient)
+  (require 'casual-agenda)
+  (should (commandp 'org-info-find-node))
+  (let ((org-agenda-files nil)
+        (org-agenda-window-setup 'current-window)
+        (org-agenda-sticky nil))
+    (save-window-excursion
+      (org-agenda-list)
+      (unwind-protect
+          (progn
+            (should (derived-mode-p 'org-agenda-mode))
+            (transient-setup 'casual-agenda-tmenu)
+            (should (eq (eieio-oref transient--prefix 'command)
+                        'casual-agenda-tmenu)))
+        (transient--emergency-exit)
+        (when (derived-mode-p 'org-agenda-mode)
+          (kill-buffer))))))
 
 (ert-deftest helheim-org-test-loads-without-org-variables ()
   "Loading the module adds org-attach without the init file's help."

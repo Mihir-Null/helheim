@@ -34,7 +34,7 @@
            org-cycle-emulate-tab nil) ; don't insert TAB in non-insert state
   (:require helheim-org-keys)
   (:after-load
-    ;; The two lines below work around load-order gaps of Org's development
+    ;; The lines below work around load-order gaps of Org's development
     ;; branch. They do no harm on a released Org.
     ;;
     ;; Org's folding code (`org-cycle-hide-archived-subtrees', on the
@@ -45,10 +45,15 @@
     ;; but only org-clock.el defines it: killing an Org buffer before
     ;; org-clock is loaded signals void-function.
     (autoload 'org-check-running-clock "org-clock")
+    ;; `org-info-find-node' ("C-c C-x I", and a suffix of Casual's agenda
+    ;; menu on "?") moved to org-misc.el without an autoload cookie. A
+    ;; Transient menu does not open when one of its suffixes is undefined.
+    (unless (fboundp 'org-info-find-node)
+      (autoload 'org-info-find-node "org-misc" nil t))
     (load "helheim-org-lib" nil t)))
 
-; Casual (Agenda menu on "?") is installed by helheim-dired: a second
-; `:install' makes Elpaca signal "Duplicate item ID queued".
+;; Casual (Agenda menu on "?") is installed by helheim-core: a second
+;; `:install' makes Elpaca signal "Duplicate item ID queued".
 
 (setup ol
   (:after-load
