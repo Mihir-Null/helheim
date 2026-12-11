@@ -1,4 +1,35 @@
 * [Unreleased]
+** Changed
+
+Things that behave differently after an update:
+
+- Org: =SPC t l= toggles link display again; LaTeX preview moved to =SPC t M=
+  (=l= = links, =M= = math, as in Markdown).
+- Org agenda: =s= schedules; "save all Org buffers" moved to =S=.
+- Dired: =g r= rereads the directory (as in Ibuffer); the redisplay of marked
+  files moved to =g R=.
+- Markdown: ~markdown-mode~ and ~markdown-ts-mode~ share one key scheme. =C-j= / =C-k=
+  move to the next / previous heading in both (in ~markdown-mode~ they used to
+  stay on the same level; that is now =z C-j= / =z C-k=). Both have a =,= menu.
+- vterm is loaded on first use instead of at startup; =SPC o T= opens it (=SPC o t=
+  too when Ghostel is not loaded).
+- Shell scripts: the language server starts only for bash, sh, dash and ksh,
+  and not for =.env= files (~helheim-sh-lsp-shells~, ~helheim-sh-lsp-ignored-files~).
+- Daily notes: ~helheimg-daily-directory~ is now ~helheim-daily-notes-directory~
+  and ~helheimg-daily-note~ is ~helheim-daily-note~. Org-node:
+  ~helheim-set-agenda-files~ and ~helheimg-org-node-create-ignored-node~ were
+  renamed too. The old names still work.
+- Module defaults set with ~:setopt~ now apply to plain variables they used to
+  skip (for example ~tab-bar-history-limit~), and never override a value saved
+  with Customize. Use ~setopt~ for your own settings.
+- ~:after-init~ puts closures on the hook, so one failing function no longer
+  aborts the rest; ~(remove-hook 'elpaca-after-init-hook 'foo-mode)~ finds
+  nothing to remove. Use ~helheim-disabled-packages~ instead.
+- =00-keybindings/autoload.el= is now =helheim-keybindings-lib.el=: the old name
+  shadowed Emacs's own ~autoload~ library. Helper files provide
+  ~helheim-NAME-lib~, never ~helheim-NAME~ itself.
+- Natively compiled files go to =var/eln-cache/=.
+
 ** Added
 
 - =?= in Ibuffer and Org Agenda opens a [[https://github.com/kickingvegas/casual][Casual]] menu of the mode's
@@ -14,5 +45,106 @@
 
 - =SPC y c= — Copy the selected lines as a markdown code block under
   a =path:line= reference.
+
+*** Customizing
+
+- [[file:docs/customizing.org][docs/customizing.org]]: one guide for "how do I change X", with a table of all
+  options added here. [[file:docs/setup-macro.org][docs/setup-macro.org]] has new sections on customizing
+  modules, error reporting, writing your own keyword, and gotchas.
+- ~helheim-disabled-packages~: list the name of a ~setup~ form to skip it entirely
+  (package not installed, body not run) without forking the module. Set it
+  before ~(require 'helheim-core)~.
+- ~helheim-package-recipes~: override the recipe of any package Helheim
+  installs. Works with Elpaca (dependencies included) and straight.el.
+- ~helheim-hel-collection-modes~ and ~helheim-hel-collection-excluded-modes~
+  choose which modes get hel-collection key bindings.
+- =early-local.el=: an optional, untracked file for settings that must be made
+  before the first frame, such as ~helheim-emacs-ui-elements~ or the frame size.
+  Copy =early-local.example.el= to start.
+- ~helheim-startup-colors-file~: when a config saves its theme's colors there,
+  the first frame opens in them instead of flashing white.
+- The ~helheim~ customize group is reachable from =M-x customize= and every module
+  has a group below it. ~helheim-single-theme~ (nil: stack themes),
+  ~helheim-posframe-padding~, and the two ~:defer~ timeouts are options.
+- =test/=: ERT suites for the setup macro, the core and the modules, with a
+  runner (=test/run-ert.sh=, see [[file:test/README.org][test/README.org]]).
+
+*** Modules
+
+- Eglot: =SPC d= (diagnostics) works in the default Eglot/Flymake setup: =d=
+  buffer list, =D= project list, =n= / =p= next / previous, =c= check now. The
+  Flycheck module uses the same keys for the same jobs.
+- Eglot: a server is started only when its program is installed; a missing
+  one is reported once per mode (~helheim-eglot-missing-server~,
+  ~helheim-eglot-disabled-modes~).
+- Dired works without GNU ls (macOS/BSD): it uses =gls= when installed,
+  otherwise Emacs's own ls-lisp, still with directories first
+  (~helheim-dired-listing-switches~, ~helheim-dired-portable-listing-switches~).
+  =SPC s n= runs ~fd-name-dired~.
+- Ibuffer: ~helheim-ibuffer-group-by-project~,
+  ~helheim-ibuffer-extra-filter-groups~, ~helheim-ibuffer-name-column-width~.
+- Embark: ~embark-act~ is also on =M-o=, which every terminal can send. The keys
+  are the option ~helheim-embark-act-keys~.
+- Completion: =M-m= in the Corfu popup moves the session to the minibuffer.
+- Modeline: the font is the option ~helheim-modeline-font~ (nil leaves the faces
+  alone).
+- Outline: ~helheim-outline-modes~ lists the major modes that get ~outli-mode~.
+- Snippets: ~helheim-snippets-completion~ and ~helheim-snippets-trigger~; snippets
+  no longer hide other completions.
+- Emacs Lisp: ~helheim-elisp-flymake~ and ~helheim-elisp-flymake-checkdoc~.
+- Flycheck: steps aside in buffers managed by Eglot
+  (~helheim-flycheck-disable-in-eglot-buffers~); =SPC d n= / =SPC d p=.
+- MCP server: ~helheim-mcp-server-autostart~ (~t~, ~daemon~ or ~nil~).
+- agent-shell: the window rule is a named variable,
+  ~helheim-agent-shell-display-rule~, that can be removed.
+- Org: =, i Q= edits the whole tag list. Options ~helheim-org-image-width-fraction~,
+  ~helheim-org-todo-keyword-symbols~, ~helheim-org-block-symbols~.
+- Daily notes: ~helheim-daily-notes-capture-to-daily~ (capture goes to today's
+  note, also after midnight).
+- Org-node: ~helheim-org-node-manage-agenda-files~,
+  ~helheim-org-node-extra-agenda-files~, ~helheim-org-node-inactive-todo-states~.
+- Notmuch: ~helheim-notmuch-attachment-directory~.
+- LaTeX: previews work with Org 10; ~helheim-latex-preview-process~, ~-scale~,
+  ~-tikz~ and ~-at-startup~.
+- edit-indirect: ~helheim-edit-indirect-dedent~. fill-paragraph:
+  ~+flex-fill-paragraph-max-extra~, ~+flex-fill-paragraph-verbose~.
+- Every module README lists its keys, the values the module sets and its
+  options; color themes and fill-paragraph got a README.
+
+** Fixed
+
+- Setup macro: errors in deferred configuration (package bodies under Elpaca,
+  ~:after~, ~:after-load~, ~:after-init~, ~:defer~) appear in =*Warnings*= with the name
+  of the setup form and no longer stop the rest of the configuration
+  (~helheim-setup-demote-errors~). Typos in a form (unknown keyword, unknown
+  ~:bind~ option, bad ~:hook~ argument) are reported when it is expanded.
+- Setup macro: ~:hook~ accepts functions and hooks quoted with ~'~ or ~#'~; several
+  ~:when~, ~:after~ or ~:install~ forms in one block all apply; ~:defer~ bodies
+  registered after startup run.
+- ~load-theme~ no longer strips the current theme when a theme is only loaded,
+  not enabled.
+- The opt-in context menu also works in daemon / emacsclient sessions; the
+  menu bar is hidden in a terminal frame too.
+- Hashed backup file names work when backups go to an absolute directory.
+- JSON: the language server starts for JSON files, also in a project that
+  already runs a JavaScript server, and validates them.
+- Ibuffer: projects in directories with regexp characters (=c++=, =[1]=) are
+  grouped correctly; remote (TRAMP) buffers are not probed for a project; =?=
+  works without Casual.
+- Dired: Add-ID (=, i= / =c i=) no longer fails where the file system has no
+  creation time. diff-hl: Dired does not run Git over TRAMP.
+- Search: ~consult-fd~ looks up =fd= / =fdfind= on each call, so it works on remote
+  hosts and after installing =fd=.
+- Tab bar: =C-w t >= repeats with =>= just as =<= does.
+- Xref keeps trying backends after one fails.
+- Org: the attachment menu (=, a=) opens on a heading that has no ID yet; inline
+  image width is computed per buffer (it was 60 px under a daemon); the
+  modules load without ~org-modules~ or ~org-directory~ being set first.
+- Daily notes: only =YYYY-MM-DD.org= files are daily notes; =]]= / =[[= with a count
+  stop at the first and last note.
+- Org-node: cancelled tasks no longer keep a file in the agenda.
+- Notmuch: ~sendmail-program~ is left alone when msmtp is not installed.
+- =init.example.el=: the font setup no longer fails in a terminal-only Emacs or
+  under a daemon, and skips a font that is not installed.
 
 * [0.3.1]

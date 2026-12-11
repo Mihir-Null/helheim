@@ -70,7 +70,7 @@ what you need.
 
 - Version control
   - [[file:user-lisp/helheim/04-version-control/magit/README.org][magit]] — Magit with keys adopted for Hel
-  - [[file:user-lisp/helheim/04-version-control/git-gutter/README.org][git-gutter]] — Git gutter indicators
+  - [[file:user-lisp/helheim/04-version-control/git-gutter/README.org][diff-hl]] — Git gutter indicators
 
 - IDE
   - [[file:user-lisp/helheim/05-lsp/eglot/README.org][eglot + flymake]] — LSP client and diagnostics  built-in into Emacs 
@@ -132,6 +132,22 @@ to a font you prefer.
 Hel uses =U+2000= (EN QUAD) for secondary cursors by default. It should be bound
 to a variable-pitch font.
 #+end_quote
+
+** Customizing
+
+[[file:docs/customizing.org][docs/customizing.org]] answers "how do I change X": setting options, switching
+a package or a module off, getting a package from a fork, adding keys and
+modules of your own. In short:
+
+- Set options with ~setopt~ in =init.el=; a module never overrides such a value.
+  =M-x customize-group RET helheim= lists every module's options.
+- ~helheim-disabled-packages~ drops one package of a module,
+  ~helheim-package-recipes~ changes where a package comes from. Set both
+  before ~(require 'helheim-core)~.
+- Settings that must exist before the first frame (~helheim-emacs-ui-elements~,
+  frame size) go into =early-local.el=; copy =early-local.example.el=.
+- Modules are written with the ~setup~ macro: [[file:docs/setup-macro.org][docs/setup-macro.org]].
+- =test/run-ert.sh= runs the tests: [[file:test/README.org][test/README.org]].
 
 ** Configuration
 *** Package manager

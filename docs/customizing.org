@@ -1,0 +1,347 @@
+#+title: Customizing Helheim
+#+startup: overview
+
+How do I change X? This file is the one place that answers it. Every
+snippet is valid for the code as it is in this repository.
+
+Two rules cover most cases:
+
+1. *Set options with ~setopt~* (or Customize), not with ~setq~. A value set that
+   way is never overridden by a module.
+2. *Do not edit the modules* under =user-lisp/helheim/=. Everything below works
+   from your =init.el=, so pulling updates never conflicts with your changes.
+
+* Where things live
+
+| Place                | For                                             | Tracked by git |
+|----------------------+-------------------------------------------------+----------------|
+| =init.el=              | your configuration: copy =init.example.el= and trim | yours          |
+| =early-local.el=       | settings needed before the first frame exists   | no             |
+| =custom.el=            | what Customize saves                            | no             |
+| =user-lisp/helheim/=   | the Helheim modules                             | yes            |
+| =user-lisp/=, the rest | your own modules, see [[*A module][A module]]                | yours          |
+| =var/=                 | packages, caches, grammars, history             | no             |
+
+Order at startup, which decides who wins:
+
+1. =early-init.el=, which loads =early-local.el=.
+2. =init.el=: fonts, ~helheim-core~, then one ~require~ for each module.
+3. =custom.el=, loaded by ~helheim-core~ after =init.el=. A value saved through
+   Customize therefore wins over the same option set in =init.el=.
+
+** early-local.el
+
+Copy =early-local.example.el= to =early-local.el=. It is loaded before any
+package and before the first frame, so use plain ~setq~ and ~push~:
+
+#+begin_src emacs-lisp
+;; Keep interface elements Helheim hides. Any of:
+;; menu-bar tool-bar tooltips dialogs context-menu
+(setq helheim-emacs-ui-elements '(menu-bar context-menu))
+;; Size of every new frame.
+(push '(width . 140) default-frame-alist)
+;; Do not open the first frame in the colors of the last theme.
+(setq helheim-startup-colors-file nil)
+#+end_src
+
+* Changing an option
+
+** A module's options
+
+Every Helheim module has a customize group under ~helheim~:
+
+: M-x customize-group RET helheim RET
+
+Set an option in =init.el= *before* the module's ~require~. That is
+always right; many options also apply when set later, and their docstring
+(=C-h v=) says so.
+
+#+begin_src emacs-lisp
+(setopt helheim-outline-modes '(emacs-lisp-mode python-base-mode))
+(require 'helheim-outline)
+#+end_src
+
+** An option of a package that a module configures
+
+Modules set their defaults with the ~:setopt~ keyword, which yields to you: a
+variable you set with ~setopt~, or saved through Customize, keeps your value
+whether your line comes before or after the module's ~require~. A value you
+set with plain ~setq~ can be overridden, because the module cannot tell it
+from the package's default. So use ~setopt~:
+
+#+begin_src emacs-lisp
+(setopt avy-all-windows t           ; the core's default is nil
+        ediff-diff-options "")      ; compare whitespace again in Ediff
+#+end_src
+
+The full rule is a five-row table in [[file:setup-macro.org::*~:setopt~ — Variable defaults][setup-macro.org, :setopt]].
+
+** Hel itself
+
+=M-x customize-group RET hel= lists the options of the modal editing layer,
+=M-x customize-group RET hel-leader= those of the =SPC= leader. Set them with
+~setopt~ anywhere in =init.el=:
+
+#+begin_src emacs-lisp
+(setopt hel-want-zz-scroll-to-center t)
+#+end_src
+
+* Switching something off
+
+** One package of a module
+
+#+begin_src emacs-lisp
+(setopt helheim-disabled-packages '(which-key-posframe casual))
+(require 'helheim-core)
+#+end_src
+
+Every ~(setup NAME ...)~ form whose ~NAME~ is in the list is skipped: the package
+is not installed and its configuration does not run. Set it before
+~(require 'helheim-core)~. Useful names:
+
+| Name                | Effect of disabling                                    |
+|---------------------+--------------------------------------------------------|
+| ~which-key-posframe~  | which-key in the usual bottom window                   |
+| ~casual~              | =?= keeps its stock meaning in Ibuffer and Org Agenda    |
+| ~compile-angel~       | no automatic byte compilation                          |
+
+To find the name, look at the ~(setup NAME~ form in the module's file. Details
+and limits: [[file:setup-macro.org::*Switching a package off][setup-macro.org, Switching a package off]].
+
+** A whole module
+
+Delete or comment out its ~(require 'helheim-...)~ line in =init.el=.
+
+** Hel keys in one mode
+
+Per-mode Hel keys come from hel-collection (one file per mode, for example
+~magit~, ~info~, ~vertico~). Helheim decides which are set up:
+
+#+begin_src emacs-lisp
+;; Keep Magit's and Info's stock keys.
+(setopt helheim-hel-collection-excluded-modes '(magit info))
+;; Or allow only some modes (default t: all).
+;; (setopt helheim-hel-collection-modes '(vertico xref help))
+(require 'helheim-core)
+#+end_src
+
+~(hel-collection-modes)~ returns the names. hel-collection has options of its
+own (=M-x customize-group RET hel-collection=). They are read when its keys are
+set up, so set them before ~(require 'helheim-core)~ too.
+
+* Where a package comes from
+
+~helheim-package-recipes~ lists the packages that do not come from their
+default source. It is applied to every package Elpaca installs, dependencies
+included. An entry names only the recipe keys that change:
+
+#+begin_src emacs-lisp
+(setopt helheim-package-recipes
+        '(;; A fork.
+          (hel-collection :host github :repo "me/hel-collection" :branch "testing")
+          ;; A local checkout.
+          (hel :repo "~/src/hel")
+          ;; A pinned commit or tag.
+          (org :ref "854189e6fc61fd027cb040d9769f62324ea4bd69")))
+(require 'helheim-core)
+#+end_src
+
+*A package that is already installed keeps the checkout it has.* After changing
+its entry delete its directories under =var/elpaca/sources= and
+=var/elpaca/builds= and restart Emacs. Details:
+[[file:setup-macro.org::*Overriding a package recipe][setup-macro.org, Overriding a package recipe]].
+
+* Adding your own keys
+
+** Under the leader
+
+=SPC= is the leader in Normal state. It is Emacs's =C-c= prefix, so bind under
+=C-c= and name the key for which-key with a ~(NAME . COMMAND)~ pair:
+
+#+begin_src emacs-lisp
+(keymap-global-set "C-c o s" '("scratch" . scratch-buffer))   ; SPC o s
+#+end_src
+
+Not every letter after =SPC= is yours. hel-leader translates four of them:
+
+| After =SPC= | Means   | So                                         |
+|-----------+---------+--------------------------------------------|
+| =c=         | =C-c C-=  | =SPC c t= is =C-c C-t=; =C-c c ...= cannot be typed |
+| =x=         | =C-x=     | =SPC x f= is =C-x f=, =SPC x x f= is =C-x C-f=       |
+| =m=         | =M-=      | =SPC m x= is =M-x= (~hel-leader-meta-prefix~)       |
+| =g=         | =C-M-=    | =SPC g x= is =C-M-x= (~hel-leader-ctrl-meta-prefix~) |
+
+The other first letters:
+
+| Letters                 | Use                                              |
+|-------------------------+--------------------------------------------------|
+| =a b f n o p s t v w y=   | groups used everywhere (ai, buffer, file, notes, open, project, search, toggle, version control, window, copy) |
+| =u=                       | undo tree                                        |
+| =d e i l=                 | used in some modes (diagnostics, eval, insert, LSP or Org links) |
+| =h j k q r z=             | free                                             |
+
+Adding a key *inside* an existing group (=C-c o s=, =C-c t x=) is always safe when
+which-key does not show it taken: press the group's prefix and look.
+
+To name a group of your own:
+
+#+begin_src emacs-lisp
+(keymap-global-set "C-c k t" '("today" . org-agenda-list))
+(with-eval-after-load 'which-key
+  (which-key-add-key-based-replacements "C-c k" "mine"))
+#+end_src
+
+** In one mode: the local leader
+
+A mode's own commands are under =,= in Normal state. Bind there with
+~:state 'normal~:
+
+#+begin_src emacs-lisp
+(with-eval-after-load 'python
+  (hel-keymap-set python-base-mode-map :state 'normal
+    ", c" '("check file" . python-check)))
+#+end_src
+
+Inside a ~setup~ form the same reads:
+
+#+begin_src emacs-lisp
+(setup python
+  (:after-load
+    (:keymap python-base-mode-map
+      (:bind :state normal
+        ", z" '("switch to REPL" . python-shell-switch-to-shell)))))
+#+end_src
+
+** Changing a key a module binds
+
+Rebind it after the module's ~require~ line for global keys, in
+~with-eval-after-load~ for a mode's map, or in ~hel-collection-setup-hook~ for keys
+that hel-collection sets (when your hel-collection has that hook: =C-h v=).
+Binding a key to ~nil~ removes it.
+
+#+begin_src emacs-lisp
+(require 'helheim-keybindings)
+(keymap-global-set "C-c RET" 'project-dired)   ; was dired-jump
+#+end_src
+
+* Adding your own code
+
+Small things go straight into =init.el=. Install packages there with ~setup~
+([[file:setup-macro.org][setup-macro.org]]):
+
+#+begin_src emacs-lisp
+(setup rainbow-mode
+  (:install t)
+  (:hook css-base-mode-hook rainbow-mode))
+#+end_src
+
+** A module
+
+Every directory under =user-lisp/= is on the ~load-path~ and scanned for
+=;;;###autoload= cookies. A module is a directory with a file that provides a
+feature of the same name:
+
+: user-lisp/my-notes/my-notes.el      ends with (provide 'my-notes)
+
+and one line in =init.el=: ~(require 'my-notes)~. Conventions the Helheim modules
+follow, worth copying:
+
+- First line ~-*- lexical-binding: t; no-byte-compile: t -*-~ for a file made of
+  ~setup~ forms.
+- A ~defgroup~ with ~:group 'helheim~, and a ~defcustom~ for every choice.
+- Helper functions in =NAME-lib.el=, which provides ~NAME-lib~ (never ~NAME~).
+- =M-x helheim-regenerate-autoloads= after adding autoload cookies.
+
+** A setup keyword
+
+~helheim-setup-define~ defines one; see
+[[file:setup-macro.org::*Writing your own keyword][setup-macro.org, Writing your own keyword]] for a worked example.
+
+* Options
+
+All verified against the code. "Group" is the customize group
+(=M-x customize-group RET GROUP=).
+
+** Core and setup macro
+
+| Option                                  | Default       | Group         | What                                               |
+|-----------------------------------------+---------------+---------------+----------------------------------------------------|
+| ~helheim-disabled-packages~               | ~nil~           | ~helheim-setup~ | names of ~setup~ forms to skip                       |
+| ~helheim-package-recipes~                 | ~nil~           | ~helheim-setup~ | recipe overrides, ~(PACKAGE . PLIST)~                |
+| ~helheim-setup-demote-errors~             | ~t~             | ~helheim-setup~ | errors in deferred bodies become warnings          |
+| ~helheim-initial-deferred-task-timeout~   | ~2.0~ (daemon ~0~) | ~helheim-setup~ | idle seconds before the first ~:defer~ body; nil: at once |
+| ~helheim-deferred-task-timeout~           | ~0.75~          | ~helheim-setup~ | idle seconds between ~:defer~ bodies                 |
+| ~helheim-single-theme~                    | ~t~             | ~helheim~       | ~load-theme~ disables the other themes first         |
+| ~helheim-posframe-padding~                | ~20~            | ~helheim~       | pixels around the which-key popup                  |
+| ~helheim-hel-collection-modes~            | ~t~             | ~helheim~       | modes that get hel-collection keys                 |
+| ~helheim-hel-collection-excluded-modes~   | ~nil~           | ~helheim~       | modes that do not                                  |
+
+Not options but set the same way: ~helheim-emacs-ui-elements~ and
+~helheim-startup-colors-file~ (both in =early-local.el=), and the function
+~helheim-setup-package-queued-p~ for modules that share a package.
+
+** Essentials
+
+| Option                                    | Default                         | Group                  | What                                          |
+|-------------------------------------------+---------------------------------+------------------------+-----------------------------------------------|
+| ~helheim-dired-listing-switches~            | ="-lAhF -v --group-directories-first"= | ~helheim-dired~    | ~ls~ switches with GNU ls                       |
+| ~helheim-dired-portable-listing-switches~   | ="-lAhFv"=                        | ~helheim-dired~          | switches without GNU ls                       |
+| ~helheim-ibuffer-group-by-project~          | ~t~                               | ~helheim-ibuffer~        | =SPC b b= groups buffers by project             |
+| ~helheim-ibuffer-extra-filter-groups~       | Notmuch, Files                  | ~helheim-ibuffer~        | groups after the project groups               |
+| ~helheim-ibuffer-name-column-width~         | ~26~                              | ~helheim-ibuffer~        | width of the name column                      |
+| ~helheim-embark-act-keys~                   | ~("C-<m>" "M-o")~                 | ~helheim-embark~         | global keys of ~embark-act~; live with ~setopt~   |
+| ~helheim-modeline-font~                     | ~fixed-pitch~                     | ~helheim-modeline~       | mode-line font; nil leaves the faces alone    |
+| ~helheim-modeline-font-faces~               | mode-line and header-line faces | ~helheim-modeline~       | faces that get it                             |
+| ~helheim-outline-modes~                     | ~(emacs-lisp-mode)~               | ~helheim-outline~        | modes with ~outli-mode~                         |
+| ~helheim-edit-indirect-dedent~              | ~t~                               | ~helheim-edit-indirect~  | remove common indentation in the edit buffer  |
+| ~+flex-fill-paragraph-max-extra~            | ~100~                             | ~helheim-fill-paragraph~ | how much wider a repeated fill may go         |
+| ~+flex-fill-paragraph-verbose~              | ~t~                               | ~helheim-fill-paragraph~ | report the fill column                        |
+| ~+wrap-line-width~                          | ~nil~                             | ~helheim-wrap-line~      | wrap column; nil: the window                  |
+| ~+wrap-line-indent-function~                | ~+wrap-line-default-indent~       | ~helheim-wrap-line~      | indentation of wrapped lines                  |
+| ~+wrap-line-indent-variables~               | table                           | ~helheim-wrap-line~      | indent variable per mode                      |
+
+** IDE
+
+| Option                                      | Default               | Group              | What                                             |
+|---------------------------------------------+-----------------------+--------------------+--------------------------------------------------|
+| ~helheim-eglot-missing-server~                | ~once~                  | ~helheim-eglot~      | report a missing server: ~once~, ~silent~, ~warn~      |
+| ~helheim-eglot-disabled-modes~                | ~nil~                   | ~helheim-eglot~      | modes that start no server                       |
+| ~helheim-eglot-start-key-excluded-modes~      | ~(org-mode)~            | ~helheim-eglot~      | modes without =SPC l RET=                          |
+| ~helheim-flycheck-disable-in-eglot-buffers~   | ~t~                     | ~helheim-flycheck~   | Flycheck steps aside for Eglot                   |
+| ~helheim-snippets-completion~                 | ~trigger~               | ~helheim-snippets~   | how snippets join completion                     |
+| ~helheim-snippets-trigger~                    | ~?/~                    | ~helheim-snippets~   | character that asks for snippets                 |
+| ~helheim-elisp-flymake~                       | ~auto~                  | ~helheim-emacs-lisp~ | Flymake in Emacs Lisp: ~auto~, ~t~, ~nil~              |
+| ~helheim-elisp-flymake-checkdoc~              | ~t~                     | ~helheim-emacs-lisp~ | include Checkdoc; safe in =.dir-locals.el=         |
+| ~helheim-sh-lsp-shells~                       | ~(bash sh dash ksh)~    | ~helheim-sh~         | shells that get a language server                |
+| ~helheim-sh-lsp-ignored-files~                | =.env= files            | ~helheim-sh~         | shell files that get none                        |
+| ~helheim-mcp-server-autostart~                | ~t~                     | ~helheim-mcp-server~ | start by itself: ~t~, ~daemon~, ~nil~                  |
+
+~helheim-agent-shell-display-rule~ is a variable: the ~display-buffer-alist~ entry
+of the agent-shell module, named so that you can remove it.
+
+** Org, mail, LaTeX
+
+| Option                                  | Default              | Group               | What                                              |
+|-----------------------------------------+----------------------+---------------------+---------------------------------------------------|
+| ~helheim-org-image-width-fraction~        | ~0.85~                 | ~helheim-org~         | inline image width as a fraction of ~fill-column~   |
+| ~helheim-org-todo-keyword-symbols~        | glyph table          | ~helheim-org~         | glyph per TODO keyword; nil: text                 |
+| ~helheim-org-block-symbols~               | glyph table          | ~helheim-org~         | glyph per block keyword; nil: text                |
+| ~helheim-daily-notes-directory~           | =daily/= in ~org-directory~ | ~helheim-daily-notes~ | where the daily notes are                    |
+| ~helheim-daily-notes-capture-to-daily~    | ~t~                    | ~helheim-daily-notes~ | ~org-capture~ goes to today's note                  |
+| ~helheim-org-node-manage-agenda-files~    | ~t~                    | ~helheim-org-node~    | generate ~org-agenda-files~                         |
+| ~helheim-org-node-extra-agenda-files~     | ~nil~                  | ~helheim-org-node~    | files always in the agenda                        |
+| ~helheim-org-node-inactive-todo-states~   | ~("MAYBE" "READ")~     | ~helheim-org-node~    | states that do not make a file an agenda file     |
+| ~helheim-notmuch-attachment-directory~    | ="~/Downloads/"=       | ~helheim-notmuch~     | where attachments are saved first                 |
+| ~helheim-latex-preview-process~           | ~nil~                  | ~helheim-latex~       | preview process; nil: xelatex on Org 9            |
+| ~helheim-latex-preview-scale~             | ~1.1~                  | ~helheim-latex~       | preview image scale                               |
+| ~helheim-latex-preview-tikz~              | ~t~                    | ~helheim-latex~       | load TikZ in previews                             |
+| ~helheim-latex-preview-at-startup~        | ~t~                    | ~helheim-latex~       | preview when a file opens                         |
+
+* When something is wrong
+
+- =emacs --debug-init= turns the warnings of the setup macro into a debugger
+  session at the failing form.
+- =M-x elpaca-log= shows what the package manager did.
+- A module default seems to ignore your setting: you used ~setq~; use ~setopt~.
+- A key is not where this file says: =<f1> k= (or =C-h k=) and the key.
+- The tests: [[file:../test/README.org][test/README.org]].
