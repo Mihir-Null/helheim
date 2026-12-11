@@ -297,9 +297,19 @@ Install PACKAGE with `elpaca'."
   nil)
 
 (defun helheim-setup--wrap-elpaca (body)
-  "Wrap BODY in an `elpaca' form if `:elpaca' recorded a recipe."
+  "Wrap BODY in an `elpaca' form if `:elpaca' recorded a recipe.
+During init, a second `elpaca' form for an ID that is already queued
+aborts init (Elpaca reads its own \"Duplicate item ID queued\" warning
+as an item).  So when two modules install the same package, the second
+does not queue it again: its BODY runs from `elpaca-after-init-hook',
+after Elpaca has processed every init queue."
   (if-let* ((recipe (alist-get 'elpaca helheim-setup--wrappers)))
-      `(elpaca ',recipe ,@(helheim-setup-unprogn body))
+      (let ((id (if (consp recipe) (car recipe) recipe))
+            (forms (helheim-setup-unprogn body)))
+        `(if (and (not after-init-time) (elpaca-get ',id))
+             ,(when forms
+                `(add-hook 'elpaca-after-init-hook (lambda () ,@forms)))
+           (elpaca ',recipe ,@forms)))
     body))
 
 ;;; :require
