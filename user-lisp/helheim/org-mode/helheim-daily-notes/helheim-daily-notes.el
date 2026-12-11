@@ -2,6 +2,7 @@
 ;;; Code:
 
 (require 'dash)
+(require 'helheim-lib) ; `helheim-ensure-option-value'
 
 ;; Org may not be loaded yet. Its own default, unless the init file or
 ;; Customize has set the option.
