@@ -22,7 +22,8 @@
   (:after-load
     (load "helheim-org-lib" nil t)))
 
-(setup casual (:install t)) ; Agenda menu on "?"
+; Casual (Agenda menu on "?") is installed by helheim-dired: a second
+; `:install' makes Elpaca signal "Duplicate item ID queued".
 
 (setup ol
   (:after-load
