@@ -80,7 +80,7 @@
 (setq process-adaptive-read-buffering nil)
 
 ;; Increase how much is read from processes in a single chunk
-(setq read-process-output-max (* 2 1024 1024)) ; 1024kb
+(setq read-process-output-max (* 2 1024 1024))
 
 ;; Font compacting can be very resource-intensive.
 ;; Disable it in cost of increasing memory usage.
@@ -129,6 +129,25 @@
     (unless (memq initial-window-system '(x pgtk))
       (setq command-line-x-option-alist nil))))
 
+;;; early-local.el: your early settings
+;;
+;; An optional file next to this one, not tracked by git. It is loaded
+;; here: after the startup defaults above, so what it sets wins over them,
+;; and before the UI elements below are decided and the first frame is
+;; made. Use it for `helheim-emacs-ui-elements', `default-frame-alist',
+;; `debug-on-error' and the like, instead of editing this file.
+;; See early-local.example.el.
+
+(let ((file (expand-file-name "early-local.el"
+                              (file-name-directory load-file-name))))
+  (when (file-exists-p file)
+    (condition-case-unless-debug err
+        (load file nil t)
+      (error (display-warning
+              'helheim
+              (format "early-local.el: %s" (error-message-string err))
+              :error)))))
+
 ;;; UI elements
 
 (defvar helheim-emacs-ui-elements '()
@@ -138,7 +157,10 @@ This variable holds a list of Emacs UI features that can be enabled:
 - tool-bar (Enables the tool bar in graphical environments.)
 - menu-bar (Enables the menu bar in graphical environments.)
 - dialogs (Enables both file dialogs and dialog boxes.)
-- tooltips (Enables tooltips.)")
+- tooltips (Enables tooltips.)
+
+It is read while early-init.el loads, so set it with `setq' in
+early-local.el (see early-local.example.el); init.el is too late.")
 
 ;; (setq frame-title-format helheim-emacs-frame-title-format
 ;;       icon-title-format  helheim-emacs-frame-title-format)
@@ -153,6 +175,9 @@ This variable holds a list of Emacs UI features that can be enabled:
 ;; have to call the functions twice to re-enable them.
 (unless (memq 'menu-bar helheim-emacs-ui-elements)
   (push '(menu-bar-lines . 0) default-frame-alist)
+  ;; A standalone terminal already has its first frame at this point.
+  (unless (or initial-window-system (daemonp) noninteractive)
+    (set-frame-parameter nil 'menu-bar-lines 0))
   (unless (memq window-system '(mac ns))
     (setq menu-bar-mode nil)))
 
@@ -244,6 +269,58 @@ cookies.")
 (setq user-emacs-directory (expand-file-name "var/" helheim-root-directory)
       package-user-dir     (locate-user-emacs-file "elpa/")
       user-lisp-directory  (expand-file-name "user-lisp/" helheim-root-directory))
+
+;; Emacs put <config>/eln-cache/ on `native-comp-eln-load-path' before this
+;; file ran. Keep natively compiled files in var/ with everything else
+;; that is generated. The relative name resolves against the new
+;; `user-emacs-directory'.
+(when (and (fboundp 'startup-redirect-eln-cache)
+           (featurep 'native-compile))
+  (startup-redirect-eln-cache "eln-cache/"))
+
+;;; Startup colors
+;;
+;; A theme is loaded by init.el, after the first frame is on screen, so a
+;; dark theme starts with a white flash. A config can save the theme's
+;; colors in `helheim-startup-colors-file'; when the file exists the first
+;; frame is created with them. Without the file nothing happens.
+
+(defvar helheim-startup-colors-file
+  (expand-file-name "startup-colors.eld" user-emacs-directory)
+  "File with the colors of the first frame, or nil to not use any.
+It holds one plist, (:background COLOR :foreground COLOR), with color
+names or \"#RRGGBB\" strings. Set it in early-local.el.")
+
+(defun helheim--startup-colors ()
+  "Return the frame parameters saved in `helheim-startup-colors-file'.
+Nil when there is no such file or it does not hold two color strings."
+  (ignore-errors
+    (when (and helheim-startup-colors-file
+               (file-readable-p helheim-startup-colors-file))
+      (let* ((colors (with-temp-buffer
+                       (insert-file-contents helheim-startup-colors-file)
+                       (read (current-buffer))))
+             (background (plist-get colors :background))
+             (foreground (plist-get colors :foreground)))
+        (when (and (stringp background) (stringp foreground))
+          `((background-color . ,background)
+            (foreground-color . ,foreground)))))))
+
+(defun helheim--forget-startup-colors ()
+  "Take the startup colors out of `initial-frame-alist' again.
+The first frame already has them. Left there, Emacs would apply them a
+second time after init, over the colors of the theme."
+  (dolist (parameter '(background-color foreground-color))
+    (setq initial-frame-alist
+          (assq-delete-all parameter initial-frame-alist))))
+
+;; Only the first frame of a graphical session: a daemon makes its frames
+;; after the theme is loaded, and a terminal keeps its own colors.
+(when (and initial-window-system (not (daemonp)) (not noninteractive))
+  (let ((colors (helheim--startup-colors)))
+    (when colors
+      (setq initial-frame-alist (append colors initial-frame-alist))
+      (add-hook 'after-init-hook #'helheim--forget-startup-colors -90))))
 
 ;; Don't compile content of `user-emacs-directory' in `prepare-user-lisp'
 ;; funciton. It is called to early when dependencies are not installed yet.

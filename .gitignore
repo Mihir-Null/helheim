@@ -1,5 +1,7 @@
 *.elc
 custom.el
+early-local.el
 var/
+eln-cache/
 .user-lisp-autoloads.el
 .agent-shell/
