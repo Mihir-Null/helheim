@@ -1,0 +1,143 @@
+;;; helheim-ide-test.el --- Language startup and formatter tests -*- lexical-binding: t; -*-
+
+(require 'ert)
+(require 'cl-lib)
+(require 'hel)
+(require 'helheim-setup)
+(require 'treesit)
+
+(defvar helheim-package-manager)
+(declare-function eglot--guess-contact "eglot")
+(declare-function json-toggle-boolean "json-mode")
+(declare-function json-mode "json-mode")
+(defvar helheim-sh-lsp-shells)
+(defvar helheim-sh-lsp-ignored-files)
+(let ((helheim-package-manager nil)) ; Dependencies are already on the test load path.
+  (require 'helheim-eglot)
+  (require 'helheim-json)
+  (require 'helheim-cpp)
+  (require 'helheim-sh))
+
+;; `helheim-lsp' starts Eglot through `eglot-ensure' or `helheim-eglot-ensure';
+;; the tests that count starts replace both.
+
+(ert-deftest helheim-ide-sh-starts-lsp-only-for-dialects-the-server-knows ()
+  (let ((helheim-sh-lsp-shells '(bash sh dash ksh))
+        (helheim-sh-lsp-ignored-files (default-value 'helheim-sh-lsp-ignored-files))
+        (treesit-auto-install-grammar 'never)
+        started)
+    (cl-letf (((symbol-function 'helheim-lsp)
+               (lambda () (push (file-name-nondirectory buffer-file-name) started))))
+      (pcase-dolist (`(,file . ,text) '(("a.sh" . "#!/bin/bash\n")
+                                        ("b.sh" . "#!/bin/sh\n")
+                                        ("c.zsh" . "#!/bin/zsh\n")
+                                        ("d" . "#!/usr/bin/env zsh\n")
+                                        (".env" . "TOKEN=secret\n")
+                                        (".env.local" . "TOKEN=secret\n")))
+        (with-temp-buffer
+          (setq buffer-file-name (expand-file-name file temporary-file-directory))
+          (insert text)
+          (unwind-protect
+              (progn (set-auto-mode)
+                     (when (equal file ".env.local") (sh-mode))
+                     (should (derived-mode-p 'sh-base-mode)))
+            (setq buffer-file-name nil))))
+      (should (equal (reverse started) '("a.sh" "b.sh")))
+      ;; Both limits can be lifted.
+      (setq started nil)
+      (let ((helheim-sh-lsp-shells t)
+            (helheim-sh-lsp-ignored-files nil))
+        (with-temp-buffer
+          (setq buffer-file-name (expand-file-name ".env" temporary-file-directory))
+          (unwind-protect (set-auto-mode)
+            (setq buffer-file-name nil))))
+      (should (equal started '(".env"))))))
+
+(ert-deftest helheim-ide-json-starts-lsp-only-for-files ()
+  (require 'json-mode)
+  (let (calls)
+    (cl-letf (((symbol-function 'treesit-ready-p) (lambda (&rest _) nil))
+              ((symbol-function 'eglot-ensure)
+               (lambda () (push buffer-file-name calls)))
+              ((symbol-function 'helheim-eglot-ensure)
+               (lambda () (push buffer-file-name calls))))
+      (with-temp-buffer (json-mode))
+      (dolist (file '("/tmp/example.json" "/tmp/explicit-mode"))
+        (with-temp-buffer
+          (setq buffer-file-name file)
+          (when (string-suffix-p "explicit-mode" file)
+            (insert "\"-*- mode: json -*-\"\n"))
+          (set-auto-mode)
+          (should (eq major-mode 'json-mode))))
+      (should (equal calls '("/tmp/explicit-mode" "/tmp/example.json"))))))
+
+(ert-deftest helheim-ide-json-uses-installed-grammar ()
+  (skip-unless (treesit-ready-p 'json t))
+  (let ((treesit-enabled-modes t)
+        (calls 0))
+    (cl-letf (((symbol-function 'eglot-ensure) (lambda () (cl-incf calls)))
+              ((symbol-function 'helheim-eglot-ensure) (lambda () (cl-incf calls))))
+      (with-temp-buffer
+        (setq buffer-file-name "/tmp/example.json")
+        (insert "{\"a\": 1}\n")
+        (set-auto-mode)
+        (should (eq major-mode 'json-ts-mode))
+        (should (treesit-parser-list))
+        (should (= calls 1))))))
+
+(ert-deftest helheim-ide-json-keeps-its-own-language-server ()
+  (require 'json-mode)
+  (require 'json-ts-mode)
+  ;; Eglot reuses a running server for any mode descended from its modes.
+  (dolist (mode '(json-mode json-ts-mode))
+    (should (provided-mode-derived-p mode 'prog-mode))
+    (should-not (provided-mode-derived-p mode '(js-mode js-ts-mode))))
+  (with-temp-buffer
+    (json-mode)
+    (insert "true")
+    (goto-char (point-min))
+    (json-toggle-boolean)
+    (should (equal (buffer-string) "false"))))
+
+(ert-deftest helheim-ide-eglot-project-servers-and-language-ids ()
+  (require 'eglot)
+  (with-temp-buffer
+    (setq buffer-file-name "/tmp/example")
+    (cl-letf (((symbol-function 'executable-find)
+               (lambda (program &optional _) (expand-file-name program "/project/bin/"))))
+      (dolist (case '((c++-ts-mode "cpp" "clangd" "--header-insertion-decorators=0")
+                      (bash-ts-mode "shellscript" "bash-language-server" "start")))
+        (pcase-let* ((`(,mode ,id ,program . ,args) case)
+                     (major-mode mode)
+                     (`(,modes ,_ ,_ (,command . ,actual-args) ,ids)
+                      (eglot--guess-contact)))
+          (should (equal (alist-get mode (cl-pairlis modes ids)) id))
+          (should (equal (file-name-nondirectory command) program))
+          (should (equal actual-args args)))))))
+
+(ert-deftest helheim-ide-objc-starts-eglot-on-visit ()
+  (let ((treesit-enabled-modes t)
+        (treesit-auto-install-grammar 'never)
+        calls)
+    (cl-letf (((symbol-function 'eglot-ensure) (lambda () (push major-mode calls)))
+              ((symbol-function 'helheim-eglot-ensure) (lambda () (push major-mode calls))))
+      (with-temp-buffer
+        (setq buffer-file-name (expand-file-name "Object.m" temporary-file-directory))
+        (insert "#import <Foundation/Foundation.h>\n")
+        (set-auto-mode))
+      (should (equal calls '(objc-mode))))))
+
+(ert-deftest helheim-ide-c-family-tree-sitter-indents-four-columns ()
+  (skip-unless (treesit-ready-p '(c cpp) t))
+  (let ((treesit-auto-install-grammar 'never))
+    (dolist (mode '(c-ts-mode c++-ts-mode))
+      (with-temp-buffer
+        (insert "int main()\n{\nreturn 42;\n}\n")
+        (funcall mode)
+        (indent-region (point-min) (point-max))
+        (goto-char (point-min))
+        (forward-line 2)
+        (should (= (current-indentation) 4))
+        (should (equal comment-start "// "))))))
+
+;;; helheim-ide-test.el ends here

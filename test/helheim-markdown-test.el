@@ -1,0 +1,107 @@
+;;; helheim-markdown-test.el --- Markdown mode selection and LSP -*- lexical-binding: t; -*-
+
+(require 'ert)
+(require 'cl-lib)
+(require 'hel)
+(require 'helheim-setup)
+(require 'markdown-mode)
+(require 'treesit)
+
+(defvar helheim-package-manager)
+(defvar markdown-ts-mode-map)
+(defvar hel-surround-alist)
+(declare-function helheim-markdown-ts-mode-h "helheim-markdown")
+(let ((helheim-package-manager nil))
+  (require 'helheim-markdown))
+
+(ert-deftest helheim-markdown-fallback-keeps-markdown-flavor ()
+  (let ((treesit-enabled-modes t))
+    (cl-letf (((symbol-function 'treesit-ready-p) (lambda (&rest _) nil))
+              ((symbol-function '+wrap-line-mode) #'ignore))
+      (dolist (entry '(("notes.md" . markdown-mode) ("README.md" . gfm-mode)))
+        (with-temp-buffer
+          (setq buffer-file-name (car entry))
+          (set-auto-mode)
+          (should (eq major-mode (cdr entry)))))
+      (let ((major-mode-remap-alist '((gfm-mode . text-mode))))
+        (with-temp-buffer
+          (setq buffer-file-name "README.md")
+          (set-auto-mode)
+          (should (eq major-mode 'text-mode)))))))
+
+(ert-deftest helheim-markdown-installed-grammars-and-mode-preference ()
+  (skip-unless (and (>= emacs-major-version 31)
+                    (treesit-ready-p '(markdown markdown-inline) t)))
+  (let ((treesit-auto-install-grammar 'never))
+    (cl-letf (((symbol-function '+wrap-line-mode) #'ignore)
+              ((symbol-function 'helheim-lsp) #'ignore))
+      (dolist (enabled '(nil (markdown-ts-mode)))
+        (let ((treesit-enabled-modes enabled))
+          (with-temp-buffer
+            (setq buffer-file-name "README.md")
+            (insert "# Example\n")
+            (set-auto-mode)
+            (should (eq major-mode (if enabled 'markdown-ts-mode 'gfm-mode)))
+            (when enabled (should (treesit-parser-list)))))))))
+
+(defun helheim-markdown-test--normal-key (map key)
+  "Return what KEY does in Hel's normal state according to keymap MAP."
+  (let ((binding (keymap-lookup (hel-get-nested-hel-keymap map 'normal) key)))
+    (if (numberp binding) nil binding)))
+
+(ert-deftest helheim-markdown-both-modes-share-the-key-scheme ()
+  "The buffer's mode depends on installed grammars; its keys should not."
+  (skip-unless (and (>= emacs-major-version 31) (treesit-available-p)))
+  (require 'markdown-ts-mode)
+  (pcase-dolist (`(,key ,classic ,tree-sitter)
+                 '(("C-j"   markdown-outline-next outline-next-heading)
+                   ("C-k"   markdown-outline-previous outline-previous-heading)
+                   ("z j"   markdown-outline-next outline-next-heading)
+                   ("z k"   markdown-outline-previous outline-previous-heading)
+                   ("z u"   markdown-outline-up outline-up-heading)
+                   ("z C-j" markdown-outline-next-same-level outline-forward-same-level)
+                   ("z C-k" markdown-outline-previous-same-level outline-backward-same-level)
+                   ("C-<down>" markdown-outline-next-same-level outline-forward-same-level)
+                   ("C-<up>" markdown-outline-previous-same-level outline-backward-same-level)
+                   (", r"   markdown-cleanup-list-numbers markdown-ts-renumber-list)
+                   (", t"   markdown-insert-table markdown-ts-table-insert-table)
+                   (", x"   markdown-toggle-gfm-checkbox markdown-ts-toggle-checkbox)))
+    (should (eq (helheim-markdown-test--normal-key markdown-mode-map key) classic))
+    (should (eq (helheim-markdown-test--normal-key markdown-ts-mode-map key) tree-sitter))
+    (should (commandp classic))
+    (should (commandp tree-sitter)))
+  ;; `markdown-ts-mode' reads a character after ", ," and ", f";
+  ;; `markdown-mode' has a key for each of those characters.
+  (should (eq (helheim-markdown-test--normal-key markdown-ts-mode-map ", ,")
+              'markdown-ts-insert-structure))
+  (should (eq (helheim-markdown-test--normal-key markdown-ts-mode-map ", f")
+              'markdown-ts-emphasize))
+  (pcase-dolist (`(,key . ,command)
+                 '((", , `" . markdown-insert-gfm-code-block)
+                   (", , q" . markdown-insert-blockquote)
+                   (", , d" . markdown-insert-hr)
+                   (", , t" . markdown-insert-table)
+                   (", f b" . markdown-insert-bold)
+                   (", f i" . markdown-insert-italic)
+                   (", f s" . markdown-insert-strike-through)
+                   (", f c" . markdown-insert-code)))
+    (should (eq (helheim-markdown-test--normal-key markdown-mode-map key) command))
+    (should (commandp command))))
+
+(ert-deftest helheim-markdown-modes-share-the-buffer-settings ()
+  (cl-letf (((symbol-function '+wrap-line-mode) #'ignore)
+            ((symbol-function 'helheim-lsp) #'ignore))
+    (with-temp-buffer
+      (markdown-mode)
+      (should (= tab-width 2))
+      (should (local-variable-p 'visual-fill-column-width))
+      (should (memq #'markdown-code-block-at-point-p fill-nobreak-predicate))
+      (should (alist-get ?` hel-surround-alist))))
+  (should (memq 'helheim-markdown-ts-mode-h
+                (bound-and-true-p markdown-ts-mode-hook)))
+  (with-temp-buffer
+    (helheim-markdown-ts-mode-h)
+    (should (= tab-width 2))
+    (should (alist-get ?` hel-surround-alist))))
+
+;;; helheim-markdown-test.el ends here

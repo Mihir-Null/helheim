@@ -1,0 +1,52 @@
+* Running the ERT suites
+
+Start Helheim once and let Elpaca finish installing the packages. From the
+repository root, run:
+
+#+begin_src sh
+test/run-ert.sh           # every suite
+test/run-ert.sh setup     # suites whose file name contains "setup"
+#+end_src
+
+The runner finds the =*-test.el= and =*-tests.el= files under =test/= and
+=user-lisp/=, and the hel-keymap suite of the installed hel-leader checkout.
+Each file runs in its own =emacs -Q --batch= with its own log.
+=helheim-NAME-test.el= tests the module =NAME=.
+
+** Reading the output
+
+One line for each suite:
+
+| Line                           | Meaning                                         |
+|--------------------------------+-------------------------------------------------|
+| =PASS  file: 21 tests=           | every test ran and passed                       |
+| =PASS  file: 21 tests, 14 SKIPPED= | no failure, but 14 tests did not run            |
+| =SKIP  file: all 5 tests SKIPPED=  | nothing was tested                              |
+| =FAIL  file=                     | followed by the failed tests and the log's path |
+
+The last lines give the totals. The exit status is 0 only when no suite
+failed; a filter that matches no suite is also an error. Logs are deleted
+after a passing run and kept, with their directory printed, after a
+failing one.
+
+A test is skipped when this machine lacks what it needs: a tree-sitter
+grammar or a graphical display. Grammars are searched in =var/tree-sitter/=,
+where Helheim installs them.
+
+** Options
+
+Environment variables:
+
+| Variable              | Effect                                                         |
+|-----------------------+----------------------------------------------------------------|
+| =EMACS=                 | the Emacs to run (default =emacs=)                               |
+| =HELHEIM_ELPACA_DIR=    | Elpaca directory to take the packages from (default =var/elpaca=) |
+| =HELHEIM_TREESIT_DIR=   | one more directory with tree-sitter grammars                   |
+| =HELHEIM_ERT_STRICT=1=    | a suite with every test skipped counts as failed               |
+| =HELHEIM_ERT_KEEP_LOGS=1= | keep the logs of a passing run too                             |
+
+To test a checkout with the packages of another Helheim installation:
+
+#+begin_src sh
+HELHEIM_ELPACA_DIR=~/.config/emacs/var/elpaca test/run-ert.sh
+#+end_src
