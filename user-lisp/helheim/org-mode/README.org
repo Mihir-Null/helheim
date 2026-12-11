@@ -35,14 +35,17 @@ years instead of abandoning in weeks.
 (require 'helheim-org-node)
 (require 'helheim-daily-notes)
 
-;; 3. Your own Org settings, so that they win over the modules' defaults.
-(setopt org-todo-keywords '((sequence "TODO" "|" "DONE")))
+;; 3. Your own Org settings: here, or anywhere else in the init file.
+(setopt org-cycle-emulate-tab t)
 #+end_src
 
 - ~org-directory~ must be set *before* the modules: the attachment folder, the
   daily notes directory and the directories org-node watches are derived from
-  it when the modules load. If it is not set, Org's default =~/org= is used.
+  it when the modules load. If it is neither set nor saved with Customize,
+  Org's default =~/org= is used.
 - ~org-modules~ may be set before or after; =helheim-org= adds ~org-attach~ to it
   by itself.
-- Everything else is best set *after* the ~require~ lines: a module sets its
-  defaults when it is loaded and would overwrite an earlier value.
+- Everything else can be set before or after the ~require~ lines. The modules
+  set their defaults with ~:setopt~, so a value you set with ~setopt~ (or saved
+  with Customize) wins either way. A value set with plain ~setq~ can be
+  replaced by a module's default.

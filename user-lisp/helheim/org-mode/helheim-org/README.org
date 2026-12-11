@@ -7,8 +7,9 @@
 
 ~org-directory~ is read when the Org modules are loaded (attachment folder,
 daily notes, the directories org-node watches), so set it *before* the
-~require~ lines. Without it Org's default =~/org= is used. Options that this
-module sets itself, such as ~org-todo-keywords~, are set *after* the ~require~.
+~require~ lines. Without it Org's default =~/org= is used. Any other option
+can be set before or after the ~require~: the module sets its defaults with
+~:setopt~, so a value you set with ~setopt~ wins either way.
 
 ** Which Org is installed
 
