@@ -440,7 +440,7 @@ module moves it to \\`+'."
           (ibuffer-mode)
           (unwind-protect
               (progn (transient-setup menu)
-                     (should (eq (oref transient--prefix command) menu)))
+                     (should (eq (eieio-oref transient--prefix 'command) menu)))
             (transient--emergency-exit)))))))
 
 ;;; dired
