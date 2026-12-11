@@ -171,6 +171,22 @@ which would make every demoted error enter the debugger."
     (let ((helheim-package-manager nil))
       (should-not (helheim-setup-package-queued-p 'queued)))))
 
+(ert-deftest helheim-setup-docstrings-quote-symbols-for-copying ()
+  "The escape before a quoted symbol in a docstring needs two backslashes.
+With one, the reader drops the backslash, and the help buffer shows an
+equals sign in front of the symbol: text that cannot be copied."
+  (let (broken)
+    (mapatoms
+     (lambda (symbol)
+       (when (string-prefix-p "helheim-setup" (symbol-name symbol))
+         (dolist (doc (list (and (fboundp symbol)
+                                 (documentation symbol t))
+                            (documentation-property
+                             symbol 'variable-documentation t)))
+           (when (and (stringp doc) (string-match-p "[^\\\\]='" doc))
+             (push symbol broken))))))
+    (should-not broken)))
+
 (ert-deftest helheim-setup-shared-package-is-ordered-once ()
   "The modules that share aas order it only when it is not queued yet."
   (dolist (file '("helheim-latex.el"))

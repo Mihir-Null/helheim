@@ -454,7 +454,7 @@ the same one. Two modules that need the same package and do not load
 each other can therefore write
 
   (helheim-setup PACKAGE
-    (:when (not (helheim-setup-package-queued-p \='PACKAGE)))
+    (:when (not (helheim-setup-package-queued-p \\='PACKAGE)))
     (:install t))
 
 and configure the package in a separate form without `:install'.
