@@ -435,6 +435,10 @@ BODY runs in the edit buffer with `parent' bound to the parent buffer."
        (setq helheim-id-format "%Y%m%dT%H%M%S"
              helheim-file-id-regexp
              "\\`\\([0-9]\\{8\\}T[0-9]\\{6\\}\\)--"))
+     ;; Without a package manager nothing loads the autoloads of the
+     ;; packages; the module calls this one when Dired is loaded.
+     (unless (fboundp 'diredfl-global-mode)
+       (load "diredfl-autoloads" nil t))
      (let ((helheim-package-manager nil))
        (load "helheim-dired" nil t))
      (require 'dired)

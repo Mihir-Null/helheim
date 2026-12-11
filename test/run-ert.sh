@@ -46,8 +46,12 @@ grammars=("$root/var/tree-sitter")
 if [[ -n "${HELHEIM_TREESIT_DIR:-}" ]]; then
   grammars=("$HELHEIM_TREESIT_DIR" "${grammars[@]}")
 fi
+# `helheim-setup-demote-errors' nil: an error in a module's `setup' form
+# fails the suite instead of becoming a warning in the log. (The option's
+# `defcustom' keeps a value that is already set.)
 setup='(progn
   (setq load-prefer-newer t)
+  (setq helheim-setup-demote-errors nil)
   (while (equal (car command-line-args-left) "--grammars")
     (pop command-line-args-left)
     (push (pop command-line-args-left) treesit-extra-load-path))
