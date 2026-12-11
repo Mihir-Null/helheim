@@ -1063,8 +1063,9 @@ Use `delete-trailing-whitespace' command."
 
 ;; Ignore whitespace-only differences. It is a default here:
 ;; (setopt ediff-diff-options "") compares whitespace again. An older
-;; hel-collection (one without `hel-collection-ediff-defaults') still forces
-;; "-w" when it sets up Ediff's keys; with it, also add `ediff' to
+;; hel-collection (one without `hel-collection-ediff-defaults') still sets
+;; "-w" itself when its Ediff file loads, which is while this file loads.
+;; With it, set the option after (require 'helheim-core), or add `ediff' to
 ;; `helheim-hel-collection-excluded-modes'.
 (setup ediff-diff
   (:setopt ediff-diff-options "-w"))

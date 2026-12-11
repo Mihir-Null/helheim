@@ -80,8 +80,16 @@ set with plain ~setq~ can be overridden, because the module cannot tell it
 from the package's default. So use ~setopt~:
 
 #+begin_src emacs-lisp
-(setopt avy-all-windows t           ; the core's default is nil
-        ediff-diff-options "")      ; compare whitespace again in Ediff
+(setopt avy-all-windows t)          ; the core's default is nil
+#+end_src
+
+One exception today is ~ediff-diff-options~ (the core's default is ="-w"=,
+which ignores whitespace). The released hel-collection sets it again when it
+loads, during ~(require 'helheim-core)~, so set it *after* that line:
+
+#+begin_src emacs-lisp
+(require 'helheim-core)
+(setopt ediff-diff-options "")      ; compare whitespace again in Ediff
 #+end_src
 
 The full rule is a five-row table in [[file:setup-macro.org::*~:setopt~ — Variable defaults][setup-macro.org, :setopt]].

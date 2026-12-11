@@ -211,11 +211,12 @@
 
 ;;; Your own settings
 ;;
-;; Use `setopt', which module defaults never override.  Leader keys go
+;; Use `setopt', which module defaults never override.  (Options of Hel are
+;; best set before `helheim-core': see above.)  Leader keys go
 ;; under C-c: "C-c o s" is SPC o s.  After SPC the letters c, x, m and g
 ;; are taken by hel-leader; h, k, q and z are free.
 
-;; (setopt hel-want-zz-scroll-to-center t)
+;; (setopt hel-want-fine-undo nil) ; undo a whole Insert-state session at once
 ;; (keymap-global-set "C-c o s" '("scratch" . scratch-buffer))
 
 ;;; init.el ends here
