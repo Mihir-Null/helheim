@@ -53,16 +53,23 @@ or t when Eglot knows no server for the buffer."
          (car contact))))
 
 (defun helheim-eglot--report-missing (missing)
-  "Tell the user once that this buffer gets no server because of MISSING."
-  (let ((key (cons major-mode missing)))
+  "Tell the user once that this buffer gets no server because of MISSING.
+MISSING is the name of a program that is not installed, a list
+\(error MESSAGE) with what Eglot said when it looked for the server (for
+example that none of several alternatives is installed), or t when no
+server is configured for the mode."
+  (let ((key (cons major-mode missing))
+        (retry (substitute-command-keys " (\\[eglot] retries)")))
     (when (and (eq helheim-eglot-missing-server 'once)
                (not (member key helheim-eglot--reported)))
       (push key helheim-eglot--reported)
-      (if (stringp missing)
-          (message "No language server for %s: `%s' is not installed%s"
-                   major-mode missing
-                   (substitute-command-keys " (\\[eglot] retries)"))
-        (message "No language server is configured for %s" major-mode)))))
+      (pcase missing
+        ((pred stringp)
+         (message "No language server for %s: `%s' is not installed%s"
+                  major-mode missing retry))
+        (`(error ,text)
+         (message "No language server for %s: %s%s" major-mode text retry))
+        (_ (message "No language server is configured for %s" major-mode))))))
 
 (defun helheim-eglot--maybe-connect ()
   "Connect this buffer to its language server if the program exists.
@@ -70,8 +77,16 @@ Runs once from `post-command-hook', like the function `eglot-ensure'
 adds, so the project environment is already in place."
   (remove-hook 'post-command-hook #'helheim-eglot--maybe-connect t)
   (unless (eglot-managed-p)
-    (let* ((guess (condition-case nil (eglot--guess-contact) (error nil)))
-           (missing (helheim-eglot--missing-program (nth 3 guess))))
+    (let* ((failure nil)
+           ;; A server given as `eglot-alternatives' signals an error
+           ;; here when none of the programs is installed.
+           (guess (condition-case err
+                      (eglot--guess-contact)
+                    (error (setq failure (list 'error
+                                               (error-message-string err)))
+                           nil)))
+           (missing (or failure
+                        (helheim-eglot--missing-program (nth 3 guess)))))
       (if missing
           (helheim-eglot--report-missing missing)
         (condition-case-unless-debug err

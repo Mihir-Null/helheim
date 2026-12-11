@@ -194,6 +194,33 @@ BODY sees `connected', the list of contacts Eglot was asked to start."
           (should (equal messages "")))
         (should-not connected)))))
 
+(ert-deftest helheim-eglot-ensure-names-missing-alternatives ()
+  "A server given as `eglot-alternatives' signals an error when none of
+the programs is installed.  The message must name them, not claim that
+no server is configured."
+  (require 'helheim-eglot)
+  (require 'eglot)
+  (let ((helheim-eglot-missing-server 'once)
+        (helheim-eglot-disabled-modes nil))
+    (helheim-eglot-test--with-server "unused"
+      (let ((eglot-server-programs
+             `((text-mode . ,(eglot-alternatives
+                              '("helheim-no-such-a"
+                                ("helheim-no-such-b" "--stdio")))))))
+        (helheim-eglot-ensure)
+        (ert-with-message-capture messages
+          (run-hooks 'post-command-hook)
+          (should (string-match-p
+                   "No language server for text-mode: .*helheim-no-such-a.*helheim-no-such-b"
+                   messages))
+          (should-not (string-match-p "is configured" messages)))
+        (should-not connected)
+        ;; Once per mode here too.
+        (helheim-eglot-ensure)
+        (ert-with-message-capture messages
+          (run-hooks 'post-command-hook)
+          (should (equal messages "")))))))
+
 (ert-deftest helheim-eglot-ensure-connects-to-an-installed-server ()
   (require 'helheim-eglot)
   (require 'eglot)
