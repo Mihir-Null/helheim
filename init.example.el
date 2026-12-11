@@ -163,6 +163,8 @@
         ;; Optional. Which Org modules to load.
         ;; Place cursor on variable and press "M" to see all possible values.
         org-modules '(ol-bibtex ol-docview ol-info))
+;; A first start has no notes yet; Org Node indexes the folder at once.
+(make-directory org-directory t)
 
 (require 'helheim-org)         ; `helheim-org-image-width-fraction',
                                ; `helheim-org-todo-keyword-symbols'
