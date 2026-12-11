@@ -103,6 +103,22 @@ after the \"|\") never are, so they need not be listed here."
 
 ;;; Config
 
+(defvar org-mem-watch-dirs)
+
+(defun helheim-org-node-ensure-org-directory ()
+  "Create `org-directory' when org-mem watches it and it does not exist.
+org-mem signals an error for a watched directory that is missing, as the
+notes directory is on a first start; the rest of the org-node setup
+would then not run.  Other watched directories are left alone."
+  (let ((directory (file-name-as-directory (expand-file-name org-directory))))
+    (when (and (not (file-remote-p directory))
+               (not (file-exists-p directory))
+               (seq-some (lambda (dir)
+                           (equal (file-name-as-directory (expand-file-name dir))
+                                  directory))
+                         org-mem-watch-dirs))
+      (make-directory directory t))))
+
 (setup org-mem
   (:install t)
   (:defer (:require t))
@@ -125,6 +141,7 @@ after the \"|\") never are, so they need not be listed here."
     ;; We have this information in ID.
     (remove-hook 'org-node-creation-hook #'org-node-ensure-crtime-property)
     (add-hook 'org-mem-post-full-scan-functions #'helheim-org-node-set-agenda-files)
+    (helheim-org-node-ensure-org-directory)
     (org-mem-updater-mode)
     (org-node-cache-mode)))
 

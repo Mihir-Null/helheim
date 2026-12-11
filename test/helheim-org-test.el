@@ -255,6 +255,31 @@ branch does not autoload `org-info-find-node', one of them."
 (require 'org-mem)
 (load "helheim-org-node-lib" nil t)
 
+(declare-function helheim-org-node-ensure-org-directory "helheim-org-node")
+
+(ert-deftest helheim-org-node-creates-a-missing-org-directory ()
+  "org-mem signals an error for a watched directory that does not exist."
+  (let* ((parent (make-temp-file "helheim-org-test" t))
+         (notes (expand-file-name "notes/" parent))
+         (other (expand-file-name "other/" parent)))
+    (unwind-protect
+        (progn
+          ;; Not watched: left alone.
+          (let ((org-directory notes)
+                (org-mem-watch-dirs (list other)))
+            (helheim-org-node-ensure-org-directory)
+            (should-not (file-exists-p notes))
+            (should-not (file-exists-p other)))
+          ;; Watched, also when spelled without the final slash.
+          (let ((org-directory notes)
+                (org-mem-watch-dirs (list other (directory-file-name notes))))
+            (helheim-org-node-ensure-org-directory)
+            (should (file-directory-p notes))
+            (should-not (file-exists-p other))
+            ;; A second call is harmless.
+            (helheim-org-node-ensure-org-directory)))
+      (delete-directory parent t))))
+
 (cl-defun helheim-org-test--entry (&key todo closed scheduled deadline active)
   "Return an org-mem entry with the TODO state and the given time stamps.
 CLOSED, SCHEDULED, DEADLINE and ACTIVE are non-nil to have one."
