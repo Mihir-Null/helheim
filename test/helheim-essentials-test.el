@@ -20,6 +20,11 @@
 (defvar helheim-ibuffer-name-column-width)
 (defvar consult-fd-args)
 (defvar server-after-make-frame-hook)
+(defvar transient-common-command-prefix)
+(defvar transient--prefix)
+(declare-function transient-setup "transient")
+(declare-function transient-get-suffix "transient")
+(declare-function transient--emergency-exit "transient")
 
 ;;; edit-indirect
 
@@ -413,6 +418,30 @@ BODY runs in the edit buffer with `parent' bound to the parent buffer."
     (cl-letf (((symbol-function 'casual-ibuffer-tmenu) #'ignore))
       (should (eq (keymap-lookup ibuffer-mode-map "?")
                   'casual-ibuffer-tmenu)))))
+
+(ert-deftest helheim-essentials-ibuffer-casual-menus-open ()
+  "The Casual menus on \\`?' open while \\`SPC' is Transient's own prefix.
+Each has a suffix on \\`SPC', which Transient cannot bind then; the
+module moves it to \\`+'."
+  (skip-unless (and (locate-library "casual-ibuffer")
+                    (locate-library "transient")))
+  (require 'transient)
+  ;; As helheim-core.el sets it, before Casual is loaded.
+  (setq transient-common-command-prefix "SPC")
+  (helheim-essentials-test--with-ibuffer-module
+    (require 'casual-ibuffer)
+    (require 'casual-ibuffer-filter)
+    (dolist (menu '(casual-ibuffer-tmenu casual-ibuffer-filter-tmenu))
+      (ert-info ((format "Menu: %s" menu))
+        (should (memq 'ibuffer-filter-chosen-by-completion
+                      (flatten-tree (transient-get-suffix menu "+"))))
+        (should-error (transient-get-suffix menu "SPC"))
+        (with-temp-buffer
+          (ibuffer-mode)
+          (unwind-protect
+              (progn (transient-setup menu)
+                     (should (eq (oref transient--prefix command) menu)))
+            (transient--emergency-exit)))))))
 
 ;;; dired
 

@@ -132,6 +132,24 @@ unless you gave that option a value of your own."
     ;;
     (add-to-list 'ibuffer-help-buffer-modes 'helpful-mode)))
 
+;; Helheim makes "SPC" the prefix of Transient's own commands (see
+;; `transient-common-command-prefix' in helheim-core.el).  A menu that also
+;; has a suffix on "SPC" then fails to open with "Wrong type argument:
+;; command".  Casual's two Ibuffer menus have one, "add a filter rule": it
+;; moves to "+".
+(defun helheim-ibuffer-move-space-key (menu)
+  "Move the suffix of the Transient MENU that is on \`SPC' to \`+'.
+Do nothing unless \`SPC' is `transient-common-command-prefix'."
+  (when (and (equal (bound-and-true-p transient-common-command-prefix) "SPC")
+             (ignore-errors (transient-get-suffix menu "SPC")))
+    (transient-suffix-put menu "SPC" :key "+")))
+
+(setup casual-ibuffer
+  (:after-load (helheim-ibuffer-move-space-key 'casual-ibuffer-tmenu)))
+
+(setup casual-ibuffer-filter
+  (:after-load (helheim-ibuffer-move-space-key 'casual-ibuffer-filter-tmenu)))
+
 ;; Ibuffer layout.  `:setopt' keeps a value that the user set with `setopt'.
 (setup ibuffer
   (:setopt ibuffer-formats (helheim-ibuffer-formats)))
