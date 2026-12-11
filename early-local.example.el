@@ -17,7 +17,8 @@
 ;; Start every frame maximized.
 ;; (push '(fullscreen . maximized) default-frame-alist)
 
-;; Do not reuse the last theme's colors for the first frame.
+;; Do not open the first frame in the colors that init.el saved from the
+;; last theme (the `helheim-save-startup-colors' line there).
 ;; (setq helheim-startup-colors-file nil)
 
 ;; Chase a startup problem: show warnings and enter the debugger.

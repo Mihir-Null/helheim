@@ -61,8 +61,10 @@ Things that behave differently after an update:
 - =early-local.el=: an optional, untracked file for settings that must be made
   before the first frame, such as ~helheim-emacs-ui-elements~ or the frame size.
   Copy =early-local.example.el= to start.
-- ~helheim-startup-colors-file~: when a config saves its theme's colors there,
-  the first frame opens in them instead of flashing white.
+- Startup colors: =init.example.el= puts ~helheim-save-startup-colors~ on
+  ~enable-theme-functions~, which saves the theme's colors in
+  ~helheim-startup-colors-file~; the next first frame opens in them instead of
+  flashing white. Add that line to an existing =init.el= to get this.
 - The ~helheim~ customize group is reachable from =M-x customize= and every module
   has a group below it. ~helheim-single-theme~ (nil: stack themes),
   ~helheim-posframe-padding~, and the two ~:defer~ timeouts are options.

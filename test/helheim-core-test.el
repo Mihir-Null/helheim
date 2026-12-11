@@ -188,6 +188,46 @@
           (should (equal custom-enabled-themes '(wombat tango))))
       (mapc #'disable-theme custom-enabled-themes))))
 
+;;; Startup colors
+
+(defvar helheim-startup-colors-file)
+(declare-function helheim--startup-colors nil)
+
+(ert-deftest helheim-core-startup-colors-round-trip ()
+  "What `helheim-save-startup-colors' writes, early-init.el reads back."
+  (eval (helheim-core-test--form "../../early-init.el"
+                                 'defun 'helheim--startup-colors)
+        t)
+  (let ((helheim-startup-colors-file (make-temp-file "startup-colors")))
+    (unwind-protect
+        (progn
+          ;; Batch Emacs has no graphical frame: nothing is written.
+          (helheim-save-startup-colors 'some-theme)
+          (should-not (helheim--startup-colors))
+          (cl-letf (((symbol-function 'display-graphic-p) (lambda (&rest _) t))
+                    ((symbol-function 'face-background)
+                     (lambda (&rest _) "#2c2e34"))
+                    ((symbol-function 'face-foreground)
+                     (lambda (&rest _) "#e2e2e3")))
+            (helheim-save-startup-colors 'some-theme)
+            (should (equal (helheim--startup-colors)
+                           '((background-color . "#2c2e34")
+                             (foreground-color . "#e2e2e3"))))
+            ;; No file name: no error.
+            (let ((helheim-startup-colors-file nil))
+              (helheim-save-startup-colors))))
+      (delete-file helheim-startup-colors-file))))
+
+(ert-deftest helheim-core-startup-colors-are-saved-by-the-example-init ()
+  (with-temp-buffer
+    (insert-file-contents
+     (expand-file-name "init.example.el" helheim-core-test--root))
+    (should (re-search-forward
+             "^(add-hook 'enable-theme-functions #'helheim-save-startup-colors)"
+             nil t))
+    ;; Before the first theme is loaded.
+    (should (re-search-forward "^ *(load-theme " nil t))))
+
 ;;; Backup file names
 
 (ert-deftest helheim-core-ensure-option-value ()

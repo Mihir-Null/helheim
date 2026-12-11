@@ -97,6 +97,31 @@ loaded, not applied) or when `helheim-single-theme' is nil."
         (when font-lock-mode
           (font-lock-flush))))))
 
+;; Startup colors: early-init.el creates the first frame in the colors
+;; saved in `helheim-startup-colors-file'.  This is the function that saves
+;; them.  It is not on any hook by default:
+;;
+;;   (add-hook 'enable-theme-functions #'helheim-save-startup-colors)
+
+(defvar helheim-startup-colors-file)    ; early-init.el
+
+(defun helheim-save-startup-colors (&rest _)
+  "Save the colors of the default face for the first frame of the next start.
+They go to `helheim-startup-colors-file', which early-init.el reads.
+Meant for `enable-theme-functions', before the first `load-theme' in
+init.el.  Does nothing when that variable is nil or unbound, and in a
+terminal or a daemon without frames: only a graphical frame knows the
+real colors."
+  (when-let* ((file (bound-and-true-p helheim-startup-colors-file))
+              ((display-graphic-p))
+              (background (face-background 'default nil t))
+              (foreground (face-foreground 'default nil t))
+              ((stringp background))
+              ((stringp foreground)))
+    (with-temp-file file
+      (prin1 (list :background background :foreground foreground)
+             (current-buffer)))))
+
 (defvar helheim-themes-faces nil
   "Per theme faces overrides made by `helheim-theme-set-faces'.
 Alist of the form:

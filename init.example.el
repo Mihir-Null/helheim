@@ -103,6 +103,11 @@
 
 ;;; Color theme
 
+;; Save the theme's colors so that the next start opens its first frame in
+;; them instead of flashing white.  early-init.el reads the file; see
+;; `helheim-startup-colors-file'.  Remove the line to switch this off.
+(add-hook 'enable-theme-functions #'helheim-save-startup-colors)
+
 (setup helheim-modus-themes
   (:require t)
   (load-theme 'modus-operandi t))

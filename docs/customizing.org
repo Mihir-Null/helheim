@@ -40,9 +40,19 @@ package and before the first frame, so use plain ~setq~ and ~push~:
 (setq helheim-emacs-ui-elements '(menu-bar context-menu))
 ;; Size of every new frame.
 (push '(width . 140) default-frame-alist)
-;; Do not open the first frame in the colors of the last theme.
+;; Do not open the first frame in the saved colors of the last theme.
 (setq helheim-startup-colors-file nil)
 #+end_src
+
+The colors are saved by one line of =init.example.el=, which must come before
+the first ~load-theme~. Add it to an =init.el= that is older than that line:
+
+#+begin_src emacs-lisp
+(add-hook 'enable-theme-functions #'helheim-save-startup-colors)
+#+end_src
+
+They are read by =early-init.el=, so that a dark theme does not start with a
+white frame. A terminal and a daemon do not use them.
 
 * Changing an option
 

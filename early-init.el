@@ -281,9 +281,10 @@ cookies.")
 ;;; Startup colors
 ;;
 ;; A theme is loaded by init.el, after the first frame is on screen, so a
-;; dark theme starts with a white flash. A config can save the theme's
-;; colors in `helheim-startup-colors-file'; when the file exists the first
-;; frame is created with them. Without the file nothing happens.
+;; dark theme starts with a white flash. When the theme's colors are saved
+;; in `helheim-startup-colors-file' the first frame is created with them.
+;; `helheim-save-startup-colors' (helheim-lib.el) saves them once init.el
+;; puts it on `enable-theme-functions'. Without the file nothing happens.
 
 (defvar helheim-startup-colors-file
   (expand-file-name "startup-colors.eld" user-emacs-directory)
