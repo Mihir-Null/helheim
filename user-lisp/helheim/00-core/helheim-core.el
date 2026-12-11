@@ -1061,9 +1061,11 @@ Use `delete-trailing-whitespace' command."
 (setup ediff-wind
   (:setopt ediff-window-setup-function #'ediff-setup-windows-plain))
 
-;; Ignore whitespace-only differences. hel-collection used to force this;
-;; it is a default here: (setopt ediff-diff-options "") compares whitespace
-;; again.
+;; Ignore whitespace-only differences. It is a default here:
+;; (setopt ediff-diff-options "") compares whitespace again. An older
+;; hel-collection (one without `hel-collection-ediff-defaults') still forces
+;; "-w" when it sets up Ediff's keys; with it, also add `ediff' to
+;; `helheim-hel-collection-excluded-modes'.
 (setup ediff-diff
   (:setopt ediff-diff-options "-w"))
 
