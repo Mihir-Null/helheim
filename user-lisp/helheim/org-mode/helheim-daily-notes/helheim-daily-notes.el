@@ -3,9 +3,10 @@
 
 (require 'dash)
 
-;; Org's own default, for an init file that does not set it before this
-;; module is loaded.
-(defvar org-directory "~/org")
+;; Org may not be loaded yet. Its own default, unless the init file or
+;; Customize has set the option.
+(defvar org-directory)
+(helheim-ensure-option-value 'org-directory "~/org")
 (defvar org-default-notes-file)
 
 ;;; Customization

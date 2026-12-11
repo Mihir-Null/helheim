@@ -318,6 +318,27 @@ The structure of INFO can be found in docstring of `posframe-show'."
 
 ;;; Utils
 
+(defun helheim-ensure-option-value (variable default)
+  "Give the user option VARIABLE a value before its library is loaded.
+For a module that reads an option of a library at load time, when the
+library may not be loaded yet.  Do nothing when VARIABLE has a value.
+Otherwise set it to the value saved with Customize, if there is one,
+else to DEFAULT, which should be the library's own default.  Return the
+value.
+
+A plain (defvar VARIABLE DEFAULT) would not do: the library's
+`defcustom' keeps a value that is already there, so a value saved with
+Customize would be lost."
+  (unless (default-boundp variable)
+    (set-default-toplevel-value
+     variable
+     (if-let* ((saved (get variable 'saved-value)))
+         (condition-case nil
+             (eval (car saved) t)
+           (error default))
+       default)))
+  (default-value variable))
+
 (defun +hook-values (hook)
   "Return list with all local and global elements of the HOOK.
 HOOK should be a symbol."

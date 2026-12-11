@@ -1,9 +1,10 @@
 ;;; helheim-org-node.el           -*- lexical-binding: t; no-byte-compile: t -*-
 ;;; Customization
 
-;; Org's own default, for an init file that does not set it before this
-;; module is loaded.
-(defvar org-directory "~/org")
+;; Org may not be loaded yet. Its own default, unless the init file or
+;; Customize has set the option.
+(defvar org-directory)
+(helheim-ensure-option-value 'org-directory "~/org")
 
 (defgroup helheim-org-node nil
   "Helheim's org-node configuration."

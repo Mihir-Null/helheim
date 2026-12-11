@@ -189,6 +189,41 @@
 
 ;;; Backup file names
 
+(ert-deftest helheim-core-ensure-option-value ()
+  "A module that needs an option of an unloaded library keeps the user's
+value: one already set, or one saved with Customize."
+  (let ((variable (make-symbol "helheim-core-test-option")))
+    ;; Nothing set: the library's default.
+    (should (equal (helheim-ensure-option-value variable "default")
+                   "default"))
+    (should (equal (symbol-value variable) "default"))
+    ;; Already set, for example with `setopt' in the init file.
+    (should (equal (helheim-ensure-option-value variable "other")
+                   "default")))
+  (let ((variable (make-symbol "helheim-core-test-option")))
+    ;; Saved with Customize, as `custom-set-variables' records it while
+    ;; the library is not loaded.
+    (put variable 'saved-value '((concat "sa" "ved")))
+    (should (equal (helheim-ensure-option-value variable "default") "saved"))
+    (should (equal (symbol-value variable) "saved")))
+  (let ((variable (make-symbol "helheim-core-test-option")))
+    ;; A saved expression that fails does not stop the module.
+    (put variable 'saved-value '((error "Broken")))
+    (should (equal (helheim-ensure-option-value variable "default")
+                   "default"))))
+
+(ert-deftest helheim-core-org-directory-saved-with-customize-is-kept ()
+  "No Org module binds `org-directory' with a default of its own: Org\='s
+`defcustom' keeps a bound value, so a value saved with Customize would
+be ignored without a message."
+  (dolist (file (directory-files-recursively
+                 (helheim-core-test--file "org-mode/") "\\.el\\'"))
+    (ert-info ((format "File: %s" file))
+      (with-temp-buffer
+        (insert-file-contents file)
+        (should-not (re-search-forward
+                     "^(defvar org-directory[ \t\n]+[^) \t\n]" nil t))))))
+
 (ert-deftest helheim-core-hashed-backup-file-name ()
   "A backup that goes to an absolute directory gets a 40-character hash name."
   (let* ((directory (file-name-as-directory
