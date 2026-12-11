@@ -41,8 +41,8 @@ years instead of abandoning in weeks.
 
 - ~org-directory~ must be set *before* the modules: the attachment folder, the
   daily notes directory and the directories org-node watches are derived from
-  it when the modules load. If it is neither set nor saved with Customize,
-  Org's default =~/org= is used.
+  it when the modules load. If it has no value by then, Org's default =~/org=
+  is used.
 - ~org-modules~ may be set before or after; =helheim-org= adds ~org-attach~ to it
   by itself.
 - Everything else can be set before or after the ~require~ lines. The modules
