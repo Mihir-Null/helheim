@@ -1,7 +1,6 @@
 ;;; helheim-dired.el              -*- lexical-binding: t; no-byte-compile: t -*-
 ;;; Code:
 
-(setup casual (:install t))
 
 ;; (setup async
 ;;   (:install t)

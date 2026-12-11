@@ -25,18 +25,22 @@
 
 ;;; <Leader>
 
-(which-key-add-key-based-replacements
-  "C-c a"  "ai"
-  "C-c b"  "buffer / bookmark"
-  "C-c d"  "diagnostic"
-  "C-c f"  "file"
-  "C-c i"  "insert"
-  "C-c o"  "open"
-  "C-c p"  "project"
-  "C-c t"  "toggle"
-  "C-c s"  "search"
-  "C-c v"  "version control"
-  "C-c y"  "copy")
+;; `with-eval-after-load': naming the groups should not be what loads
+;; which-key during init; core enables `which-key-mode' after init.
+(with-eval-after-load 'which-key
+  (which-key-add-key-based-replacements
+    "C-c a"  "ai"
+    "C-c b"  "buffer / bookmark"
+    "C-c d"  "diagnostic"
+    "C-c f"  "file"
+    "C-c i"  "insert"
+    "C-c o"  "open"
+    "C-c p"  "project"
+    "C-c t"  "toggle"
+    "C-c s"  "search"
+    "C-c v"  "version control"
+    "C-c w"  "window"
+    "C-c y"  "copy"))
 
 (hel-keymap-set mode-specific-map
   "RET"   'dired-jump
@@ -47,9 +51,9 @@
   "b b"   '("ibuffer" . ibuffer-jump) ;; "<leader> bb"
   "b n"   'switch-to-buffer    ; next key after "b"
   "b s"   'save-buffer
-  "b c"   '("copy buffers file" . bufferfile-copy)
+  "b c"   '("copy buffer's file" . bufferfile-copy)
   "b w"   '("write buffer to file" . write-file)
-  "b d"   '("delete buffers file" . bufferfile-delete)
+  "b d"   '("delete buffer's file" . bufferfile-delete)
   "b g"   'revert-buffer       ; also "C-w r"
   "b r"   '("rename buffer's file" . bufferfile-rename)
   "b R"   'rename-buffer
@@ -65,7 +69,7 @@
   "f /"   'consult-fd ;; or `consult-find'
   "f d"   'dired
   "f l"   'locate
-  "f r"   '("Recent files" . recentf-open)
+  "f r"   '("recent files" . recentf-open)
   "f w"   'write-file
   ;; Open
   ;; "o f"   'treemacs ; for future
@@ -127,6 +131,9 @@
 
 (setup sgml-mode
   (:after-load
+    ;; `C-c C-m' is `C-c RET', the leader's `dired-jump' ("<leader> RET").
+    ;; Free it and keep `html-paragraph' on the distinct `C-<m>' key, which
+    ;; only graphical frames can send (see `hel-want-C-i-C-m-distinct').
     (:keymap html-mode-map
       (:unbind "C-c C-m")
       (:bind "C-c C-<m>" #'html-paragraph))))

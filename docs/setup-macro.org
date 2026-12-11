@@ -13,9 +13,13 @@ It is just syntactic sugar[fn:1]. In the most basic case
 #+end_src
 is the same as
 #+begin_src emacs-lisp
-(progn
+(unless (memq 'FEATURE helheim-disabled-packages)
   body ...)
 #+end_src
+
+The ~unless~ is the one thing every form gets: it is how you switch a block
+off from your ~init.el~ (see [[*Switching a package off][Switching a package off]]). The expansions shown
+in the rest of this document leave it out.
 
 It was created, out of tiredness finding out that something doesn't work because
 of obscure ~use-package~ macro expansion. Internally, it calls ~macroexpand-all~
@@ -48,6 +52,78 @@ the body. Data behind ~quote~ is left alone.
 
 To see how a form expands, place the cursor after its closing paren and press =,ep=.
 
+Inside a form, ~NAME~ sets the defaults that keywords fall back on (the
+/context/): the feature is ~NAME~, the mode is ~NAME-mode~ (or ~NAME~ if it already
+ends in ~-mode~), the hook is ~MODE-hook~ and the keymap is ~MODE-map~.
+
+** Customizing what the modules do
+
+Three user options, all in the ~helheim-setup~ customize group
+(=M-x customize-group RET helheim-setup=), change what every ~helheim-setup~
+form does. Set them in ~init.el~ *before* ~(require 'helheim-core)~.
+
+*** Switching a package off
+
+#+begin_src emacs-lisp
+(setopt helheim-disabled-packages '(which-key-posframe treemacs))
+(require 'helheim-core)
+#+end_src
+
+A ~(helheim-setup NAME ...)~ form whose ~NAME~ is in ~helheim-disabled-packages~
+is skipped entirely: the package is not installed and none of the body runs.
+This is the supported way to drop one package of a module without forking the
+module.
+
+- The list is checked when the form is evaluated, so it must be set before
+  the module is loaded.
+- Every form with that ~NAME~ is skipped.
+- Only the form itself is skipped. A key that another form binds to a command
+  of the disabled package stays bound: rebind it yourself.
+- It works on setup forms only. Something a module does outside of one, such as
+  ~(blink-cursor-mode)~ in the core, is undone the usual way, e.g.
+  ~(blink-cursor-mode -1)~ after the ~require~.
+
+*** Overriding a package recipe
+
+#+begin_src emacs-lisp
+(setopt helheim-package-recipes
+        '((hel-collection :host github :repo "me/hel-collection" :branch "testing")
+          (hel-leader     :repo "~/src/hel-leader")))
+(require 'helheim-core)
+#+end_src
+
+~helheim-package-recipes~ is an alist of ~(PACKAGE . RECIPE)~. ~RECIPE~ is a
+property list in Elpaca's recipe dialect; its keys are merged over the recipe
+the module declares with ~:install~, so you name only what changes.
+
+- Under Elpaca it applies to every package, including the ones installed as
+  dependencies (Helheim puts ~helheim-elpaca-recipe-override~ on
+  ~elpaca-recipe-functions~). You can still add your own functions to that
+  hook for things an alist cannot express; use ~add-hook~, or set the hook
+  before ~helheim-core~ is loaded.
+- Under straight.el it applies to packages that a form installs with
+  ~:install~. A local path in ~:repo~ is translated to ~:local-repo~.
+- A package that is already installed keeps its old source: delete its
+  directories under ~var/elpaca/sources~ and ~var/elpaca/builds~ (or straight's
+  ~repos~ and ~build~), then restart Emacs.
+
+*** Errors in a setup form
+
+- A mistake that can be seen while the form is expanded signals an error that
+  names the form: an unknown keyword (~(:bnid ...)~), an unknown option
+  (~(:bind :stat normal ...)~), a hook that is not a symbol, and so on.
+  : helheim-setup: in (setup foo): unknown keyword `:bnid'; known keywords: ...
+- A body that runs in place, while ~init.el~ is read, signals errors as any
+  code does.
+- A body that runs later reports an error as a warning that names the form,
+  and the rest of the configuration carries on:
+  : Error (helheim): (setup foo) :after-load failed: Symbol's function definition is void: foo-bar
+  "Later" means: the whole body of a form that has ~:install~ (under Elpaca) or
+  ~:after~, and the bodies of ~:after-load~, ~:after-init~ and ~:defer~.
+
+Set ~helheim-setup-demote-errors~ to nil to get the plain error instead. With
+~debug-on-error~ non-nil (=emacs --debug-init=) you always get the debugger.
+
 ** Relationship to setup.el
 
 Helheim used to build on the [[https://elpa.gnu.org/packages/setup.html][setup.el]] package, with most of its keywords
@@ -69,7 +145,7 @@ old name keeps working.
 | ~:when~          | Guard the entire form on a condition               |
 | ~:after~         | Wrap body in ~with-eval-after-load~ for a feature    |
 | ~:after-load~    | Same, but for the /current/ feature                  |
-| ~:after-init~    | Run body in ~after-init-hook~                        |
+| ~:after-init~    | Run functions or a body in ~after-init-hook~         |
 | ~:defer~         | Evaluate body when Emacs is idle after startup     |
 | ~:setopt~        | Set a variable only if the user has not changed it |
 | ~:keymap~        | Set the keymap (or keymaps) body binds into        |
@@ -101,7 +177,51 @@ package name.
   (:install t)) ; install `orderless'
 
 (helheim-setup hel-leader
-  (:install hel-leader :host github :repo "anuvyklack/hel-leader"))
+  (:install hel-leader :host github :repo "helheim-emacs/hel-leader"))
+#+end_src
+
+~RECIPE~ is written in Elpaca's recipe dialect whatever the package manager;
+the user can replace parts of it with ~helheim-package-recipes~
+(see [[*Overriding a package recipe][Overriding a package recipe]]).
+
+Under Elpaca, ~:install~ moves the *whole body* of the form into Elpaca's queue:
+it runs after the package has been installed and activated, which is after
+~init.el~ has been read. Under straight.el the package is installed on the spot
+and the body runs in place.
+
+~:install~ may be written several times in one form. Every package is
+installed, and the body runs after all of them:
+
+#+begin_src emacs-lisp
+(helheim-setup foo
+  (:install t)
+  (:install foo-extras)
+  (body))
+;; under Elpaca =>
+(progn
+  (elpaca 'foo)
+  (elpaca 'foo-extras (body)))
+#+end_src
+
+~helheim-package-manager~ is read when a form is *expanded*. All Helheim modules
+that use ~helheim-setup~ are marked ~no-byte-compile~, so that is the same moment
+as loading; but if you byte-compile a file of your own that uses the macro,
+delete its ~.elc~ after changing the package manager.
+
+Order a package in *one* form only. Elpaca keeps one body per package: a
+second ~(:install t)~ for the same package makes it warn "Duplicate item ID
+queued" and replaces the first form's body. Further forms for the same package
+are written without ~:install~ (their hooks and ~:after-load~ bodies do not need
+the package to be there yet). When two modules that do not load each other
+need the same package, both can order it conditionally:
+
+#+begin_src emacs-lisp
+(helheim-setup aas
+  (:when (not (helheim-setup-package-queued-p 'aas)))
+  (:install t))
+
+(helheim-setup aas                 ; no :install, so this body is not queued
+  (:hook typst-ts-mode-hook aas-activate-for-major-mode))
 #+end_src
 
 *** ~:elpaca~ / ~:straight~
@@ -127,7 +247,7 @@ Emits ~(require 'FEATURE)~. Use ~t~ to require the feature named in the ~helheim
 
 #+begin_src emacs-lisp
 (helheim-setup hel-leader
-  (:install hel-leader :host github :repo "anuvyklack/hel-leader")
+  (:install hel-leader :host github :repo "helheim-emacs/hel-leader")
   (:require t))
 #+end_src
 
@@ -139,7 +259,8 @@ Emits ~(require 'FEATURE)~. Use ~t~ to require the feature named in the ~helheim
 #+end_src
 
 Defers the entire ~helheim-setup~ body until another ~FEATURE~ (or all list of
-features) have been loaded.
+features) have been loaded. Features are unquoted symbols. With several
+~:after~ forms the body waits for the features of all of them.
 
 #+begin_src emacs-lisp
 (helheim-setup vertico-directory
@@ -187,8 +308,15 @@ expands to
 
 Schedules ~BODY~ to run when Emacs has been idle
 for ~helheim-initial-deferred-task-timeout~ seconds after startup
-(default: 2s). Subsequent deferred tasks each wait an
-additional ~helheim-deferred-task-timeout~ seconds (default: 0.75s).
+(default: 2s; 0 in a daemon). Subsequent deferred tasks each wait an
+additional ~helheim-deferred-task-timeout~ seconds (default: 0.75s). Tasks run
+one at a time, in the order they were registered. A ~:defer~ that is evaluated
+after startup (a module loaded later, a package installed during the session)
+is scheduled the same way.
+
+Both timeouts are user options. Set ~helheim-initial-deferred-task-timeout~
+to nil to switch deferral off: each ~:defer~ body then runs at once, where it
+is written.
 
 Use this for optional setup that should not slow down Emacs startup.
 
@@ -202,29 +330,44 @@ Use this for optional setup that should not slow down Emacs startup.
 *** ~:after-init~
 
 #+begin_src emacs-lisp
-(:after-init symbol)
-(:after-init BODY...)
+(:after-init FUNCTION ...)
 (:after-init (lambda () …))
+(:after-init BODY...)
 #+end_src
 
-Adds ~BODY~ to ~after-init-hook~ (or ~elpaca-after-init-hook~ when Elpaca is the
-active package manager). ~BODY~ can be a function symbol, a lambda, or arbitrary
-forms that will wrapped in a lambda.
+Runs code in ~after-init-hook~ (or in ~elpaca-after-init-hook~ when Elpaca is
+the active package manager; that hook runs once every queued package is
+installed and configured). The arguments are
+
+- one or more function symbols, each called with no arguments, or
+- a single lambda, or
+- any number of forms.
+
+A function symbol or a lambda followed by other forms is an error: wrap
+everything in a lambda, or use only forms.
 
 #+begin_src emacs-lisp
 (helheim-setup vertico
   (:install t)
   (:after-init vertico-mode)
-  (:after-init ...))
+  (:after-init (message "ready")))
 #+end_src
 
-expands to
+expands (in essence) to
 
 #+begin_src emacs-lisp
 (elpaca 'vertico
-  (add-hook 'elpaca-after-init-hook #'vertico-mode)
-  (add-hook 'elpaca-after-init-hook #'(lambda () ...)))
+  (add-hook 'elpaca-after-init-hook (lambda () (vertico-mode)))
+  (add-hook 'elpaca-after-init-hook (lambda () (message "ready"))))
 #+end_src
+
+What goes on the hook is always a closure, never the bare symbol: the closure
+catches an error and reports it as a warning that names the form, so that one
+broken package cannot stop the rest of the hook. The price is that
+~(remove-hook 'elpaca-after-init-hook 'vertico-mode)~ has nothing to remove; to
+keep a module from enabling a mode, put the form's name in
+~helheim-disabled-packages~, or turn the mode off again in your own
+~after-init~ code.
  
 ** ~:setopt~ — Variable defaults
 
@@ -233,9 +376,24 @@ expands to
          VARIABLE VALUE ...)
 #+end_src
 
-Sets ~VARIABLE~ to ~VALUE~ only if the user has not already changed it from
-its original default. This is Helheim's mechanism for supplying sensible
-defaults without clobbering user settings.
+Sets ~VARIABLE~ to ~VALUE~ only if the user has not already set it. This is
+Helheim's mechanism for supplying sensible defaults without clobbering user
+settings. It expands to ~(helheim-setopt 'VARIABLE VALUE)~, which decides by
+the first matching row:
+
+| State of ~VARIABLE~                                                 | Action          |
+|-------------------------------------------------------------------+-----------------|
+| 1. Set with ~setopt~, or has a value saved or set through Customize | keep the user's |
+| 2. Unbound: its library is not loaded yet                         | set to ~VALUE~    |
+| 3a. A loaded user option (~defcustom~) still at its standard value  | set to ~VALUE~    |
+| 3b. A loaded user option the user changed, e.g. with ~setq~         | keep the user's |
+| 4. Defined by Emacs or a loaded library, without a standard value | set to ~VALUE~    |
+|    (a ~defvar~, or an autoloaded ~defcustom~)                         |                 |
+| 5. Bound only because the user ~setq~ it before its library loaded  | keep the user's |
+
+In rows 3a and 4 a ~setq~ made by the user cannot be told apart from the
+original value, so the module default wins. *Use ~setopt~ for your own settings*:
+row 1 then protects them in every case, whatever the load order.
 
 #+begin_src emacs-lisp
 (helheim-setup corfu
@@ -260,6 +418,12 @@ Use plain ~setopt~ there.
 
 Adds functions to hooks. Accepts many-to-many mappings: if either argument
 is a list, all combinations are registered.
+
+Hooks and functions are normally written unquoted. A symbol quoted with ~'~
+or ~#'~ is accepted as well, so ~(:hook foo-hook #'bar)~ means the same as
+~(:hook foo-hook bar)~. A hook that is nil or not a symbol, or a function that
+is neither a symbol nor a lambda, is an error at expansion. There is no
+~DEPTH~ or ~LOCAL~ argument: call ~add-hook~ yourself when you need one.
 
 #+begin_src emacs-lisp
 (helheim-setup corfu-history
@@ -470,7 +634,10 @@ Adds the cons cell to ~auto-mode-alist~. Repeatable.
 #+end_src
 
 Guards the entire ~helheim-setup~ body: no code runs unless ~CONDITION~ evaluates to
-non-nil at load time. Place ~:when~ before other keywords so the guard is obvious.
+non-nil at load time. The guard encloses the whole form, package installation
+included, wherever in the body ~:when~ is written; place it before other
+keywords so the guard is obvious. ~(:when nil)~ disables the form. With several
+~:when~ forms all the conditions must hold.
 
 #+begin_src emacs-lisp
 (helheim-setup bash-ts-mode
@@ -478,7 +645,55 @@ non-nil at load time. Place ~:when~ before other keywords so the guard is obviou
   (add-to-list 'major-mode-remap-defaults '(sh-mode . bash-ts-mode)))
 #+end_src
 
+** Writing your own keyword
+
+Keywords are defined with ~helheim-setup-define~, which takes the same
+arguments as ~cl-defmacro~. The expander returns the form that replaces the
+keyword form; that form may itself contain keywords.
+
+#+begin_src emacs-lisp
+;; (:face FACE SPEC ...) — set face attributes once the feature is loaded.
+(helheim-setup-define :face (face spec)
+  "\(:face &rest [FACE SPEC]...)
+
+Apply the attribute list SPEC to FACE after the current feature is loaded."
+  (declare (indent 0)
+           (repeatable t))
+  `(:after-load
+     (set-face-attribute ',face nil ,@spec)))
+
+(helheim-setup diff-hl
+  (:face diff-hl-insert (:background "dark green")
+         diff-hl-delete (:background "dark red")))
+#+end_src
+
+- ~(declare (repeatable t))~ applies the expander to each successive group of
+  arguments; the argument list must then have a fixed number of arguments.
+  ~indent~ and ~debug~ declarations work as in ~defmacro~.
+- ~(helheim-setup-context KEY)~ returns the context of the enclosing form;
+  ~KEY~ is ~feature~, ~mode~, ~hook~ or ~keymap~.
+- The docstring is shown by =C-h f helheim-setup=, and =M-.= on a keyword jumps
+  to its definition.
+- Signal mistakes with ~error~ from the expander: the message is prefixed with
+  the name of the form.
+- A keyword that must enclose the whole body (as ~:when~, ~:after~ and ~:elpaca~
+  do) pushes a request on ~helheim-setup--wrappers~ and expands to nil; see
+  their definitions in ~helheim-setup.el~.
+
+** Gotchas
+
+- Under Elpaca the body of a form with ~:install~ runs *after* ~init.el~ has been
+  read. Code in ~init.el~ that needs the package must itself be in a setup form
+  with ~:install~ or ~:after~, or come after ~(elpaca-wait)~.
+- Elpaca keeps one body per package. Two forms that install the *same* package
+  with ~:install~ therefore do not both run their body: the later one wins.
+  Give only one of them the ~:install~, and use ~:after~ in the other.
+- ~:when~, ~:after~ and ~:install~ act on the whole form wherever they are
+  written; put them first.
+- ~:setopt~ is for module defaults. In your own configuration use ~setopt~.
+
 * Footnotes
 
-[fn:1] The exceptions are ~:when~, ~:after~ and ~:elpaca~, which enclose the
-whole ~helheim-setup~ form in their own constructions.
+[fn:1] The exceptions are ~:when~, ~:after~ and ~:elpaca~ (which ~:install~ uses
+under Elpaca): they enclose the whole ~helheim-setup~ form in their own
+constructions.

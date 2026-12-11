@@ -2,8 +2,10 @@
 ;;; Customization
 
 (defgroup helheim nil
-  "Helheim specific settings."
-  :prefix 'helheim-)
+  "Helheim: an Emacs configuration framework built around Hel.
+Options of the individual modules live in subgroups of this group."
+  :group 'convenience
+  :prefix "helheim-")
 
 (defcustom helheim-package-manager 'straight
   "Package manager Helheim will use to install packages.
@@ -11,9 +13,11 @@ Supported values:
 - `elpaca'
 - `straight'
 
-Must be set before `helheim-core' is loaded!"
-  :type '(radio (symbol :tag "elpaca"      'elpaca)
-                (symbol :tag "straight.el" 'straight))
+Must be set before `helheim-core' is loaded! The `helheim-setup' macro
+reads it while a form is expanded, so after changing it delete any
+byte-compiled (.elc) files of your configuration that use the macro."
+  :type '(choice (const :tag "Elpaca"      elpaca)
+                 (const :tag "straight.el" straight))
   :group 'helheim)
 
 (defcustom helheim-id-format "%Y%m%dT%H%M%S"
@@ -30,7 +34,10 @@ Must be set before `helheim-core' is loaded!"
 
 (pcase helheim-package-manager
   ('elpaca   (require 'helheim-elpaca))
-  ('straight (require 'helheim-straight)))
+  ('straight (require 'helheim-straight))
+  (other
+   (user-error "`helheim-package-manager' must be `elpaca' or `straight', \
+got %S. Set it before (require 'helheim-core)" other)))
 (require 'dash)
 (require 'f)
 (require 'helheim-lib)
@@ -40,10 +47,9 @@ Must be set before `helheim-core' is loaded!"
 (setup compile-angel
   (:install t)
   (:require t)
-  (:setopt compile-angel-verbose t)
-  (cl-callf nconc compile-angel-excluded-files
-    '("/init.el"
-      "/custom.el"))
+  (:setopt compile-angel-verbose init-file-debug)
+  (dolist (file '("/early-init.el" "/init.el" "/custom.el"))
+    (add-to-list 'compile-angel-excluded-path-suffixes file))
   (blackout 'compile-angel-on-load-mode)
   ;; Start compile-angel only after Elpaca has finished, so its just-in-time
   ;; byte-compilation doesn't pile onto Elpaca's own source builds during
@@ -74,11 +80,42 @@ Must be set before `helheim-core' is loaded!"
   (:install t)
   (hel-mode))
 
+(defcustom helheim-hel-collection-modes t
+  "Modes whose Hel key bindings `hel-collection' sets up.
+Either t, for every mode hel-collection ships bindings for, or a list of
+mode symbols as `hel-collection-init' accepts, e.g. (dired magit).
+Set it before `helheim-core' is loaded.
+See also `helheim-hel-collection-excluded-modes'."
+  :type '(choice (const :tag "All shipped modes" t)
+                 (repeat :tag "Only these" symbol))
+  :group 'helheim)
+
+(defcustom helheim-hel-collection-excluded-modes nil
+  "Modes for which `hel-collection' must not set up key bindings.
+A list of mode symbols, removed from `helheim-hel-collection-modes'.
+Use it to keep the stock keys of one mode, e.g. (magit).
+Set it before `helheim-core' is loaded."
+  :type '(repeat symbol)
+  :group 'helheim)
+
+(defun helheim-hel-collection-init ()
+  "Call `hel-collection-init' for the modes the user selected.
+See `helheim-hel-collection-modes' and
+`helheim-hel-collection-excluded-modes'."
+  (if (and (eq helheim-hel-collection-modes t)
+           (null helheim-hel-collection-excluded-modes))
+      (hel-collection-init)
+    (hel-collection-init
+     (-difference (if (eq helheim-hel-collection-modes t)
+                      (hel-collection-modes)
+                    (ensure-list helheim-hel-collection-modes))
+                  helheim-hel-collection-excluded-modes))))
+
 (setup hel-collection
   (:install hel-collection
             :host github :repo "helheim-emacs/hel-collection"
             :files (:defaults "modes"))
-  (hel-collection-init))
+  (helheim-hel-collection-init))
 
 (setup compat (:install t))
 (setup cond-let (:install t))
@@ -111,7 +148,10 @@ Must be set before `helheim-core' is loaded!"
 ;; `+wrap-line-mode' dependencies: its file is autoloaded, so we should install
 ;; its dependences out of it.
 (setup adaptive-wrap (:install t))
-(setup visual-fill-column (:install t))
+(setup visual-fill-column
+  ;; Use the GitHub mirror when Codeberg access is blocked.
+  (:install visual-fill-column :host github
+            :repo "emacsmirror/visual-fill-column" :branch "master"))
 
 ;; Required by:
 ;; - `markdown-mode', or it will install it via package.el if it isn't present
@@ -126,6 +166,11 @@ Must be set before `helheim-core' is loaded!"
         "Z Q" 'edit-indirect-abort))))
 
 (setup wgrep (:install t))
+
+;; Transient menus on "?" in Dired, Ibuffer and Org Agenda. Installed here
+;; so that none of these modules depends on another one. Without it (see
+;; `helheim-disabled-packages') "?" keeps its ordinary meaning there.
+(setup casual (:install t))
 
 (elpaca-wait)
 
@@ -168,9 +213,9 @@ Must be set before `helheim-core' is loaded!"
 ;; middle-click paste at point, not at click
 (setq mouse-yank-at-point t)
 
-;; Context menu on right mouse button click.
-(when (and (display-graphic-p)
-           (memq 'context-menu helheim-emacs-ui-elements))
+;; Context menu on right mouse button click. No `display-graphic-p' test:
+;; in a daemon it is nil at this point, and the frames come later.
+(when (memq 'context-menu helheim-emacs-ui-elements)
   (add-hook 'after-init-hook #'context-menu-mode))
 
 ;;;; Cursor
@@ -340,15 +385,16 @@ Use `delete-trailing-whitespace' command."
       jit-lock-stealth-nice 0.5  ; Seconds between font locking
       jit-lock-chunk-size 4096)
 
-;; Avoid fontification while typing
+;; Avoid fontification while typing: with 0, jit-lock defers fontification
+;; only while input is pending. (Changing the value on entering Insert state
+;; does not work: jit-lock creates its defer timer once, with the value it
+;; finds when the mode is first enabled.)
 (setq jit-lock-defer-time 0)
-(add-hook 'hel-insert-state-enter-hook (lambda () (setq jit-lock-defer-time 0.25)))
-(add-hook 'hel-insert-state-exit-hook  (lambda () (setq jit-lock-defer-time 0)))
 
 ;;;;; Scrolling with mouse wheel and touchpad
 
 (setup ultra-scroll
-  (:install t)
+  ;; Installed as a dependency of `hel'.
   (:after-init ultra-scroll-mode)
   (:setopt mouse-wheel-tilt-scroll t ; Scroll horizontally with mouse side wheel.
            mouse-wheel-progressive-speed nil))
@@ -455,13 +501,10 @@ Use `delete-trailing-whitespace' command."
 
 (setup treesit
   (:when (treesit-available-p))
+  ;; Its Custom setter registers Emacs 31's native major-mode remappings.
+  (:require t)
   (:setopt treesit-font-lock-level 4
            treesit-enabled-modes t) ;; Emacs 31
-  ;; XXX: Since Emacs 31 a missing grammar is installed when a file needing
-  ;;   it is visited (see `treesit-auto-install-grammar'). Remove when we
-  ;;   drop Emacs 30 support.
-  (when (< emacs-major-version 31)
-    (:after-init helheim-install-missing-treesit-grammars))
   (let ((abi<15 (< (treesit-library-abi-version) 15)))
     (:treesit c
       "https://github.com/tree-sitter/tree-sitter-c"
@@ -554,6 +597,7 @@ Use `delete-trailing-whitespace' command."
 
 (setup so-long
   (:require t)
+  (:setopt so-long-threshold 6000)
   (:after-init global-so-long-mode)
   ;;
   ;; Don't disable syntax highlighting and line numbers, or make the buffer
@@ -766,8 +810,9 @@ Use `delete-trailing-whitespace' command."
   (:after-init global-auto-revert-mode)
   (:setopt auto-revert-stop-on-user-input nil
            auto-revert-verbose t ; let us know when it happens
-           auto-revert-use-notify nil
-           auto-revert-stop-on-user-input nil
+           ;; Use file notifications and retain polling for files without watches.
+           auto-revert-use-notify t
+           auto-revert-avoid-polling nil
            ;; Only prompts for confirmation when buffer is unsaved.
            revert-without-query '(".")
            global-auto-revert-non-file-buffers t ; e.g, Dired
@@ -1012,23 +1057,33 @@ Use `delete-trailing-whitespace' command."
 (setq diff-font-lock-prettify t)
 
 ;;;; Ediff
-;;
-;; Restore windows configuration after quitting ediff
 
-(let (wconf) ; Private variable shared by two functions.
-  ;;
-  (defun helheim-ediff--save-window-configuration ()
-    (setq wconf (current-window-configuration)))
-  ;;
-  (defun helheim-ediff--restore-window-configuration ()
-    (when (window-configuration-p wconf)
-      (set-window-configuration wconf))))
+(setup ediff-wind
+  (:setopt ediff-window-setup-function #'ediff-setup-windows-plain))
+
+;; Ignore whitespace-only differences. hel-collection used to force this;
+;; it is a default here: (setopt ediff-diff-options "") compares whitespace
+;; again.
+(setup ediff-diff
+  (:setopt ediff-diff-options "-w"))
+
+;; Restore the window configuration after quitting Ediff.
+(defvar helheim-ediff--saved-window-configuration nil
+  "Window configuration in effect just before Ediff set up its windows.")
+
+(defun helheim-ediff--save-window-configuration ()
+  "Remember the current window configuration."
+  (setq helheim-ediff--saved-window-configuration
+        (current-window-configuration)))
+
+(defun helheim-ediff--restore-window-configuration ()
+  "Restore the window configuration saved before Ediff started."
+  (when (window-configuration-p helheim-ediff--saved-window-configuration)
+    (set-window-configuration helheim-ediff--saved-window-configuration)))
 
 (add-hook 'ediff-before-setup-hook #'helheim-ediff--save-window-configuration)
 (add-hook 'ediff-quit-hook    #'helheim-ediff--restore-window-configuration 90)
 (add-hook 'ediff-suspend-hook #'helheim-ediff--restore-window-configuration 90)
-
-(provide 'helheim-ediff)
 
 ;;;; Which-Key
 

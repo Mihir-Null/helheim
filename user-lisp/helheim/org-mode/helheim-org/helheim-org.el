@@ -22,7 +22,6 @@
   (:after-load
     (load "helheim-org-lib" nil t)))
 
-(setup casual (:install t)) ; Agenda menu on "?"
 
 (setup ol
   (:after-load

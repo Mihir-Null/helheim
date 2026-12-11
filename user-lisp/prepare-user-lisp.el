@@ -32,6 +32,7 @@ Therefore, if you customize it via Customize, you should save your
 customized setting into your `early-init-file'."
   :initialize #'custom-initialize-delay
   :type 'directory
+  :group 'initialization
   :version "31.1")
 
 (defcustom user-lisp-ignored-directories
@@ -43,6 +44,7 @@ file name of any directory, `prepare-user-lisp' will ignore the contents
 of the directory.  This option is most useful to exclude administrative
 directories that do not contain Lisp files."
   :type '(choice (repeat (string :tag "Directory name")))
+  :group 'initialization
   :version "31.1")
 
 (declare-function byte-recompile-file "bytecomp" (filename &optional force arg load))

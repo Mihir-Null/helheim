@@ -41,6 +41,22 @@
     (require 'elpaca)
     (elpaca-generate-autoloads "elpaca" repo)
     (let ((load-source-file-function nil)) (load "./elpaca-autoloads"))))
+
+(defvar helheim-package-recipes) ; user option, defined in helheim-setup.el
+
+(defun helheim-elpaca-recipe-override (recipe)
+  "Return the user's override for the Elpaca RECIPE, or nil.
+The override is the entry for RECIPE's package in `helheim-package-recipes'.
+Elpaca merges it over RECIPE (see `elpaca-recipe-functions'), for packages
+that a `helheim-setup' form installs and for their dependencies alike."
+  (when-let* ((package (plist-get recipe :package))
+              (package (if (stringp package) (intern package) package)))
+    (copy-sequence
+     (alist-get package (bound-and-true-p helheim-package-recipes)))))
+
+;; Appended, so it has the last word over functions the user added.
+(add-hook 'elpaca-recipe-functions #'helheim-elpaca-recipe-override t)
+
 (add-hook 'after-init-hook #'elpaca-process-queues)
 (elpaca `(,@elpaca-order))
 

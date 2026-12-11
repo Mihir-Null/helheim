@@ -1,3 +1,20 @@
 All Emacs lisp files in this directory will be byte-compiled, scraped for
 autoload cookies and ensured to be in =load-path= to be available via ~require~ or
 ~load~ functions.
+
+=helheim/= holds the Helheim modules, one directory each; the top-level
+[[file:../README.org][README]] lists them and every module has a README of its own. A directory you
+add here is a module too: see "Adding your own code" in
+[[file:../docs/customizing.org][docs/customizing.org]].
+
+Conventions of the files in =helheim/=:
+
+- =helheim-NAME.el= is what ~(require 'helheim-NAME)~ loads. It is made of
+  ~setup~ forms ([[file:../docs/setup-macro.org][docs/setup-macro.org]]) and is not byte-compiled.
+- =helheim-NAME-lib.el= has the functions, =helheim-NAME-keys.el= the key
+  bindings. Each provides the feature named like the file, never
+  ~helheim-NAME~ itself.
+- Options are ~defcustom~ forms in a group under ~helheim~
+  (=M-x customize-group RET helheim=).
+- =.user-lisp-autoloads.el= is generated; =M-x helheim-regenerate-autoloads=
+  rebuilds it.

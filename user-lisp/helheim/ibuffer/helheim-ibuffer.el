@@ -22,7 +22,6 @@
 
 ;;; Config
 
-(setup casual (:install t)) ; Transient menu on "?"
 
 (setup ibuffer
   (setopt ibuffer-truncate-lines t

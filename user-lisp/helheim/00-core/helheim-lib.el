@@ -1,19 +1,57 @@
 ;;; helheim-lib.el                                    -*- lexical-binding: t -*-
+
+;;; Commentary:
+;;
+;; Functions and commands shared by the Helheim modules.
+;; Depends on `dash' only, so it can be loaded (and tested) early.
+;;
 ;;; Code:
 
 (eval-when-compile (require 'cl-macs))
 (require 'dash)
-(require 'f)
+
+(defvar hel-state)
+(defvar treesit-language-source-alist)
+(declare-function global-hl-line-unhighlight "hl-line")
+(declare-function savehist-printable "savehist")
+(declare-function lsp-deferred "ext:lsp-mode")
 
 ;;; Commands
 
-(defun helheim-regenerate-autoloads ()
-  "Rescan `user-lisp-directory' for autoload cookies and regenarate autoloads file."
-  (interactive)
-  (loaddefs-generate (cons user-lisp-directory
-                           (f-directories user-lisp-directory nil t))
-                     (expand-file-name ".user-lisp-autoloads.el"
-                                       user-lisp-directory)))
+(defvar user-lisp-directory)
+
+(defun helheim-regenerate-autoloads (&optional force)
+  "Rescan `user-lisp-directory' for autoload cookies and regenerate autoloads file.
+Only files changed since the last scan are read. The whole file is
+regenerated when FORCE is non-nil (interactively, with a prefix argument)
+or when it still has autoloads of a file that was deleted or renamed:
+those would otherwise stay in it for ever and point nowhere."
+  (interactive "P")
+  (let ((file (expand-file-name ".user-lisp-autoloads.el" user-lisp-directory)))
+    (when (and (file-exists-p file)
+               (or force (helheim--autoloads-stale-p file)))
+      (delete-file file))
+    (loaddefs-generate (cons user-lisp-directory
+                             (-filter #'file-directory-p
+                                      (directory-files-recursively
+                                       user-lisp-directory "" t)))
+                       file)
+    ;; early-init.el loaded the file as it was before this scan: load the
+    ;; new one, so autoloads added since then work in this session too.
+    (load file nil t)))
+
+(defun helheim--autoloads-stale-p (file)
+  "Return non-nil if the autoloads FILE names a source file that is gone."
+  (with-temp-buffer
+    (insert-file-contents file)
+    (let ((directory (file-name-directory file))
+          stale)
+      (while (and (not stale)
+                  (re-search-forward "^;;; Generated autoloads from \\(.+\\)$"
+                                     nil t))
+        (unless (file-exists-p (expand-file-name (match-string 1) directory))
+          (setq stale t)))
+      stale)))
 
 ;;; Color themes customization
 ;;
@@ -25,9 +63,22 @@
 ;; the cursor right after the closing bracket and evaluate the form with
 ;; ",ee" (Hel) or "C-x C-e" (Emacs).
 
-(define-advice load-theme (:before (&rest _) helheim)
-  "Disable all enabled themes before loading a new one."
-  (-each custom-enabled-themes #'disable-theme))
+(defcustom helheim-single-theme t
+  "Whether `load-theme' first disables the themes that are enabled.
+With the default, t, loading a theme replaces the current one, so faces
+of the old theme do not show through. Set it to nil to stack themes the
+way stock Emacs does, for example to put a small theme of overrides on
+top of the main one."
+  :type 'boolean
+  :group 'helheim)
+
+(define-advice load-theme (:before (_theme &optional _no-confirm no-enable) helheim)
+  "Disable all enabled themes before enabling a new one.
+Does nothing when `load-theme' is called with NO-ENABLE (the theme is only
+loaded, not applied) or when `helheim-single-theme' is nil."
+  (when (and helheim-single-theme
+             (not no-enable))
+    (-each custom-enabled-themes #'disable-theme)))
 
 (add-hook 'enable-theme-functions 'helheim-apply-theme-faces -90)
 (add-hook 'enable-theme-functions 'helheim-refontify-buffers 90)
@@ -90,12 +141,13 @@ state, and temporary disable it when region is active."
          (not (use-region-p)))))
 
 (defun helheim-make-hashed-backup-file-name-a (orig-fun file)
-  "Make sure backup file names aren't too long."
+  "Make sure backup file names aren't too long.
+Around advice for `make-backup-file-name-1'. When FILE is backed up into
+an absolute directory of `backup-directory-alist', Emacs names the backup
+after the whole path of FILE; replace that name with its SHA-1 hash."
   (let ((backup-file (funcall orig-fun file)))
-    (if-let* ((backup-directory (map-some (lambda (_regexp directory)
-                                            (if (string-match directory file)
-                                                directory))
-                                          backup-directory-alist))
+    (if-let* ((backup-directory (cdr (--first (string-match-p (car it) file)
+                                              backup-directory-alist)))
               ((file-name-absolute-p backup-directory)))
         (expand-file-name (sha1 (file-name-nondirectory backup-file))
                           (file-name-directory backup-file))
@@ -134,8 +186,12 @@ the unwritable tidbits."
 (defun helheim-install-missing-treesit-grammars ()
   "Install all missing tree-sitter grammars."
   (interactive)
+  (unless (treesit-available-p)
+    (user-error "This Emacs build needs tree-sitter support to install grammars"))
+  (require 'treesit)
   (when-let* ((missing (->> treesit-language-source-alist
                             (-map #'car)
+                            delete-dups
                             (-remove #'treesit-language-available-p)))
               ((y-or-n-p
                 (format "Install %d missing tree-sitter grammar(s)?\n"
@@ -143,7 +199,12 @@ the unwritable tidbits."
     (let (failed)
       (-each missing (lambda (language)
                        (condition-case err
-                           (treesit-install-language-grammar language)
+                           (progn
+                             (treesit-install-language-grammar language)
+                             ;; The installer can warn and return after a build failure.
+                             (unless (treesit-language-available-p language)
+                               (push (cons language "grammar could not be loaded; see *Warnings*")
+                                     failed)))
                          (error
                           (push (cons language (error-message-string err))
                                 failed)))))
@@ -153,17 +214,22 @@ the unwritable tidbits."
                            (->> (nreverse failed)
                                 (-map (-lambda ((language . message))
                                         (format "  %s: %s" language message)))
-                                (s-join "\n")))))
+                                (-interpose "\n")
+                                (apply #'concat)))))
           (display-warning 'helheim msg :error))))))
 
 (defun helheim-lsp ()
-  (cond ((featurep 'helheim-eglot)
-         (when (require 'eglot nil t)
-           (if (eglot--lookup-mode major-mode)
-               (eglot-ensure)
-             (eglot--message "No language server found for %s" major-mode))))
-        ((featurep 'helheim-lsp-mode)
-         (lsp-deferred))))
+  "Start the configured language client for a file-visiting buffer.
+Language modes also run in Org source editors and temporary buffers."
+  (when buffer-file-name
+    (cond ((featurep 'helheim-eglot)
+           ;; `helheim-eglot-ensure' reports a missing server program
+           ;; once instead of for every file.
+           (if (fboundp 'helheim-eglot-ensure)
+               (helheim-eglot-ensure)
+             (eglot-ensure)))
+          ((featurep 'helheim-lsp-mode)
+           (lsp-deferred)))))
 
 ;;; File reference
 
@@ -223,10 +289,22 @@ ALIST is the usual `display-buffer' action alist."
       (display-buffer-pop-up-window buffer alist)
     (display-buffer-same-window buffer alist)))
 
+(defcustom helheim-posframe-padding 20
+  "Gap, in pixels, between a posframe and the corner of its window.
+Used by `+posframe-poshandler-window-bottom-right-corner-with-padding',
+which positions the which-key popup. On a text terminal, where positions
+are counted in character cells, the gap is at most one cell."
+  :type 'natnum
+  :group 'helheim)
+
 (defun +posframe-poshandler-window-bottom-right-corner-with-padding (info)
-  "Posframe's position handler.
+  "Posframe's position handler: bottom right corner of the window.
+The posframe is kept `helheim-posframe-padding' away from the corner.
 The structure of INFO can be found in docstring of `posframe-show'."
-  (let* ((window-left      (plist-get info :parent-window-left))
+  (let* ((padding (if (display-graphic-p)
+                      helheim-posframe-padding
+                    (min 1 helheim-posframe-padding)))
+         (window-left      (plist-get info :parent-window-left))
          (window-top       (plist-get info :parent-window-top))
          (window-width     (plist-get info :parent-window-width))
          (window-height    (plist-get info :parent-window-height))
@@ -234,9 +312,9 @@ The structure of INFO can be found in docstring of `posframe-show'."
          (posframe-height  (plist-get info :posframe-height))
          (mode-line-height (plist-get info :mode-line-height)))
     (cons (- (+ window-left window-width)
-             posframe-width 20)
+             posframe-width padding)
           (- (+ window-top window-height)
-             mode-line-height posframe-height 20))))
+             mode-line-height posframe-height padding))))
 
 ;;; Utils
 
