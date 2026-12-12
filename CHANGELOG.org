@@ -1,6 +1,10 @@
 * [Unreleased]
 ** Added
 
+- [[file:user-lisp/helheim/06-languages/quarto/README.org][helheim-quarto]] module: edit Quarto documents (=.qmd=) with [[https://github.com/quarto-dev/quarto-emacs][quarto-mode]]
+  and [[https://github.com/polymode/polymode][polymode]]. Chunks are evaluated like code cells, =, q= previews and
+  renders, and no language server starts inside a chunk.
+
 - =?= in Ibuffer and Org Agenda opens a [[https://github.com/kickingvegas/casual][Casual]] menu of the mode's
   commands, as it already does in Dired.
 

@@ -131,6 +131,7 @@
 (require 'helheim-emacs-lisp)
 (require 'helheim-json)
 (require 'helheim-markdown)
+; (require 'helheim-quarto) ; Quarto documents (.qmd), needs `quarto'
 (require 'helheim-lua)
 (require 'helheim-sh)
 
