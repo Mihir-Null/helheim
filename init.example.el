@@ -124,6 +124,7 @@
 (require 'helheim-org)
 (require 'helheim-org-node)
 (require 'helheim-daily-notes)
+(require 'helheim-org-babel)  ; noweb, tangle on save, async, cache
 
 ;;; Major modes
 

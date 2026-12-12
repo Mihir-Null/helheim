@@ -1,6 +1,11 @@
 * [Unreleased]
 ** Added
 
+- [[file:user-lisp/helheim/org-mode/helheim-org-babel/README.org][helheim-org-babel]] module: =:noweb no-export= by default, tangling on
+  save with link comments, a session per file with =:async yes= for Python, R
+  and shells, other blocks in a background Emacs ([[https://github.com/astahlman/ob-async][ob-async]]), =:cache yes=
+  for blocks without a session, and =ob-LANG= loaded on first use.
+
 - =?= in Ibuffer and Org Agenda opens a [[https://github.com/kickingvegas/casual][Casual]] menu of the mode's
   commands, as it already does in Dired.
 

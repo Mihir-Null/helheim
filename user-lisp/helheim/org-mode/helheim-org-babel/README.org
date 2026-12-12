@@ -1,0 +1,144 @@
+* helheim-org-babel
+
+Org Babel set up for literate programming: noweb references, tangling on save,
+one session per file for the REPL languages, caching, and evaluation that does
+not block Emacs. Everything is Org's own Babel plus [[https://github.com/astahlman/ob-async][ob-async]].
+
+** Enable
+#+begin_src emacs-lisp
+(require 'helheim-org-babel)
+#+end_src
+
+Load it after =helheim-org=.
+
+** What it does
+
+*** Noweb references
+
+A block can include a named block with a =<<name>>= line:
+
+#+begin_example
+,#+name: imports
+,#+begin_src python
+import numpy as np
+,#+end_src
+
+,#+begin_src python :tangle fit.py
+<<imports>>
+print(np.pi)
+,#+end_src
+#+end_example
+
+The default =:noweb= is ="no-export"= (~helheim-org-babel-noweb~): the reference
+is expanded when the block runs and when it is tangled, and an HTML or PDF export
+shows =<<imports>>= as written. Quarto exports expand it, so their cells run (see
+[[file:../helheim-org-quarto/README.org][helheim-org-quarto]]). A block's own =:noweb=, or =#+PROPERTY: header-args :noweb
+yes=, wins.
+
+| =:noweb=         | run (=C-c C-c=) | tangle   | export           |
+|----------------+---------------+----------+------------------|
+| =no= (Org's)     | not expanded  | not      | not              |
+| =no-export=      | expanded      | expanded | shows =<<name>>=   |
+| =yes=            | expanded      | expanded | expanded         |
+| =strip-export=   | expanded      | expanded | reference removed |
+
+*** Tangling
+
+- Saving an Org file that has a =:tangle= target writes the tangled files
+  (~helheim-org-babel-tangle-on-save~, also as a file-local variable). Tangling
+  runs no code, except a noweb call written =<<name(args)>>=.
+- Tangled code is wrapped in link comments (=:comments link=,
+  ~helheim-org-babel-tangle-comments~). In the tangled file, =SPC n o= jumps to
+  the Org block and =SPC n O= copies your edits back into the Org file
+  (detangle). Use =:comments no= for formats without comments, such as JSON.
+- Missing directories are created (=:mkdirp yes=).
+
+*** Sessions and async
+
+| Blocks                                       | Where they run                                | Emacs while they run |
+|----------------------------------------------+-----------------------------------------------+----------------------|
+| =python=, =R=, =shell=, =sh=, =bash=, =zsh=            | a session per language and file, =:async yes= | usable               |
+| =jupyter-LANG= (helheim-jupyter)               | the Jupyter kernel, =:async yes=                | usable               |
+| other languages, and any block with =:session none= | a background Emacs (ob-async)             | usable               |
+| =emacs-lisp=, nested calls, export             | this Emacs                                    | waits                |
+
+- The session languages are ~helheim-org-babel-session-languages~. Their session
+  is named after the language and the file (=python:notes.org=); set =:session=
+  to share one between files, or =:session none= to run a block on its own.
+- ~helheim-org-babel-async~: =all= (default) sends every block that can to
+  ob-async, =explicit= only blocks with =:async yes=, nil none. A block with
+  =:async no= always runs here. ~helheim-org-babel-async-excluded-languages~
+  stay here (Emacs Lisp changes this Emacs).
+- A block that another block reads (=:var=, a noweb call) and every block run
+  by an export runs in this Emacs: those need the result at once. Org has no
+  asynchronous export of Babel results.
+- Org still asks before running each block (~org-confirm-babel-evaluate~).
+
+*** Caching
+
+Blocks without a session default to =:cache yes= (~helheim-org-babel-cache~): a
+block runs again only when its code or header arguments change. Session blocks
+default to =:cache no=: a skipped block would leave its imports and variables
+out of a restarted session. Give a block =:cache yes= or =:cache no= to choose.
+
+*** Languages on demand
+
+The Babel library of a language (=ob-python=, =ob-shell=, ...) is loaded the
+first time a block of it is used, so =org-babel-load-languages= needs no list.
+~helheim-org-babel-language-libraries~ maps block names that differ from the
+library (=sh= → =ob-shell=). Jupyter blocks are loaded by helheim-jupyter.
+
+** Keybindings
+*** Org-mode buffer
+
+- =,b= (=SPC SPC b=) :: Babel
+  - =e= :: execute block
+  - =s= :: execute subtree
+  - =E= :: execute buffer
+  - =k= :: remove result
+  - =t= :: tangle file
+  - =T= :: tangle block at point
+  - =d= :: detangle a tangled file
+  - =v= :: show the block with noweb references expanded
+  - =i= :: block info (header arguments)
+  - =j= :: jump to a named block
+  - =n= / =p= :: next / previous block
+  - =z= :: switch to the block's session
+  - =?= :: menu of these commands
+
+Org's full Babel map stays on =C-c C-v= (=SPC c v=).
+
+*** Everywhere
+
+- =SPC n o= :: in tangled code, go to its Org block
+- =SPC n O= :: detangle this file
+
+** Options
+
+=M-x customize-group RET helheim-org-babel=.
+
+| Option                                     | Default          | What                                         |
+|--------------------------------------------+------------------+----------------------------------------------|
+| ~helheim-org-babel-noweb~                    | ="no-export"=      | default =:noweb=                               |
+| ~helheim-org-babel-cache~                    | ~t~                | =:cache yes= for blocks without a session      |
+| ~helheim-org-babel-session-languages~        | python R shells  | a session per file and =:async yes=            |
+| ~helheim-org-babel-async~                    | ~all~              | which other blocks go to ob-async            |
+| ~helheim-org-babel-async-excluded-languages~ | Emacs Lisp, Org  | never in a background Emacs                  |
+| ~helheim-org-babel-language-libraries~       | =sh= → =shell=, ...  | block name → =ob-= library                     |
+| ~helheim-org-babel-tangle-on-save~           | ~t~                | tangle when an Org file is saved             |
+| ~helheim-org-babel-tangle-comments~          | ="link"=           | default =:comments= when tangling              |
+
+The defaults are added to ~org-babel-default-header-args~ only where it still
+holds Org's own value, so a value set in your init file is kept.
+
+** Hacks
+
+- ob-async takes any block that has an =:async= argument, =:async no= and session
+  blocks included. An =:around= advice outside its own decides which blocks reach
+  it.
+- ob-async copies every =org-babel-= variable into the background Emacs as text.
+  With current Org one of them, the noweb cache, can hold a buffer, which cannot
+  be copied, and the background Emacs then fails. Internal variables (=--= in the
+  name) and values that cannot be read back are left out.
+- emacs-jupyter gives =jupyter-LANG= blocks =:async no=; this module makes it
+  =yes= unless you set it.
