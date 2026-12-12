@@ -1,0 +1,89 @@
+* helheim-org-quarto
+
+Write in Org, publish with [[https://quarto.org][Quarto]]: export to Quarto Markdown (=.qmd=) with
+[[https://github.com/jrgant/ox-quarto][ox-quarto]], then preview or render from Org. Saving the Org file updates a
+running preview.
+
+** Enable
+#+begin_src emacs-lisp
+(require 'helheim-org-quarto)
+#+end_src
+
+Load it after =helheim-org=. It goes well with [[file:../helheim-org-babel/README.org][helheim-org-babel]].
+
+The =quarto= program must be on =PATH= for preview and render; export to =.qmd=
+works without it. ox-quarto is not on MELPA and is installed from GitHub.
+
+** Who runs the code
+
+Every source block becomes a Quarto code cell, and Quarto runs the cells when it
+renders. So Org runs nothing when it exports to Quarto
+(~helheim-org-quarto-org-evaluates~): no =:exports results= block, no session
+block. Results already in the Org file are exported as they are.
+
+- *Noweb*: =<<name>>= references are expanded in the cells, also under
+  =:noweb no-export=, so each cell holds runnable code
+  (~helheim-org-quarto-expand-noweb~).
+- *Cache*: the front matter gets =execute: cache: true= unless the document sets
+  =execute= itself (~helheim-org-quarto-frontmatter-defaults~). A render then
+  runs only the cells that changed. With the Jupyter engine this needs the
+  =jupyter-cache= Python package.
+- *Languages*: =jupyter-python= blocks become =python= cells, =sh= becomes =bash=
+  (~helheim-org-quarto-languages~).
+- *Not blocking*: Quarto runs in a compilation buffer; Emacs stays usable.
+
+** Preview that follows your edits
+
+1. =,qp= exports the =.qmd= and starts =quarto preview= on it.
+2. Edit the Org file and save: the =.qmd= is written again and the preview
+   re-renders (~helheim-org-quarto-export-on-save~). Org runs no code for this
+   export; Quarto runs the cells it renders, from its cache when it can.
+3. =,qs= stops the preview. Without a running preview, saving exports nothing.
+
+** Keybindings
+*** Org-mode buffer
+
+- =,q= (=SPC SPC q=) :: Quarto
+  - =p= :: export and preview
+  - =h= :: export and preview as HTML
+  - =s= :: stop the preview
+  - =r= :: export and render
+  - =f= :: export to a =.qmd= file
+  - =b= :: export to a buffer
+  - =i= :: insert the keywords of a Quarto document
+  - =?= :: menu of these commands
+
+The export dispatcher (=,e=) has the same exports under =Q=.
+
+** Document keywords
+
+ox-quarto reads these (see its README):
+
+#+begin_example
+,#+title: My analysis
+,#+QUARTO_OPTIONS: format:html toc:true
+,#+QUARTO_FRONTMATTER: frontmatter.yml
+,#+QUARTO_HTML_OPTIONS: code-fold:true
+#+end_example
+
+** Options
+
+=M-x customize-group RET helheim-org-quarto=; ox-quarto's own are in the
+=org-export-quarto= group (browser, open after render, output window).
+
+| Option                                     | Default                  | What                                     |
+|--------------------------------------------+--------------------------+------------------------------------------|
+| ~helheim-org-quarto-frontmatter-defaults~    | =execute: cache: true=     | YAML added unless the document has the key |
+| ~helheim-org-quarto-expand-noweb~            | ~t~                        | expand =<<name>>= in cells                   |
+| ~helheim-org-quarto-org-evaluates~           | ~nil~                      | let Org run blocks on Quarto export      |
+| ~helheim-org-quarto-languages~               | =sh=, =shell= → =bash=, ...    | cell language of an Org block language   |
+| ~helheim-org-quarto-strip-jupyter-prefix~    | ~t~                        | =jupyter-python= → =python=                  |
+| ~helheim-org-quarto-export-on-save~          | ~t~                        | re-export on save while previewing       |
+
+** Hacks
+
+- An =:around= advice on ~org-babel-noweb-p~ treats the export of a Quarto cell
+  like its evaluation, and one on ~org-babel-exp-results~ skips Org's
+  evaluation during Quarto exports.
+- The cell language and the front matter are changed by export filters that act
+  on Quarto exports only.

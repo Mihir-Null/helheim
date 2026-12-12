@@ -1,6 +1,11 @@
 * [Unreleased]
 ** Added
 
+- [[file:user-lisp/helheim/org-mode/helheim-org-quarto/README.org][helheim-org-quarto]] module: export to Quarto with [[https://github.com/jrgant/ox-quarto][ox-quarto]], preview
+  and render. Quarto, not Org, runs the code; cells get noweb expanded,
+  =jupyter-LANG= becomes =LANG=, and =execute: cache: true= is the default front
+  matter. Saving re-exports while a preview runs.
+
 - =?= in Ibuffer and Org Agenda opens a [[https://github.com/kickingvegas/casual][Casual]] menu of the mode's
   commands, as it already does in Dired.
 
