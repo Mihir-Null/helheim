@@ -1,0 +1,57 @@
+* helheim-quarto
+
+Edit [[https://quarto.org][Quarto]] documents (=.qmd=) directly, with [[https://github.com/quarto-dev/quarto-emacs][quarto-mode]], the Quarto project's
+own Emacs package, built on [[https://github.com/polymode/polymode][polymode]].
+
+To write in Org and export to Quarto instead, see [[file:../../org-mode/helheim-org-quarto/README.org][helheim-org-quarto]].
+
+** Enable
+#+begin_src emacs-lisp
+(require 'helheim-quarto)
+#+end_src
+
+The =quarto= program must be on =PATH= for preview and render. Load
+hel-collection's =polymode= file too (=(hel-collection-init)= loads every file):
+without it, moving from prose into a chunk in Insert state lands in Normal state.
+
+** How a .qmd buffer works
+
+Polymode gives every part of the file its own mode: the prose is in
+~markdown-mode~, each code chunk in the mode of its language (=```{python}= is in
+~python-mode~, or ~python-ts-mode~ through ~major-mode-remap-alist~), the front
+matter in ~yaml-ts-mode~ (with its grammar) or ~yaml-mode~ (when installed). Each
+mode runs in its own indirect buffer, which polymode swaps into the window as
+point moves, so a chunk has its language's indentation, completion and keys.
+
+- *No language server in chunks.* A chunk's buffer has the file name of the
+  whole =.qmd=, so a server would read the whole document as code.
+  ~helheim-lsp~ does nothing there; the prose still gets the Markdown server.
+- *Evaluation* goes where =, e= in a =# %%= cell goes ([[file:../../code-cells/README.org][helheim-code-cells]]): a
+  Jupyter kernel when the chunk's buffer is connected to one, otherwise the
+  language's REPL (the Python shell for Python).
+- *Render* writes =doc.html= next to =doc.qmd=, as =quarto render= does.
+  quarto-mode 0.0.3 leaves the file name out of its render command, so Quarto
+  renders the directory as a project and fails outside one; this module adds it.
+
+** Keybindings
+
+Normal state, anywhere in a =.qmd= buffer:
+
+| Key           | Action                                          |
+|---------------+-------------------------------------------------|
+| =] c= / =[ c=     | Next / previous chunk                           |
+| =m i c=, =m c=    | Select the chunk (again: extend)                |
+| =, e=           | Evaluate the chunk (or the selection)           |
+| =, E=           | Evaluate every chunk                            |
+| =, a=           | Evaluate the chunks above                       |
+| =, b=           | Evaluate this chunk and the ones below          |
+| =, t=           | Narrow to the chunk (toggle)                    |
+| =, q p=         | =quarto preview=; saving re-renders             |
+| =, q s=         | Stop the preview                                |
+| =, q r=         | Render (polymode asks for the format)           |
+| =, q R=         | Choose the render format                        |
+| =, ?=           | Menu of these commands                          |
+
+** Limits
+
+- Chunks get no language server, so no completion or diagnostics from one.
